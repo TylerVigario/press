@@ -3,12 +3,24 @@
 
 #import "tokens.typ": *
 
+// A part takes each value it draws with as an argument, press's value its default, as checkbox()
+// does, so a document changes one with `callout.with(stroke: (left: 2pt))` and no rule of typst's
+// needs to reach inside it. Each is named for the typst parameter it sets, `fill`, `stroke`,
+// `inset`, `radius`, `size`, `weight`, `tracking` or `style`, and `color` for the part's accent;
+// where a part draws several pieces, the piece's name goes first, `label-size`, as typst's own
+// `body-indent`. In a part drawn as a box, `fill` is the box's and its text's colour a piece's,
+// `body-fill`; in a part that is only text, `fill` is the text's, as `text(fill:)` is. `auto`
+// follows the part's tone or its `color`. A fill is drawn through _cal and what the part sets on
+// it through _on-tint, and a stroke through _stroked, where one given a width alone takes the
+// colour the part draws that line in: so a calibration reaches each of press's colours a document
+// passes, and a colour of its own is drawn as it gives it.
+
 // `caps` is opt-out because upper() CORRUPTS case-carrying strings, and silently:
 // "pH" becomes "PH", "iOS" becomes "IOS", and "µS" becomes "ΜS" — micro-sign
 // turned into capital Mu, a different character entirely. Pass `caps: false`
 // whenever the case of the label means something.
-#let eyebrow(body, color: slate, caps: true, size: sz.fine) = text(
-  size: size, weight: 700, tracking: 1.2pt, fill: color,
+#let eyebrow(body, color: slate, caps: true, size: sz.fine, weight: 700, tracking: 1.2pt) = text(
+  size: size, weight: weight, tracking: tracking, fill: color,
   if caps { upper(body) } else { body },
 )
 
@@ -270,9 +282,19 @@
 // pairs, press's own colour and the calibration's each paired with the colour on the tint. With
 // press's own calibration they are ok and warn on bad-tint, 4.48:1 and 4.39:1, a document's own
 // text in them in a bad chip or callout; a tone's own colour on its tint needs none. _on gives one
-// colour as the pairs set it, for what a part draws on the tint that is not text.
-#let _on-tint-in(presets, tint) = {
+// colour as the pairs set it, for what a part draws on the tint that is not text. A part a
+// document gives a fill of its own holds its text to 4.5:1 on that fill as on press's tints.
+// _tint-floor is that floor, or none where there is none to hold: no fill, one that is not a
+// colour, or one so dark that black reads under 4.5:1 on it, where the colour of the text on it is
+// the document's.
+#let _tint-floor(presets, tint) = {
+  if type(tint) != color { return none }
   let floor = 4.5 * _contrast(_cal-in(presets, tint))
+  if floor > 21 { none } else { floor }
+}
+#let _on-tint-in(presets, tint) = {
+  let floor = _tint-floor(presets, tint)
+  if floor == none { return () }
   let pairs = ()
   for (name, own) in _inks {
     let given = presets.at(name)
@@ -315,9 +337,12 @@
 
 // What a part sets on one of press's tints: press's inks as _on-tint-in pairs them, and code typst
 // highlights as _floored holds it there. Called in context, for the calibration's ink.
-#let _on-tint(presets, tint, body) = _set-inks(_on-tint-in(presets, tint), _floored(
-  calc.max(_calibration(_calibration-state.final()).ink, 4.5 * _contrast(_cal-in(presets, tint))),
-  body, lines: true))
+#let _on-tint(presets, tint, body) = {
+  let floor = _tint-floor(presets, tint)
+  if floor == none { return body }
+  _set-inks(_on-tint-in(presets, tint), _floored(
+    calc.max(_calibration(_calibration-state.final()).ink, floor), body, lines: true))
+}
 
 // A stroke of `width` in `colour`, as press's functions draw it: the colour set as _cal sets it,
 // at least as wide as the calibration's thinnest rule in the darkest of press's rule colours no
@@ -331,6 +356,30 @@
   calc.max(width, floor) + colour
 }
 #let _stroke(width, colour) = _stroke-in(_presets(), width, colour)
+
+// A stroke a document gave a part, drawn as _stroke-in draws press's: one given a width alone, or
+// with no paint, in `colour`, the colour the part draws that line in; its paint set as _cal-in sets
+// it, and where its paint is a colour, no thinner than _stroke-in's floor for it. Its dash, cap and
+// join are kept. A dictionary of sides, as typst's block and box take, is drawn side by side, a
+// dictionary of a stroke's own fields as that stroke, and none draws none. Called in context, as
+// _stroke is.
+#let _stroked-in(presets, given, colour) = {
+  if given == none { return none }
+  let sides = ("top", "right", "bottom", "left", "x", "y", "rest")
+  if type(given) == dictionary and given.keys().any(k => k in sides) {
+    return given.pairs().map(((side, s)) => (side, _stroked-in(presets, s, colour))).to-dict()
+  }
+  let s = stroke(given)
+  let paint = if s.paint == auto { colour } else { s.paint }
+  let thickness = (if s.thickness == auto { 1pt } else { s.thickness }).to-absolute()
+  if type(paint) == color {
+    let drawn = _stroke-in(presets, thickness, paint)
+    (paint, thickness) = (drawn.paint, drawn.thickness)
+  }
+  stroke(paint: paint, thickness: thickness, cap: s.cap, join: s.join, dash: s.dash,
+    miter-limit: s.miter-limit)
+}
+#let _stroked(given, colour) = _stroked-in(_presets(), given, colour)
 
 // A template's calibration, applied to all it sets: its bands recorded for the audit, the
 // calibration for press's functions, and each of press's inks it darkens set in that ink as the
@@ -367,7 +416,8 @@
 // half the line, and else the two share the line in halves.
 //
 //   #header(meta: [Site A · October 2026])
-#let header(meta: none, color: slate, face: face-display, size: sz.title) = context block(width: 100%, {
+#let header(meta: none, color: slate, face: face-display, size: sz.title, weight: 700, fill: ink,
+  meta-size: sz.fine, meta-fill: ink-soft, rule-stroke: 2pt) = context block(width: 100%, {
   // Its rule sits under the title by the part's own gap, whatever a template sets between
   // paragraphs.
   set par(spacing: _part-gap)
@@ -375,8 +425,8 @@
   [#metadata(none)<press-header>]
   if not _titled() { _marks(document.title).join() }
   layout(region => {
-    let title = text(font: face, size: size, weight: 700, fill: ink, _unmarked(document.title))
-    let note = text(size: sz.fine, fill: ink-soft, meta)
+    let title = text(font: face, size: size, weight: weight, fill: fill, _unmarked(document.title))
+    let note = text(size: meta-size, fill: meta-fill, meta)
     let gap = _sides-gap
     let half = (region.width - gap) / 2
     grid(
@@ -389,10 +439,10 @@
   })
   // The rule clears the title's descenders: it sits as far under the face's descender line as the
   // gap alone would put it under the baseline, and what follows moves down with it.
-  let depth = measure(text(font: face, size: size, weight: 700, top-edge: "baseline",
+  let depth = measure(text(font: face, size: size, weight: weight, top-edge: "baseline",
     bottom-edge: "descender")[g]).height
   v(-3pt + depth)
-  line(length: 100%, stroke: _stroke(2pt, color))
+  line(length: 100%, stroke: _stroked(rule-stroke, color))
 })
 
 #let tones = (
@@ -430,13 +480,15 @@
 
 // A state's shape and a space, set before a part's label in the tone's colour: the tone's own
 // shape where `shape` is auto, another of the four by name, or nothing where it is none. On a
-// tint, `pairs` are _on-tint-in's for it, so the shape takes its label's colour there.
-#let _shaped(part, tone, shape, gap: 0.35em, pairs: ()) = {
+// tint, `pairs` are _on-tint-in's for it, so the shape takes its label's colour there. It is the
+// tone's colour, or `color` where the part was given its own.
+#let _shaped(part, tone, shape, gap: 0.35em, pairs: (), color: auto) = {
   let shape = if shape == auto { _tone-shapes.at(tone) } else { shape }
   assert(shape == none or shape in _tone-shapes.values(),
     message: part + "(shape:) expects \"circle\", \"triangle\", \"square\", \"diamond\" or "
       + "none; got " + repr(shape))
-  if shape != none [#_shape(shape, _on(pairs, tones.at(tone).at(0)))#h(gap)]
+  let color = if color == auto { tones.at(tone).at(0) } else { color }
+  if shape != none [#_shape(shape, _on(pairs, color))#h(gap)]
 }
 
 // Tinted callout with a weighted left edge. Its label is kept with the body under it, so a page
@@ -445,19 +497,23 @@
 // shape goes before its label, or before its body where it has none, so its state reads on a
 // grey printout as a chip's does; `shape` changes it, as chip(shape:) does. `caps: false` keeps
 // its label's case.
-#let callout(body, tone: "note", label: none, size: sz.small, shape: auto, caps: true) = {
+#let callout(body, tone: "note", label: none, size: sz.small, shape: auto, caps: true, fill: auto,
+  stroke: auto, inset: (x: 10pt, y: 8pt), label-size: sz.fine, color: auto) = {
   let pair = tones.at(tone)
+  let fill = if fill == auto { pair.at(1) } else { fill }
+  let stroke = if stroke == auto { (left: 3pt) } else { stroke }
+  let color = if color == auto { pair.at(0) } else { color }
   context {
     let presets = _presets()
-    let pairs = _on-tint-in(presets, pair.at(1))
-    let mark = _shaped("callout", tone, shape, pairs: pairs)
+    let pairs = _on-tint-in(presets, fill)
+    let mark = _shaped("callout", tone, shape, pairs: pairs, color: color)
     block(
-      width: 100%, fill: _cal(pair.at(1)), stroke: (left: _stroke(3pt, pair.at(0))),
-      inset: (x: 10pt, y: 8pt), _on-tint(presets, pair.at(1))[
+      width: 100%, fill: _cal-in(presets, fill), stroke: _stroked-in(presets, stroke, color),
+      inset: inset, _on-tint(presets, fill)[
         #let spacing = par.spacing
         #set par(spacing: _part-gap)
-        #if label != none [#text(size: sz.fine, block(sticky: true,
-          [#mark#eyebrow(label, color: pair.at(0), caps: caps)])) #v(3pt)]
+        #if label != none [#text(size: label-size, block(sticky: true,
+          [#mark#eyebrow(label, color: color, caps: caps, size: label-size)])) #v(3pt)]
         #text(size: size, _body(spacing, [#if label == none { mark }#body]))
       ],
     )
@@ -466,14 +522,18 @@
 
 // Bordered panel — for grids where a tint would shout. Its label is kept with the body, as a
 // callout's is, and `caps: false` keeps its case.
-#let panel(body, label: none, color: slate, caps: true) = context block(
-  width: 100%, stroke: _stroke(0.6pt, rule-mid), inset: 10pt, radius: 1pt,
-)[
-  #let spacing = par.spacing
-  #set par(spacing: _part-gap)
-  #if label != none [#text(size: sz.fine, block(sticky: true, eyebrow(label, color: color, caps: caps))) #v(4pt)]
-  #_body(spacing, body)
-]
+#let panel(body, label: none, color: slate, caps: true, fill: none, stroke: 0.6pt + rule-mid,
+  inset: 10pt, radius: 1pt, label-size: sz.fine) = context {
+  let presets = _presets()
+  block(width: 100%, fill: _cal-in(presets, fill), stroke: _stroked-in(presets, stroke, rule-mid),
+    inset: inset, radius: radius, _on-tint(presets, fill)[
+    #let spacing = par.spacing
+    #set par(spacing: _part-gap)
+    #if label != none [#text(size: label-size, block(sticky: true,
+      eyebrow(label, color: color, caps: caps, size: label-size))) #v(4pt)]
+    #_body(spacing, body)
+  ])
+}
 
 // Code block treatment. Every template installs it, and a document without one installs it:
 //
@@ -544,11 +604,13 @@
     }
   }))
 }
-#let code(body, breakable: auto) = context if _in-code.get() { body } else {
+#let code(body, breakable: auto, fill: paper-tint, stroke: 0.6pt + rule-mid,
+  inset: (x: 7pt, y: 6pt), radius: 1.5pt) = context if _in-code.get() { body } else {
+  let presets = _presets()
   _fit("code", breakable, b => block(
-    width: 100%, fill: _cal(paper-tint), stroke: _stroke(0.6pt, rule-mid),
-    inset: (x: 7pt, y: 6pt), radius: 1.5pt, breakable: b,
-    _on-tint(_presets(), paper-tint,
+    width: 100%, fill: _cal-in(presets, fill), stroke: _stroked-in(presets, stroke, rule-mid),
+    inset: inset, radius: radius, breakable: b,
+    _on-tint(presets, fill,
       { _in-code.update(true); _wraps(body); body; _in-code.update(false) }),
   ))
 }
@@ -628,13 +690,14 @@
 
 // Numbered entry: marker, title, explanation. Kept whole where it fits on a page, and let break
 // where it is taller than one; `breakable` is as code()'s.
-#let item(n, title, body, color: slate, size: sz.small, breakable: auto) = context _fit("item",
-  breakable, b => block(width: 100%, breakable: b, inset: (bottom: 6pt))[
+#let item(n, title, body, color: slate, size: sz.small, breakable: auto, weight: 700,
+  body-indent: 5pt, below: 6pt) = context _fit("item",
+  breakable, b => block(width: 100%, breakable: b, inset: (bottom: below))[
   #let spacing = par.spacing
   #set par(spacing: _part-gap)
-  #text(size: size, weight: 700, fill: color)[#n]
-  #h(5pt)
-  #text(size: size, weight: 700)[#title]
+  #text(size: size, weight: weight, fill: color)[#n]
+  #h(body-indent)
+  #text(size: size, weight: weight)[#title]
   #v(2pt)
   #text(size: size, _body(spacing, body))
 ])
@@ -649,40 +712,43 @@
 //
 //   #steps(([Shut the water off], [Turn the valve at the street a quarter turn.]),
 //     ([Open the box], [Lift the lid with the hook end of the key.], warn))
-#let steps(..given, color: slate, size: sz.small, start: 1, breakable: auto) = {
+#let steps(..given, color: slate, size: sz.small, start: 1, breakable: auto, weight: 700,
+  body-indent: 5pt + 0.25em, spacing: 0.8em + 6pt) = {
   let given = _positional("steps", given)
   assert(given.len() > 0 and given.all(s => type(s) == array and s.len() in (2, 3)),
     message: "steps() takes its steps as (title, body), or (title, body, color), one or more")
   let colors = given.map(s => s.at(2, default: color))
-  enum(start: start, indent: 0pt, body-indent: 5pt + 0.25em, spacing: 0.8em + 6pt, tight: false,
-    numbering: n => text(size: size, weight: 700, fill: colors.at(n - start))[#n],
+  enum(start: start, indent: 0pt, body-indent: body-indent, spacing: spacing, tight: false,
+    numbering: n => text(size: size, weight: weight, fill: colors.at(n - start))[#n],
     ..given.map(s => context _fit("steps", breakable, b => block(width: 100%, breakable: b)[
       #let spacing = par.spacing
       #set par(spacing: _part-gap)
-      #text(size: size, weight: 700, s.at(0))
+      #text(size: size, weight: weight, s.at(0))
       #v(2pt)
       #text(size: size, _body(spacing, s.at(1)))
     ])))
 }
 
 // a → b → c, for pipelines.
-#let flow(..steps) = align(center)[
-  #context box(inset: (x: 9pt, y: 6pt), stroke: _stroke(0.6pt, rule-mid), radius: 1pt)[
-    #text(size: sz.small)[
-      #_positional("flow", steps).join([ #text(fill: ink-faint)[#sym.arrow.r] ])
+#let flow(..steps, stroke: 0.6pt + rule-mid, inset: (x: 9pt, y: 6pt), radius: 1pt, size: sz.small,
+  arrow-fill: ink-faint) = align(center)[
+  #context box(inset: inset, stroke: _stroked(stroke, rule-mid), radius: radius)[
+    #text(size: size)[
+      #_positional("flow", steps).join([ #text(fill: arrow-fill)[#sym.arrow.r] ])
     ]
   ]
 ]
 
-#let stamp(body) = {
+#let stamp(body, size: sz.micro, fill: ink-faint, style: "italic",
+  rule-stroke: 0.5pt + rule-hair) = {
   // The hairline is a sticky block, which typst keeps with the words after it, so a page never
   // ends on the rule alone. The gap under it is the part's own, as inside every other part.
   block(sticky: true, below: _part-gap, {
     v(4pt)
-    context line(length: 100%, stroke: _stroke(0.5pt, rule-hair))
+    context line(length: 100%, stroke: _stroked(rule-stroke, rule-hair))
     v(2pt)
   })
-  text(size: sz.micro, fill: ink-faint, style: "italic")[#body]
+  text(size: size, fill: fill, style: style)[#body]
 }
 
 // A note set under an entry later, beside what it amends rather than over it: a revisit, a
@@ -693,14 +759,16 @@
 // never outweighs the entry it is under.
 //
 //   #addendum([2026-10-15 21:11], label: [Retold])[What was told the second time.]
-#let addendum(date, body, label: [Later], color: ink-faint, caps: true) = context block(
-  width: 100%, above: 0.9em, inset: (left: 0.8em), stroke: (left: _stroke(0.6pt, color)),
+#let addendum(date, body, label: [Later], color: ink-faint, caps: true, stroke: auto,
+  inset: (left: 0.8em), body-fill: ink-soft) = context block(
+  width: 100%, above: 0.9em, inset: inset,
+  stroke: _stroked(if stroke == auto { (left: 0.6pt) } else { stroke }, color),
 )[
   #let spacing = par.spacing
   #set par(spacing: _part-gap)
   #block(sticky: true, below: 0.75em, context eyebrow([#label · #date], color: color, caps: caps,
     size: calc.min(sz.fine, text.size)))
-  #text(fill: ink-soft, _body(spacing, body))
+  #text(fill: body-fill, _body(spacing, body))
 ]
 
 // The sources a document cites by number, and the numbered list of them where they close it. A
@@ -719,7 +787,7 @@
 //     ("wells", [Sam Example, Well testing in the county, 2025], "https://example.org/wells/2025"),
 //     ("survey", [County Water District, Groundwater survey, 2026], none),
 //   )
-#let src(..keys) = context {
+#let src(..keys, size: sz.micro, fill: ink-faint) = context {
   let keys = _positional("src", keys)
   assert(keys.len() > 0, message: "src() needs the key of a source")
   let given = query(<press-source>).map(m => m.value)
@@ -728,7 +796,7 @@
     assert(i != none, message: "src(): no sources() gives the key " + repr(k))
     i + 1
   }).dedup().sorted()
-  text(size: sz.micro, fill: ink-faint)[[#ns.map(str).join(", ")]]
+  text(size: size, fill: fill)[[#ns.map(str).join(", ")]]
 }
 
 #let sources(..entries, size: sz.micro, across: 2, gutter: 10pt) = {
@@ -866,8 +934,8 @@
 // on the first page with a footer; the pages after print it without its marks.
 //
 //   #set page(..dense, footer: footer(status: [draft]))
-#let footer(status: none, edition: updated()) = context {
-  set text(size: sz.micro, fill: _cal(ink-faint))
+#let footer(status: none, edition: updated(), size: sz.micro, fill: ink-faint) = context {
+  set text(size: size, fill: _cal(fill))
   // Tells the document's start, and the footers after this one, the title's marks are counted.
   [#metadata(none)<press-footer>]
   let footers = query(<press-footer>)

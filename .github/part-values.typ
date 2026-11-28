@@ -1,0 +1,143 @@
+// part-values.typ — each value a part draws with, given as an argument, for .github/part-values.sh.
+// Each case is a part drawn twice, on a page of its own: with its defaults, and with one argument
+// given, a colour in #e4007c, named for where the part draws it: as text, as a fill or as a
+// stroke. The pages after them draw parts given press's colours, which the calibration --input
+// calibration= names sets, press's own (own), an ink of 6 (ink-6), a fill of 1.5 (fill-1.5) or
+// rules of 1pt (rule-1); colours of the document's own, drawn as given; lines thinner than the
+// calibration's floor; and fills of the document's own, on which every glyph reads 4.5:1. Each
+// page records what it draws as <part-value>, its page and what part-values.sh checks there.
+#import "/lib.typ": *
+
+#let given = ((own: calibration, "ink-6": (ink: 6), "fill-1.5": (fill: 1.5),
+  "rule-1": (rule: (rule-hair: 1pt, rule-mid: 1pt, slate: 1pt, ink: 1pt)))
+  .at(sys.inputs.at("calibration", default: "own")))
+#let c = calibrated(given)
+#let hex(colour) = rgb(colour).to-hex().slice(1)
+#let mag = rgb("#e4007c")
+
+#let code-with(..a) = {
+  show raw.where(block: true): code.with(..a)
+  raw("let s = \"a string\"; // a comment", block: true, lang: "rust")
+}
+// Each part, given its arguments, a: what part-values.sh sets it on a page with.
+#let parts = (
+  eyebrow: a => eyebrow([Label], ..a),
+  header: a => header(meta: [Meta], ..a),
+  callout: a => callout(label: [Label], ..a)[Body],
+  panel: a => panel(label: [Label], ..a)[Body],
+  unit: a => unit([Label], "ok", [Lead], [Body], ..a),
+  code: a => code-with(..a),
+  item: a => item(1, [Title], [Body], ..a),
+  steps: a => steps(([One], [Body]), ([Two], [Body]), ..a),
+  addendum: a => addendum([May 2026], [Body], ..a),
+  flow: a => flow([One], [Two], ..a),
+  chip: a => chip([Label], "ok", ..a),
+  chip-unboxed: a => chip([Label], "ok", boxed: false, ..a),
+  decision: a => decision(1, [Question], [Note], ..a),
+  stamp: a => stamp([Stamp], ..a),
+  src: a => src("k", ..a),
+  footer: a => footer(status: [draft], ..a),
+  writein: a => writein(2, label: [Label], ..a),
+)
+// (part, argument, value, where #e4007c is drawn): each argument a part takes for what it draws.
+#let cases = (
+  ("eyebrow", "weight", 400, ()), ("eyebrow", "tracking", 0pt, ()),
+  ("header", "weight", 400, ()), ("header", "fill", mag, ("text",)),
+  ("header", "meta-size", 14pt, ()), ("header", "meta-fill", mag, ("text",)),
+  ("header", "rule-stroke", 1pt + mag, ("stroke",)),
+  ("callout", "fill", mag, ("fill",)), ("callout", "stroke", (left: 1pt + mag), ("stroke",)),
+  ("callout", "inset", 2pt, ()), ("callout", "label-size", 14pt, ()),
+  ("callout", "color", mag, ("text", "fill", "stroke")),
+  ("panel", "fill", mag, ("fill",)), ("panel", "stroke", 1pt + mag, ("stroke",)),
+  ("panel", "inset", 2pt, ()), ("panel", "radius", 5pt, ()), ("panel", "label-size", 14pt, ()),
+  ("unit", "fill", mag, ("fill",)), ("unit", "stroke", (left: 1pt + mag), ("stroke",)),
+  ("unit", "inset", 2pt, ()), ("unit", "size", 14pt, ()),
+  ("unit", "color", mag, ("text", "fill", "stroke")), ("unit", "lead-weight", 400, ()),
+  ("code", "fill", mag, ("fill",)), ("code", "stroke", 1pt + mag, ("stroke",)),
+  ("code", "inset", 2pt, ()), ("code", "radius", 5pt, ()),
+  ("item", "weight", 400, ()), ("item", "body-indent", 20pt, ()), ("item", "below", 20pt, ()),
+  ("steps", "weight", 400, ()), ("steps", "body-indent", 20pt, ()), ("steps", "spacing", 20pt, ()),
+  ("addendum", "stroke", (left: 2pt + mag), ("stroke",)), ("addendum", "inset", (left: 2em), ()),
+  ("addendum", "body-fill", mag, ("text",)),
+  ("flow", "stroke", 1pt + mag, ("stroke",)), ("flow", "inset", 2pt, ()),
+  ("flow", "radius", 5pt, ()), ("flow", "size", 14pt, ()), ("flow", "arrow-fill", mag, ("text",)),
+  ("chip", "fill", mag, ("fill",)), ("chip", "stroke", 1pt + mag, ("stroke",)),
+  ("chip", "inset", 6pt, ()), ("chip", "radius", 5pt, ()), ("chip", "size", 14pt, ()),
+  ("chip", "weight", 400, ()), ("chip", "color", mag, ("text", "fill", "stroke")),
+  ("chip-unboxed", "size", 14pt, ()), ("chip-unboxed", "weight", 400, ()),
+  ("chip-unboxed", "color", mag, ("text", "fill")),
+  ("decision", "size", 14pt, ()), ("decision", "weight", 400, ()),
+  ("decision", "badge-inset", 6pt, ()), ("decision", "note-fill", mag, ("text",)),
+  ("decision", "below", 20pt, ()),
+  ("stamp", "size", 14pt, ()), ("stamp", "fill", mag, ("text",)), ("stamp", "style", "normal", ()),
+  ("stamp", "rule-stroke", 1pt + mag, ("stroke",)),
+  ("src", "size", 14pt, ()), ("src", "fill", mag, ("text",)),
+  ("footer", "size", 14pt, ()), ("footer", "fill", mag, ("text",)),
+  ("writein", "label-size", 14pt, ()), ("writein", "label-fill", mag, ("text",)),
+  ("writein", "stroke", 1pt + mag, ("stroke",)),
+)
+// A page of one part, given its arguments, its record beside it: the footer in the page's footer,
+// and every page numbered 1 of 1, so two pages differ only where the part does.
+#let drawn(part, a, record) = page(height: auto,
+  footer: if part == "footer" { parts.at("footer")(a) },
+  [#counter(page).update(1)#context [#metadata((page: here().page()) + record)<part-value>]#if (
+    part != "footer") { parts.at(part)(a) }])
+
+#show: base.with(title: [Part values], calibration: given)
+#page(height: auto, sources(("k", [A source], "https://example.org")))
+#if sys.inputs.at("calibration", default: "own") == "own" {
+  for (part, arg, value, where) in cases {
+    let record = (kind: "case", part: part, arg: arg, where: where, colour: hex(mag))
+    drawn(part, (:), record + (variant: "default"))
+    drawn(part, ((arg): value), record + (variant: "given"))
+  }
+}
+// press's colours as the calibration sets them, where it changes them, and none of the colour it
+// was given; a colour of the document's own as it gave it. (part, its arguments, where, colour)
+#let own-ink = rgb("#999999")
+#let own-tint = rgb("#eeeeee")
+#for (part, a, where, colour) in (
+  ("stamp", (fill: warn), "text", warn),
+  ("footer", (fill: warn), "text", warn),
+  ("header", (meta-fill: warn), "text", warn),
+  ("code", (fill: slate-tint), "fill", slate-tint),
+  ("panel", (fill: ok-tint), "fill", ok-tint),
+  ("panel", (stroke: 0.6pt + warn), "stroke", warn),
+  ("header", (rule-stroke: 1pt), "stroke", slate),
+  ("callout", (stroke: (left: 1pt)), "stroke", slate),
+  ("stamp", (fill: own-ink), "text", own-ink),
+  ("code", (fill: own-tint), "fill", own-tint),
+  ("panel", (stroke: 0.6pt + own-ink), "stroke", own-ink),
+) {
+  let shown = _cal-in(c, colour)
+  drawn(part, a, (kind: "colour", part: part, arg: a.keys().first(), where: where,
+    colour: hex(shown), was: if shown != colour { hex(colour) }))
+}
+// A line thinner than the calibration's floor, drawn at it: (part, its arguments, its colour)
+#for (part, a, colour) in (
+  ("panel", (stroke: 0.1pt + rule-mid), "rule-mid"),
+  ("stamp", (rule-stroke: 0.1pt + rule-hair), "rule-hair"),
+  ("writein", (stroke: 0.1pt + ink), "ink"),
+  ("code", (stroke: (paint: rule-mid, thickness: 0.1pt, dash: "dashed")), "rule-mid"),
+) {
+  drawn(part, a, (kind: "width", part: part, arg: a.keys().first(),
+    floor: c.rule.at(colour) / 1pt))
+}
+// A fill of the document's own, on which each glyph a part sets reads 4.5:1: press's inks, a
+// tone's label and code typst highlights. A fill no ink reaches 4.5:1 on, navy, is drawn too.
+#let grey = luma(200)
+#let inks = [#text(fill: ink-faint)[faint] #text(fill: ink-soft)[soft] #text(fill: steel)[steel]
+  #text(fill: ok)[ok] #text(fill: warn)[warn]
+  #raw("let s = \"a string\"; // a comment", lang: "rust")]
+#for (part, made) in (
+  ("callout", callout(fill: grey, tone: "ok", label: [Label], inks)),
+  ("panel", panel(fill: grey, label: [Label], inks)),
+  ("unit", unit([Label], "warn", [Lead], inks, fill: grey)),
+  ("chip", chip([Label], "warn", fill: grey)),
+  ("code", code-with(fill: grey)),
+) {
+  page(height: auto, [#context [#metadata((page: here().page(), kind: "on-fill", part: part,
+    fill: hex(grey)))<part-value>]#made])
+}
+#page(height: auto, [#callout(fill: navy)[Body] #code-with(fill: none)
+  #callout(fill: gradient.linear(ok-tint, warn-tint))[Body]])
