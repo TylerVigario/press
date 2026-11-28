@@ -15,22 +15,25 @@
 // kept whole where it fits on a page, and let break where it is taller than one; `breakable` is
 // as code()'s. One that breaks keeps its label with the lead, as a callout does. Its tone's shape
 // goes before its label, as a callout's does, and `shape` changes it.
-#let unit(label, tone, lead, body, caps: true, breakable: auto, shape: auto) = {
+#let unit(label, tone, lead, body, caps: true, breakable: auto, shape: auto, fill: paper-tint,
+  stroke: auto, inset: (x: 8pt, y: 6.5pt), size: sz.fine, color: auto, lead-weight: 700) = {
   let pair = tones.at(tone)
+  let stroke = if stroke == auto { (left: 2.5pt) } else { stroke }
+  let color = if color == auto { pair.at(0) } else { color }
   context {
     let presets = _presets()
-    let pairs = _on-tint-in(presets, paper-tint)
+    let pairs = _on-tint-in(presets, fill)
     _fit("unit", breakable, b => block(width: 100%, breakable: b,
-          stroke: (left: _stroke(2.5pt, pair.at(0))), fill: _cal(paper-tint),
-          inset: (x: 8pt, y: 6.5pt), _on-tint(presets, paper-tint)[
+          stroke: _stroked-in(presets, stroke, color), fill: _cal-in(presets, fill),
+          inset: inset, _on-tint(presets, fill)[
       #let spacing = par.spacing
       #set par(spacing: _part-gap)
-      #text(size: sz.fine, block(sticky: true,
-        [#_shaped("unit", tone, shape, pairs: pairs)#eyebrow(label, color: pair.at(0),
-          caps: caps)]))
+      #text(size: size, block(sticky: true,
+        [#_shaped("unit", tone, shape, pairs: pairs, color: color)#eyebrow(label, color: color,
+          caps: caps, size: size)]))
       #v(2.5pt)
-      #text(size: sz.fine, weight: 700)[#lead]
-      #if body != none [ #v(2.5pt) #text(size: sz.fine, _body(spacing, body)) ]
+      #text(size: size, weight: lead-weight)[#lead]
+      #if body != none [ #v(2.5pt) #text(size: size, _body(spacing, body)) ]
     ]))
   }
 }
@@ -43,36 +46,43 @@
 // draw the same shapes, so a reader matches a cell to its state on a grey printout too.
 // `shape` changes the tone's shape, "circle", "triangle", "square" or "diamond", and none leaves
 // it out.
-#let chip(label, tone, boxed: true, shape: auto) = {
+#let chip(label, tone, boxed: true, shape: auto, fill: auto, stroke: auto, inset: (x: 4pt, y: 2pt),
+  radius: 1pt, size: auto, weight: 700, color: auto) = {
   let pair = tones.at(tone)
+  let fill = if fill == auto { pair.at(1) } else { fill }
+  let stroke = if stroke == auto { 0.5pt } else { stroke }
+  let color = if color == auto { pair.at(0) } else { color }
   if boxed {
     context {
       let presets = _presets()
-      let pairs = _on-tint-in(presets, pair.at(1))
-      box(fill: _cal(pair.at(1)), stroke: _stroke(0.5pt, pair.at(0)),
-        inset: (x: 4pt, y: 2pt), radius: 1pt,
-        text(size: sz.micro, weight: 700, fill: pair.at(0), _on-tint(presets, pair.at(1),
-          [#_shaped("chip", tone, shape, gap: 0.3em, pairs: pairs)#label])))
+      let pairs = _on-tint-in(presets, fill)
+      box(fill: _cal-in(presets, fill), stroke: _stroked-in(presets, stroke, color),
+        inset: inset, radius: radius,
+        text(size: if size == auto { sz.micro } else { size }, weight: weight, fill: color,
+          _on-tint(presets, fill,
+            [#_shaped("chip", tone, shape, gap: 0.3em, pairs: pairs, color: color)#label])))
     }
   } else {
-    text(weight: 700, fill: pair.at(0), [#_shaped("chip", tone, shape, gap: 0.3em)#label])
+    text(..if size != auto { (size: size) }, weight: weight, fill: color,
+      [#_shaped("chip", tone, shape, gap: 0.3em, color: color)#label])
   }
 }
 
 // A question with its note, under its number in a filled badge — for anything the reader must
 // answer. Kept whole where it fits on a page, and let break where it is taller than one;
 // `breakable` is as code()'s.
-#let decision(n, q, note, color: bad, breakable: auto) = context _fit("decision", breakable,
-  b => block(width: 100%, breakable: b, inset: (bottom: 5.5pt))[
+#let decision(n, q, note, color: bad, breakable: auto, size: sz.fine, weight: 700,
+  badge-inset: (x: 4.5pt, y: 3pt), note-fill: ink-soft, below: 5.5pt) = context _fit("decision",
+  breakable, b => block(width: 100%, breakable: b, inset: (bottom: below))[
   #let spacing = par.spacing
   #set par(spacing: _part-gap)
   #grid(columns: (auto, 1fr), gutter: 6pt, align: (left + top, left + top),
-    box(fill: _cal(color), radius: 50%, inset: (x: 4.5pt, y: 3pt),
-      text(size: sz.fine, weight: 700, fill: white)[#n]),
+    box(fill: _cal(color), radius: 50%, inset: badge-inset,
+      text(size: size, weight: weight, fill: white)[#n]),
     [
-      #text(size: sz.fine, weight: 700)[#q]
+      #text(size: size, weight: weight)[#q]
       #v(1.5pt)
-      #text(size: sz.fine, fill: ink-soft, _body(spacing, note))
+      #text(size: size, fill: note-fill, _body(spacing, note))
     ])
 ])
 
@@ -356,10 +366,12 @@
 // Lines to write on by hand, `n` of them, `pitch` apart, each after `label` where one is given:
 // `#writein(3, label: [date])` for dated notes. They print; a PDF viewer cannot fill them, since
 // typst writes no PDF form fields.
-#let writein(n, label: none, pitch: _pen) = {
+#let writein(n, label: none, pitch: _pen, label-size: sz.micro, label-fill: ink-soft,
+  stroke: 0.5pt + ink) = {
   assert(type(n) == int and n > 0, message: "writein() needs a number of lines, 1 or more")
-  let row = if label == none { (_hand-line,) } else {
-    (text(size: sz.micro, fill: ink-soft, label), _hand-line)
+  let ruled = context line(length: 100%, stroke: _stroked(stroke, ink))
+  let row = if label == none { (ruled,) } else {
+    (text(size: label-size, fill: label-fill, label), ruled)
   }
   grid(columns: if label == none { (1fr,) } else { (auto, 1fr) },
     rows: pitch, column-gutter: 6pt, align: bottom,

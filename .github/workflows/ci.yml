@@ -312,6 +312,15 @@ jobs:
       - *toolchain-poppler
       - run: sh .github/highlight.sh
 
+  part-values:
+    name: A part's arguments reach what it draws, under any calibration
+    runs-on: ubuntu-latest
+    timeout-minutes: *timeout
+    steps:
+      - *checkout
+      - *toolchain
+      - run: sh .github/part-values.sh
+
   header-rule:
     name: header()'s rule clears the title's descenders
     runs-on: ubuntu-latest
@@ -857,6 +866,15 @@ jobs:
       - *checkout
       - *toolchain-oldest
       - run: sh .github/highlight.sh
+
+  oldest-part-values:
+    name: A part's arguments reach what it draws, under any calibration, on the oldest toolchain
+    runs-on: ubuntu-latest
+    timeout-minutes: *timeout
+    steps:
+      - *checkout
+      - *toolchain-oldest
+      - run: sh .github/part-values.sh
 
   oldest-header-rule:
     name: header()'s rule clears the title's descenders, on the oldest toolchain

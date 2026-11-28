@@ -161,7 +161,11 @@ repository has.
   folder, or an update would stamp every page anew.
 - **A part draws a fill or a stroke in press's colours through `_cal` or `_stroke`,** in
   context, or a calibration never reaches it: `_cal` gives one of press's inks or tints as the
-  document's calibration sets it, and `_stroke` a line at least as wide as its floor. Text needs
+  document's calibration sets it, and `_stroke` a line at least as wide as its floor. A stroke a
+  part takes as an argument goes through `_stroked`, which draws any stroke typst takes as
+  `_stroke` draws press's. Each value a part draws with is an argument, named as `lib/parts.typ`'s
+  head says; a new one goes into `part-values.typ`, and `part-values.sh` fails on one that
+  changes nothing the part draws. Text needs
   neither: a template's `_calibrate` sets each of press's inks the calibration darkens, wherever
   the text is, and a smart quote and an equation with it; it holds code typst highlights, in
   typst's colours and not press's, to the calibration's ink through `_floored`. `floors.sh` sets
