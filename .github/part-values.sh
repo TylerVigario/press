@@ -4,7 +4,8 @@
 # draws it, as text, a fill or a stroke. One of press's colours given is drawn as the calibration
 # sets it, and a colour of the document's own as given; a line given thinner than the
 # calibration's floor is drawn at it; and each glyph a part sets on a fill of the document's own
-# reads 4.5:1 on it.
+# reads 4.5:1 on it. A link a document's own link-note draws, under a template that installs
+# link-note too, is drawn once, as the template alone draws it.
 #
 #   sh .github/part-values.sh
 #
@@ -116,8 +117,13 @@ for r in records:
             if on(c, r["fill"]) < 4.5 - 0.0005:
                 no("%s sets text in #%s at %.2f:1 on its fill, #%s, under 4.5:1"
                    % (name, c, on(c, r["fill"]), r["fill"]))
+once = {r["variant"]: r["page"] for r in records if r["kind"] == "once"}
+if len(once) != 2 or svg[once["template"]] != svg[once["document"]]:
+    no("a link a document's own link-note draws, under a template that installs link-note, is "
+       "drawn otherwise than the template alone draws it")
+checked = sum(1 for r in records if r["kind"] in ("colour", "width", "on-fill"))
 changed = sum(1 for r in records if r["kind"] == "colour" and r["was"])
-print("ok %d %d %d" % (len(cases), len(records) - 2 * len(cases), changed))
+print("ok %d %d %d" % (len(cases), checked, changed))
 SVG
 )
     case $verdict in
