@@ -3,10 +3,11 @@
 # part given one draws otherwise than with its defaults, a colour it was given where it says it
 # draws it, as text, a fill or a stroke. One of press's colours given is drawn as the calibration
 # sets it, and a colour of the document's own as given, and a heading part in a section's colour
-# where its fill is auto; a line given thinner than the calibration's floor is drawn at it; and
-# each glyph a part sets on a fill of the document's own reads 4.5:1 on it. A link a document's
-# own link-note draws, under a template that installs link-note too, is drawn once, as the
-# template alone draws it.
+# where its fill is auto; a line given thinner than the calibration's floor is drawn at it; a
+# value given two ways, as a sheet's padding given by axis and given by side, press's where it
+# leaves one out, is drawn the same; and each glyph a part sets on a fill of the document's own
+# reads 4.5:1 on it. A link a document's own link-note draws, under a template that installs
+# link-note too, is drawn once, as the template alone draws it.
 #
 #   sh .github/part-values.sh
 #
@@ -122,6 +123,15 @@ once = {r["variant"]: r["page"] for r in records if r["kind"] == "once"}
 if len(once) != 2 or svg[once["template"]] != svg[once["document"]]:
     no("a link a document's own link-note draws, under a template that installs link-note, is "
        "drawn otherwise than the template alone draws it")
+same = {}
+for r in records:
+    if r["kind"] == "same":
+        same.setdefault(r["pair"], {})[r["variant"]] = r["page"]
+if not same:
+    no("no part was given a value two ways")
+for pair, v in same.items():
+    if svg[v["one"]] != svg[v["other"]]:
+        no("%s draw otherwise, given the same value" % pair)
 checked = sum(1 for r in records if r["kind"] in ("colour", "width", "on-fill"))
 changed = sum(1 for r in records if r["kind"] == "colour" and r["was"])
 print("ok %d %d %d" % (len(cases), checked, changed))

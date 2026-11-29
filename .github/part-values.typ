@@ -4,10 +4,11 @@
 // The pages after them draw parts given press's colours, which the calibration --input calibration=
 // names sets, press's own (own), an ink of 6 (ink-6), a fill of 1.5 (fill-1.5) or rules of 1pt
 // (rule-1); colours of the document's own, drawn as given; a heading part in a section's colour;
-// lines thinner than the calibration's floor; a link under a template that installs link-note, with
-// and without a link-note of the document's own; and fills of the document's own, on which every
-// glyph reads 4.5:1. Each page records what it draws as <part-value>, its page and what
-// part-values.sh checks there.
+// lines thinner than the calibration's floor; a value given two ways, which must draw the same; a
+// link under a template that installs link-note, with and without a link-note of the document's
+// own; and fills of the document's own, on which every glyph reads 4.5:1. Each page records what
+// it draws as <part-value>, its page and what part-values.sh checks there. A sheet's blank row is
+// measured last, and compiling asserts it is its blank-height tall.
 #import "/lib.typ": *
 
 #let given = ((own: calibration, "ink-6": (ink: 6), "fill-1.5": (fill: 1.5),
@@ -46,6 +47,8 @@
     show heading.where(level: 2): heading-label.with(..a)
     heading(level: 2)[Label]
   },
+  sheet: a => sheet((1fr, auto), ([Item], [Count]), [Bolts], [1,200], [Nuts], [800], blank: 1,
+    ..a),
 )
 // (part, argument, value, where #e4007c is drawn): each argument a part takes for what it draws.
 #let cases = (
@@ -92,6 +95,9 @@
   ("heading-label", "fill", mag, ("text",)), ("heading-label", "size", 14pt, ()),
   ("heading-label", "weight", 400, ()), ("heading-label", "tracking", 0pt, ()),
   ("heading-label", "rule-stroke", 1pt + mag, ("stroke",)), ("heading-label", "caps", false, ()),
+  ("sheet", "stroke", 1pt + mag, ("stroke",)), ("sheet", "inset", 2pt, ()),
+  ("sheet", "head-fill", mag, ("fill",)), ("sheet", "stripe-fill", mag, ("fill",)),
+  ("sheet", "head-weight", 400, ()), ("sheet", "blank-height", 16mm, ()),
 )
 // A page of one part, given its arguments, its record beside it: the footer in the page's footer,
 // and every page numbered 1 of 1, its footnotes from 1, so two pages differ only where the part
@@ -124,15 +130,19 @@
   ("heading-band", (fill: warn), "fill", warn),
   ("heading-label", (fill: warn), "text", warn),
   ("code", (fill: slate-tint), "fill", slate-tint),
+  ("sheet", (head-fill: warn-tint), "fill", warn-tint),
+  ("sheet", (stripe-fill: ok-tint), "fill", ok-tint),
   ("panel", (fill: ok-tint), "fill", ok-tint),
   ("panel", (stroke: 0.6pt + warn), "stroke", warn),
   ("header", (rule-stroke: 1pt), "stroke", slate),
   ("callout", (stroke: (left: 1pt)), "stroke", slate),
   ("heading-label", (rule-stroke: 1pt), "stroke", rule-hair),
+  ("sheet", (stroke: 1pt), "stroke", rule-hair),
   ("stamp", (fill: own-ink), "text", own-ink),
   ("code", (fill: own-tint), "fill", own-tint),
   ("panel", (stroke: 0.6pt + own-ink), "stroke", own-ink),
   ("heading-band", (fill: own-ink), "fill", own-ink),
+  ("sheet", (stripe-fill: own-tint), "fill", own-tint),
 ) {
   let shown = _cal-in(c, colour)
   drawn(part, a, (kind: "colour", part: part, arg: a.keys().first(), where: where,
@@ -159,12 +169,25 @@
   ("stamp", (rule-stroke: 0.1pt + rule-hair), "rule-hair"),
   ("writein", (stroke: 0.1pt + ink), "ink"),
   ("heading-label", (rule-stroke: 0.1pt + rule-hair), "rule-hair"),
+  ("sheet", (stroke: 0.1pt + rule-hair), "rule-hair"),
   // Its address not footnoted: the footnote's rule is typst's, drawn to black's floor, not slate's.
   ("link-note", (stroke: 0.1pt, note: false), "slate"),
   ("code", (stroke: (paint: rule-mid, thickness: 0.1pt, dash: "dashed")), "rule-mid"),
 ) {
   drawn(part, a, (kind: "width", part: part, arg: a.keys().first(),
     floor: c.rule.at(colour) / 1pt))
+}
+// A value given two ways, which the part draws the same: (part, one way, the other)
+#for (part, one, other) in (
+  // An axis given sets both its sides, and a side the dictionary leaves out keeps press's, not
+  // typst's own.
+  ("sheet", (inset: (x: 2pt)), (inset: (left: 2pt, right: 2pt, top: 4pt, bottom: 4pt))),
+) {
+  let name(a) = part + "(" + a.pairs().map(((k, v)) => k + ": " + repr(v)).join(", ") + ")"
+  for (variant, a) in (("one", one), ("other", other)) {
+    drawn(part, a, (kind: "same", part: part, pair: name(one) + " and " + name(other),
+      variant: variant))
+  }
 }
 // A link under a template that installs link-note, drawn by the template's rule alone and by a
 // rule of the document's own as well: the document's draws it, and the template's, meeting it
@@ -190,9 +213,18 @@
     show heading.where(level: 1): heading-band.with(fill: grey, body-fill: ink, caps: false)
     heading(inks)
   }),
+  ("sheet", sheet((1fr,), ([Head #text(fill: ink-faint)[faint]],), inks, head-fill: grey,
+    stripe-fill: grey)),
 ) {
   page(height: auto, [#context [#metadata((page: here().page(), kind: "on-fill", part: part,
     fill: hex(grey)))<part-value>]#made])
 }
 #page(height: auto, [#callout(fill: navy)[Body] #code-with(fill: none)
   #callout(fill: gradient.linear(ok-tint, warn-tint))[Body]])
+// A sheet's blank row is blank-height tall, whatever a cell's padding: compiling asserts it.
+#page(height: auto, context for a in ((:), (inset: (y: 2pt)), (blank-height: 12mm, inset: 1pt)) {
+  let tall(blank) = measure(block(width: 300pt, parts.at("sheet")(a + (blank: blank)))).height
+  let (got, want) = (tall(1) - tall(0), a.at("blank-height", default: 8mm))
+  assert(calc.abs(got.pt() - want.pt()) < 0.01, message: "sheet(blank: 1, " + repr(a)
+    + ") adds a row " + repr(got) + " tall, not its blank-height, " + repr(want))
+})
