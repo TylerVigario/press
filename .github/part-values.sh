@@ -2,10 +2,11 @@
 # part-values.sh — each value a part draws with is an argument, which reaches what it draws: a
 # part given one draws otherwise than with its defaults, a colour it was given where it says it
 # draws it, as text, a fill or a stroke. One of press's colours given is drawn as the calibration
-# sets it, and a colour of the document's own as given; a line given thinner than the
-# calibration's floor is drawn at it; and each glyph a part sets on a fill of the document's own
-# reads 4.5:1 on it. A link a document's own link-note draws, under a template that installs
-# link-note too, is drawn once, as the template alone draws it.
+# sets it, and a colour of the document's own as given, and a heading part in a section's colour
+# where its fill is auto; a line given thinner than the calibration's floor is drawn at it; and
+# each glyph a part sets on a fill of the document's own reads 4.5:1 on it. A link a document's
+# own link-note draws, under a template that installs link-note too, is drawn once, as the
+# template alone draws it.
 #
 #   sh .github/part-values.sh
 #
@@ -96,7 +97,7 @@ for (part, arg), v in cases.items():
         if mag not in drawn(given)[where]:
             no("%s given #%s draws it as no %s" % (name, mag, where))
 for r in records:
-    name = "%s(%s:)" % (r["part"], r.get("arg", "fill"))
+    name = r.get("name") or "%s(%s:)" % (r["part"], r.get("arg", "fill"))
     d = drawn(r["page"])
     if r["kind"] == "colour":
         if r["colour"] not in d[r["where"]]:

@@ -24,12 +24,12 @@
   if caps { upper(body) } else { body },
 )
 
-// A section whose headings show its state: inside it, a template's `=` band and `==` label take
-// `color`, any colour, where every other heading stays slate. Where it is ok, warn or bad, they
-// draw that state's shape too, as a chip does, so the state reads on a grey printout. Wrap the
-// one heading or the whole section. A label on the heading, `<depth>` among them, stays where it
-// is; a section inside another takes its own colour; `#show: section.with(color: steel)` colours
-// a whole document's.
+// A section whose headings show its state: inside it, heading-band and heading-label, a template's
+// `=` band and `==` label, take `color`, any colour, where their `fill` is auto, and every other
+// heading stays slate. Where it is ok, warn or bad, they draw that state's shape too, as a chip
+// does, so the state reads on a grey printout. Wrap the one heading or the whole section. A label
+// on the heading, `<depth>` among them, stays where it is; a section inside another takes its own
+// colour; `#show: section.with(color: steel)` colours a whole document's.
 //
 //   #section(color: bad)[= Red-flag signs]
 #let _section-colors = state("press-section-colors", ())
@@ -490,6 +490,47 @@
   let color = if color == auto { tones.at(tone).at(0) } else { color }
   if shape != none [#_shape(shape, _on(pairs, color))#h(gap)]
 }
+
+// A heading drawn as a band: its body on `fill`, the colour section(color:) gives it where `fill`
+// is auto and slate outside one, set in `body-fill`, the section's shape before it where its colour
+// is a state's. brief and recipe draw `=` with it, and a document's own rule draws it otherwise,
+// `#show heading.where(level: 1): heading-band.with(fill: navy)`. `caps: false` keeps its case: a
+// rule of the document's own under a template given `caps: false` says so too.
+#let heading-band(it, fill: auto, body-fill: white, inset: (x: 8pt, y: 4.5pt), radius: 1pt,
+  size: sz.fine, weight: 700, tracking: 1.2pt, caps: true) = context {
+  let presets = _presets()
+  let fill = if fill == auto { _section-color() } else { fill }
+  let pairs = _on-tint-in(presets, fill)
+  v(2pt)
+  block(width: 100%, fill: _cal-in(presets, fill), inset: inset, radius: radius, _on-tint(presets,
+    fill, text(size: size, weight: weight, tracking: tracking, fill: body-fill, {
+      let shape = _section-shape()
+      if shape != none [#_shape(shape, _on(pairs, body-fill))#h(0.4em)]
+      if caps { upper(it.body) } else { it.body }
+    })))
+  v(5pt)
+}
+
+// A heading drawn as a label over a hairline: its body as eyebrow() sets it, in `fill`, the colour
+// section(color:) gives it where `fill` is auto and slate outside one, the section's shape before
+// it where that colour is a state's, over a `rule-stroke` line. brief and recipe draw `==` with it,
+// and a document's own rule draws it otherwise, as heading-band. It is one block, so the label and
+// its hairline are one piece: a heading drawn by a show rule gets no block of its own, and loose,
+// a page could end between them.
+#let heading-label(it, fill: auto, size: sz.fine, weight: 700, tracking: 1.2pt,
+  rule-stroke: 0.7pt + rule-hair, caps: true) = context block(breakable: false, {
+  let fill = if fill == auto { _section-color() } else { fill }
+  // The label sits over its hairline by the part's own gap, at the body size as the heading's
+  // gaps are: the heading's own block spacing would reach the hairline too.
+  set block(spacing: 0.55 * sz.small)
+  v(3pt)
+  let shape = _section-shape()
+  if shape != none [#_shape(shape, fill)#h(0.35em)]
+  eyebrow(it.body, color: fill, caps: caps, size: size, weight: weight, tracking: tracking)
+  v(-2pt)
+  line(length: 100%, stroke: _stroked(rule-stroke, rule-hair))
+  v(3pt)
+})
 
 // Tinted callout with a weighted left edge. Its label is kept with the body under it, so a page
 // never ends on the label alone. The label's block is set at the label's own size, as a line of

@@ -12,7 +12,8 @@
 // it, and recipe starts it on a page of its own under `depth`, a line saying page one is the
 // whole cook; none prints no line. A pointer into the reference is typst's own page reference,
 // #ref(<label>, form: "page"), as in a brief: recipe numbers its pages so that typst can. A
-// section is a heading, `= Method`, drawn as a band, and `==` is a labelled hairline under it;
+// section is a heading, `= Method`, drawn as a band, heading-band, and `==` is a labelled hairline
+// under it, heading-label, which a rule of the card's own draws otherwise, as in a brief;
 // `caps: false` keeps the headings' case, which upper() would change. `header` is the header,
 // which recipe calls with the yield, method and time as its `meta`: header.with(color: …) draws it
 // with any of header()'s arguments, and none leaves it out. `footer` is the footer: none leaves it
@@ -56,34 +57,13 @@
   show math.equation: set smartquote(enabled: false)
   show raw.where(block: true): code
   show link: link-note
-  // A section is a heading: = draws it as a band in the section's colour, slate unless
-  // section(color:) says otherwise, and == as a labelled hairline. Its gaps are the paragraph gap
-  // at the body size, since a heading's own em is its larger size.
+  // A section is a heading: = draws it as a band, heading-band, and == as a labelled hairline,
+  // heading-label, in the section's colour, slate unless section(color:) says otherwise; a rule of
+  // the document's own draws either otherwise. Its gaps are the paragraph gap at the body size,
+  // since a heading's own em is its larger size.
   show heading: set block(above: 0.8 * sz.small, below: 0.8 * sz.small)
-  show heading.where(level: 1): it => context {
-    v(2pt)
-    block(width: 100%, fill: _cal(_section-color()), inset: (x: 8pt, y: 4.5pt), radius: 1pt,
-      text(size: sz.fine, weight: 700, tracking: 1.2pt, fill: white, {
-        let shape = _section-shape()
-        if shape != none [#_shape(shape, white)#h(0.4em)]
-        if caps { upper(it.body) } else { it.body }
-      }))
-    v(5pt)
-  }
-  // One block, so the label and its hairline are one piece: a heading drawn by a show rule
-  // gets no block of its own, and loose, a page could end between them.
-  show heading.where(level: 2): it => context block(breakable: false, {
-    // The label sits over its hairline by the part's own gap, at the body size as the heading's
-    // gaps are: the heading's own block spacing would reach the hairline too.
-    set block(spacing: 0.55 * sz.small)
-    v(3pt)
-    let shape = _section-shape()
-    if shape != none [#_shape(shape, _section-color())#h(0.35em)]
-    eyebrow(it.body, color: _section-color(), caps: caps)
-    v(-2pt)
-    line(length: 100%, stroke: _stroke(0.7pt, rule-hair))
-    v(3pt)
-  })
+  show heading.where(level: 1): heading-band.with(caps: caps)
+  show heading.where(level: 2): heading-label.with(caps: caps)
   show <depth>: it => {
     pagebreak(weak: true)
     if depth != none {
