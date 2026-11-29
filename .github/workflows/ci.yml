@@ -438,6 +438,15 @@ jobs:
       - *toolchain-poppler
       - run: sh .github/caps.sh
 
+  resume-values:
+    name: A résumé's headings and name take their size, weight and tracking as given
+    runs-on: ubuntu-latest
+    timeout-minutes: *timeout
+    steps:
+      - *checkout
+      - *toolchain-poppler
+      - run: sh .github/resume-values.sh
+
   stamp-break:
     name: A stamp's hairline stays on the page with its words
     runs-on: ubuntu-latest
@@ -1001,6 +1010,15 @@ jobs:
       - *checkout
       - *toolchain-oldest
       - run: sh .github/caps.sh
+
+  oldest-resume-values:
+    name: A résumé's headings and name take their size, weight and tracking as given, on the oldest toolchain
+    runs-on: ubuntu-latest
+    timeout-minutes: *timeout
+    steps:
+      - *checkout
+      - *toolchain-oldest
+      - run: sh .github/resume-values.sh
 
   oldest-stamp-break:
     name: A stamp's hairline stays on the page with its words, on the oldest toolchain
