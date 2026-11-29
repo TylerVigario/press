@@ -127,6 +127,9 @@
             "context": "A part's arguments reach what it draws, under any calibration"
           },
           {
+            "context": "brief and recipe print the header a document gives them, or none"
+          },
+          {
             "context": "header()'s rule clears the title's descenders"
           },
           {
@@ -296,6 +299,9 @@
           },
           {
             "context": "A part's arguments reach what it draws, under any calibration, on the oldest toolchain"
+          },
+          {
+            "context": "brief and recipe print the header a document gives them, or none, on the oldest toolchain"
           },
           {
             "context": "header()'s rule clears the title's descenders, on the oldest toolchain"
