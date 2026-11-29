@@ -650,6 +650,13 @@
 // only its number, the address follows the text in parentheses, so it prints on every page the
 // furniture does.
 //
+// `fill` is the link's colour, and `stroke` its underline, drawn in the link's colour unless it
+// names its own, `offset` below the text; `stroke: none` draws none. `note: false` prints the
+// link alone, its address neither footnoted nor in parentheses. Under a template, which installs
+// it, a rule of the document's own draws its links otherwise:
+//
+//   #show link: link-note.with(note: false)
+//
 // Keep links out of headings once a document has an outline: the contents repeat the
 // heading, and its footnote with it, so the address is noted twice.
 // Whether what is in context sits in its page's header or footer: above the top margin, or
@@ -672,19 +679,34 @@
   y < side("top") or y > height - side("bottom")
 }
 
-#let link-note(it) = {
-  let shown = context underline(stroke: _stroke(0.5pt, slate), offset: 1.6pt, text(fill: slate, it))
-  if type(it.dest) != str { return shown }
-  let address = it.dest
-  for prefix in ("mailto:", "https://", "http://") {
-    address = address.trim(prefix, at: start, repeat: false)
+// A template installs link-note for every link, so a document's own rule for links runs first
+// and link-note then meets the same link again. It marks what it holds, as code does, and leaves
+// a link already inside a link-note alone: the document's choice stands, and the link is drawn
+// once.
+#let _in-link = state("press-in-link", false)
+
+#let link-note(it, fill: slate, stroke: 0.5pt, offset: 1.6pt, note: true) = {
+  // The address as it prints, and whether the link's text already is it.
+  let (address, bare) = (none, false)
+  if type(it.dest) == str {
+    address = it.dest
+    for prefix in ("mailto:", "https://", "http://") {
+      address = address.trim(prefix, at: start, repeat: false)
+    }
+    address = address.trim("/", at: end, repeat: false)
+    let body = if it.body.has("text") { it.body.text.trim("/", at: end, repeat: false) }
+    bare = body in (it.dest.trim("/", at: end, repeat: false), address)
   }
-  address = address.trim("/", at: end, repeat: false)
-  let body = if it.body.has("text") { it.body.text.trim("/", at: end, repeat: false) }
   // An address keeps its quotes straight where it prints, so it works when copied.
   let straight(address) = { set smartquote(enabled: false); address }
-  if body in (it.dest.trim("/", at: end, repeat: false), address) { straight(shown) } else {
-    context if _in-furniture() [#shown (#straight(address))] else { shown + footnote(straight(address)) }
+  context if _in-link.get() { it } else {
+    let line = _stroked(stroke, fill)
+    let coloured = text(fill: fill, { _in-link.update(true); it; _in-link.update(false) })
+    let shown = if line == none { coloured }
+      else { underline(stroke: line, offset: offset, coloured) }
+    if bare { straight(shown) } else if address == none or not note { shown }
+    else if _in-furniture() [#shown (#straight(address))]
+    else { shown + footnote(straight(address)) }
   }
 }
 

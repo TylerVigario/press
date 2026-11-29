@@ -4,8 +4,10 @@
 // stroke. The pages after them draw parts given press's colours, which the calibration --input
 // calibration= names sets, press's own (own), an ink of 6 (ink-6), a fill of 1.5 (fill-1.5) or
 // rules of 1pt (rule-1); colours of the document's own, drawn as given; lines thinner than the
-// calibration's floor; and fills of the document's own, on which every glyph reads 4.5:1. Each
-// page records what it draws as <part-value>, its page and what part-values.sh checks there.
+// calibration's floor; a link under a template that installs link-note, with and without a
+// link-note of the document's own; and fills of the document's own, on which every glyph reads
+// 4.5:1. Each page records what it draws as <part-value>, its page and what part-values.sh checks
+// there.
 #import "/lib.typ": *
 
 #let given = ((own: calibration, "ink-6": (ink: 6), "fill-1.5": (fill: 1.5),
@@ -38,6 +40,7 @@
   src: a => src("k", ..a),
   footer: a => footer(status: [draft], ..a),
   writein: a => writein(2, label: [Label], ..a),
+  link-note: a => { show link: link-note.with(..a); link("https://example.org/a")[A link] },
 )
 // (part, argument, value, where #e4007c is drawn): each argument a part takes for what it draws.
 #let cases = (
@@ -75,13 +78,16 @@
   ("footer", "size", 14pt, ()), ("footer", "fill", mag, ("text",)),
   ("writein", "label-size", 14pt, ()), ("writein", "label-fill", mag, ("text",)),
   ("writein", "stroke", 1pt + mag, ("stroke",)),
+  ("link-note", "fill", mag, ("text", "stroke")), ("link-note", "stroke", 1pt + mag, ("stroke",)),
+  ("link-note", "offset", 4pt, ()), ("link-note", "note", false, ()),
 )
 // A page of one part, given its arguments, its record beside it: the footer in the page's footer,
-// and every page numbered 1 of 1, so two pages differ only where the part does.
+// and every page numbered 1 of 1, its footnotes from 1, so two pages differ only where the part
+// does.
 #let drawn(part, a, record) = page(height: auto,
   footer: if part == "footer" { parts.at("footer")(a) },
-  [#counter(page).update(1)#context [#metadata((page: here().page()) + record)<part-value>]#if (
-    part != "footer") { parts.at(part)(a) }])
+  [#counter(page).update(1)#counter(footnote).update(0)#context [#metadata(
+    (page: here().page()) + record)<part-value>]#if part != "footer" { parts.at(part)(a) }])
 
 #show: base.with(title: [Part values], calibration: given)
 #page(height: auto, sources(("k", [A source], "https://example.org")))
@@ -100,6 +106,8 @@
   ("stamp", (fill: warn), "text", warn),
   ("footer", (fill: warn), "text", warn),
   ("header", (meta-fill: warn), "text", warn),
+  ("link-note", (fill: warn), "text", warn),
+  ("link-note", (fill: warn), "stroke", warn),
   ("code", (fill: slate-tint), "fill", slate-tint),
   ("panel", (fill: ok-tint), "fill", ok-tint),
   ("panel", (stroke: 0.6pt + warn), "stroke", warn),
@@ -118,10 +126,20 @@
   ("panel", (stroke: 0.1pt + rule-mid), "rule-mid"),
   ("stamp", (rule-stroke: 0.1pt + rule-hair), "rule-hair"),
   ("writein", (stroke: 0.1pt + ink), "ink"),
+  // Its address not footnoted: the footnote's rule is typst's, drawn to black's floor, not slate's.
+  ("link-note", (stroke: 0.1pt, note: false), "slate"),
   ("code", (stroke: (paint: rule-mid, thickness: 0.1pt, dash: "dashed")), "rule-mid"),
 ) {
   drawn(part, a, (kind: "width", part: part, arg: a.keys().first(),
     floor: c.rule.at(colour) / 1pt))
+}
+// A link under a template that installs link-note, drawn by the template's rule alone and by a
+// rule of the document's own as well: the document's draws it, and the template's, meeting it
+// again, leaves it as it is, so the two pages are the same.
+#for (variant, made) in (("template", link("https://example.org/a")[A link]),
+  ("document", parts.at("link-note")((:)))) {
+  page(height: auto, [#counter(page).update(1)#counter(footnote).update(0)#context [#metadata(
+    (page: here().page(), kind: "once", part: "link-note", variant: variant))<part-value>]#made])
 }
 // A fill of the document's own, on which each glyph a part sets reads 4.5:1: press's inks, a
 // tone's label and code typst highlights. A fill no ink reaches 4.5:1 on, navy, is drawn too.
