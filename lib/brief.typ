@@ -11,6 +11,8 @@
 // says what its colours mean: none, or the note and then the chips for the states its pages
 // carry, legend: ([Colour is state.], chip([SETTLED], "ok"), chip([DECIDE], "bad")), the note
 // kept apart from the chips however long it is.
+// `header` is the header, which brief calls with `meta`: header.with(color: …) draws it with any
+// of header()'s arguments, and none leaves it out.
 // `footer` is the footer: none leaves it out, footer(status: [draft]) gives it a status, and
 // footer(edition: …) other words. It is passed here because a set page rule after the header
 // would start a new page.
@@ -31,8 +33,8 @@
 //
 //   = Reference — skip unless you need it <depth>
 #let brief(
-  title: none, author: (), meta: none, legend: none, footer: footer(), preset: card,
-  calibration: calibration, lang: auto, caps: true,
+  title: none, author: (), meta: none, legend: none, header: header, footer: footer(),
+  preset: card, calibration: calibration, lang: auto, caps: true,
   depth: [Nothing past this point is needed: what comes before it is the whole job.],
   body,
 ) = {
@@ -104,22 +106,29 @@
   assert(legend == none or (type(legend) == array and legend.len() > 1),
     message: "brief(legend:) takes none, its default, or the note and then its chips: "
       + "legend: ([Colour is state.], chip([DONE], \"ok\"))")
+  assert(header == none or type(header) == function,
+    message: "brief(header:) takes header, header.with(…) or none, which brief calls with meta; "
+      + "got " + str(type(header)))
   // The title is counted here when nothing in the document prints it.
   _title-start()
   writer.start
   // The head, its header and legend, is one part, with the part's own gaps inside.
-  block(width: 100%, {
-    set par(spacing: _part-gap)
-    header(meta: meta)
-    v(4pt)
-    if legend != none {
-      let (note, ..chips) = legend
-      grid(columns: (1fr, auto), column-gutter: _sides-gap,
-        align: (left + horizon, right + horizon),
-        text(size: sz.micro, fill: ink-faint, note),
-        chips.join([ #h(3pt) ]))
-      v(7pt)
-    }
-  })
+  if header != none or legend != none {
+    block(width: 100%, {
+      set par(spacing: _part-gap)
+      if header != none {
+        header(meta: meta)
+        v(4pt)
+      }
+      if legend != none {
+        let (note, ..chips) = legend
+        grid(columns: (1fr, auto), column-gutter: _sides-gap,
+          align: (left + horizon, right + horizon),
+          text(size: sz.micro, fill: ink-faint, note),
+          chips.join([ #h(3pt) ]))
+        v(7pt)
+      }
+    })
+  }
   body
 }
