@@ -78,6 +78,17 @@ echo code
   Its text.
 ]
 
+// The parts brief and recipe draw headings with, drawn by a rule of the document's own, so every
+// template sets them.
+#[
+  #show heading.where(level: 1): heading-band
+  #show heading.where(level: 2): heading-label
+  #section(color: warn)[
+    = A band of the document's own
+    == A label of the document's own
+  ]
+]
+
 #sources(("one", [A source], "https://example.org/one"))
 #signature(closing: [Sincerely,], dated: false)
 #stamp[A stamp's closing line.]

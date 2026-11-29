@@ -1,13 +1,13 @@
 // part-values.typ — each value a part draws with, given as an argument, for .github/part-values.sh.
 // Each case is a part drawn twice, on a page of its own: with its defaults, and with one argument
-// given, a colour in #e4007c, named for where the part draws it: as text, as a fill or as a
-// stroke. The pages after them draw parts given press's colours, which the calibration --input
-// calibration= names sets, press's own (own), an ink of 6 (ink-6), a fill of 1.5 (fill-1.5) or
-// rules of 1pt (rule-1); colours of the document's own, drawn as given; lines thinner than the
-// calibration's floor; a link under a template that installs link-note, with and without a
-// link-note of the document's own; and fills of the document's own, on which every glyph reads
-// 4.5:1. Each page records what it draws as <part-value>, its page and what part-values.sh checks
-// there.
+// given, a colour in #e4007c, named for where the part draws it: as text, as a fill or as a stroke.
+// The pages after them draw parts given press's colours, which the calibration --input calibration=
+// names sets, press's own (own), an ink of 6 (ink-6), a fill of 1.5 (fill-1.5) or rules of 1pt
+// (rule-1); colours of the document's own, drawn as given; a heading part in a section's colour;
+// lines thinner than the calibration's floor; a link under a template that installs link-note, with
+// and without a link-note of the document's own; and fills of the document's own, on which every
+// glyph reads 4.5:1. Each page records what it draws as <part-value>, its page and what
+// part-values.sh checks there.
 #import "/lib.typ": *
 
 #let given = ((own: calibration, "ink-6": (ink: 6), "fill-1.5": (fill: 1.5),
@@ -41,6 +41,11 @@
   footer: a => footer(status: [draft], ..a),
   writein: a => writein(2, label: [Label], ..a),
   link-note: a => { show link: link-note.with(..a); link("https://example.org/a")[A link] },
+  heading-band: a => { show heading.where(level: 1): heading-band.with(..a); heading[Band] },
+  heading-label: a => {
+    show heading.where(level: 2): heading-label.with(..a)
+    heading(level: 2)[Label]
+  },
 )
 // (part, argument, value, where #e4007c is drawn): each argument a part takes for what it draws.
 #let cases = (
@@ -80,14 +85,22 @@
   ("writein", "stroke", 1pt + mag, ("stroke",)),
   ("link-note", "fill", mag, ("text", "stroke")), ("link-note", "stroke", 1pt + mag, ("stroke",)),
   ("link-note", "offset", 4pt, ()), ("link-note", "note", false, ()),
+  ("heading-band", "fill", mag, ("fill",)), ("heading-band", "body-fill", mag, ("text",)),
+  ("heading-band", "inset", 2pt, ()), ("heading-band", "radius", 5pt, ()),
+  ("heading-band", "size", 14pt, ()), ("heading-band", "weight", 400, ()),
+  ("heading-band", "tracking", 0pt, ()), ("heading-band", "caps", false, ()),
+  ("heading-label", "fill", mag, ("text",)), ("heading-label", "size", 14pt, ()),
+  ("heading-label", "weight", 400, ()), ("heading-label", "tracking", 0pt, ()),
+  ("heading-label", "rule-stroke", 1pt + mag, ("stroke",)), ("heading-label", "caps", false, ()),
 )
 // A page of one part, given its arguments, its record beside it: the footer in the page's footer,
 // and every page numbered 1 of 1, its footnotes from 1, so two pages differ only where the part
-// does.
-#let drawn(part, a, record) = page(height: auto,
+// does. `within` is what the part is set in, a section of its own where a page needs one.
+#let drawn(part, a, record, within: it => it) = page(height: auto,
   footer: if part == "footer" { parts.at("footer")(a) },
   [#counter(page).update(1)#counter(footnote).update(0)#context [#metadata(
-    (page: here().page()) + record)<part-value>]#if part != "footer" { parts.at(part)(a) }])
+    (page: here().page()) + record)<part-value>]#if part != "footer" {
+    within(parts.at(part)(a)) }])
 
 #show: base.with(title: [Part values], calibration: given)
 #page(height: auto, sources(("k", [A source], "https://example.org")))
@@ -108,17 +121,36 @@
   ("header", (meta-fill: warn), "text", warn),
   ("link-note", (fill: warn), "text", warn),
   ("link-note", (fill: warn), "stroke", warn),
+  ("heading-band", (fill: warn), "fill", warn),
+  ("heading-label", (fill: warn), "text", warn),
   ("code", (fill: slate-tint), "fill", slate-tint),
   ("panel", (fill: ok-tint), "fill", ok-tint),
   ("panel", (stroke: 0.6pt + warn), "stroke", warn),
   ("header", (rule-stroke: 1pt), "stroke", slate),
   ("callout", (stroke: (left: 1pt)), "stroke", slate),
+  ("heading-label", (rule-stroke: 1pt), "stroke", rule-hair),
   ("stamp", (fill: own-ink), "text", own-ink),
   ("code", (fill: own-tint), "fill", own-tint),
   ("panel", (stroke: 0.6pt + own-ink), "stroke", own-ink),
+  ("heading-band", (fill: own-ink), "fill", own-ink),
 ) {
   let shown = _cal-in(c, colour)
   drawn(part, a, (kind: "colour", part: part, arg: a.keys().first(), where: where,
+    colour: hex(shown), was: if shown != colour { hex(colour) }))
+}
+// A heading part in a section in a state's colour: where its `fill` is auto, drawn in it as the
+// calibration sets it, and the state's shape drawn in the colour the part sets its text in.
+// (part, its arguments, where, colour)
+#for (part, a, where, colour) in (
+  ("heading-band", (fill: auto), "fill", warn),
+  ("heading-label", (fill: auto), "text", warn),
+  ("heading-band", (body-fill: mag), "fill", mag),
+  ("heading-label", (fill: mag), "fill", mag),
+) {
+  let shown = _cal-in(c, colour)
+  let (arg, value) = a.pairs().first()
+  drawn(part, a, within: section.with(color: warn), (kind: "colour", part: part,
+    name: part + "(" + arg + ": " + repr(value) + ") in section(color: warn)", where: where,
     colour: hex(shown), was: if shown != colour { hex(colour) }))
 }
 // A line thinner than the calibration's floor, drawn at it: (part, its arguments, its colour)
@@ -126,6 +158,7 @@
   ("panel", (stroke: 0.1pt + rule-mid), "rule-mid"),
   ("stamp", (rule-stroke: 0.1pt + rule-hair), "rule-hair"),
   ("writein", (stroke: 0.1pt + ink), "ink"),
+  ("heading-label", (rule-stroke: 0.1pt + rule-hair), "rule-hair"),
   // Its address not footnoted: the footnote's rule is typst's, drawn to black's floor, not slate's.
   ("link-note", (stroke: 0.1pt, note: false), "slate"),
   ("code", (stroke: (paint: rule-mid, thickness: 0.1pt, dash: "dashed")), "rule-mid"),
@@ -153,6 +186,10 @@
   ("unit", unit([Label], "warn", [Lead], inks, fill: grey)),
   ("chip", chip([Label], "warn", fill: grey)),
   ("code", code-with(fill: grey)),
+  ("heading-band", {
+    show heading.where(level: 1): heading-band.with(fill: grey, body-fill: ink, caps: false)
+    heading(inks)
+  }),
 ) {
   page(height: auto, [#context [#metadata((page: here().page(), kind: "on-fill", part: part,
     fill: hex(grey)))<part-value>]#made])
