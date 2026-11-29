@@ -39,8 +39,10 @@
 // document's author, with the headline and a line of contact details under it; `centred` centres
 // it, and a letter that goes with it passes centred: true and the same face. A section is a
 // heading, `= Experience`, in the accent and ruled beneath, and a role is an entry(). `size` is
-// the body text, and the headline, the contact line and the headings are sized from it; the name
-// is sz.title whatever it is. `caps: false` keeps the headings' case, which upper() would change.
+// the body text, and the headline and the contact line are sized from it. A heading is set at
+// `heading-size`, 1.1 times `size` where it is auto, in `heading-weight`, its letters
+// `heading-tracking` apart, and the name at `name-size` in `name-weight`. `caps: false` keeps the
+// headings' case, which upper() would change.
 // A set rule after the show rule changes a heading's gaps: `#show heading: set block(above: 8pt)`
 // for the space above, `below:` for the space under the rule, and `inset: (bottom: 2pt)` for the
 // space between the title and its rule. `contact` is a list of items, or one item alone.
@@ -52,7 +54,8 @@
 //     headline: [Network and systems], contact: ([Town, ST], link("mailto:you@example.com")))
 #let resume(
   title: none, author: (), headline: none, contact: (), face: face-text, centred: false,
-  size: sz.small, accent: slate, caps: true,
+  size: sz.small, accent: slate, caps: true, heading-size: auto, heading-weight: 700,
+  heading-tracking: 0.5pt, name-size: sz.title, name-weight: 700,
   preset: (paper: "us-letter", margin: (x: 0.6in, y: 0.5in)), calibration: calibration,
   lang: auto, body,
 ) = {
@@ -87,13 +90,15 @@
   let contact = if type(contact) == array { contact } else { (contact,) }
   show heading: set block(above: 1.1em, below: 0.6em, inset: (bottom: 0.3em),
     stroke: (bottom: _stroke-in(calibrated(calibration), 0.5pt, rule-mid)), sticky: true)
-  show heading: it => block(width: 100%, text(size: 1.1 * size, weight: 700, fill: accent,
-    tracking: 0.5pt, if caps { upper(it.body) } else { it.body }))
+  let heading-size = if heading-size == auto { 1.1 * size } else { heading-size }
+  show heading: it => block(width: 100%, text(size: heading-size, weight: heading-weight,
+    fill: accent, tracking: heading-tracking, if caps { upper(it.body) } else { it.body }))
 
   // The name's box ends at its descenders, not its baseline, so the gap under it clears a g or
   // a y at any body size.
   let head = block(width: 100%, above: 0pt, below: 1.2em, context stack(spacing: 0.6em,
-    text(size: sz.title, weight: 700, bottom-edge: "descender", _writer(what: "a résumé")),
+    text(size: name-size, weight: name-weight, bottom-edge: "descender",
+      _writer(what: "a résumé")),
     ..if headline != none { (text(size: 1.1 * size, fill: accent, headline),) },
     ..if contact.len() > 0 {
       (text(size: 0.95 * size, fill: ink-soft, contact.join(text(fill: ink-faint)[ #sym.dot.c ])),)

@@ -160,6 +160,9 @@
             "context": "Every label press uppercases keeps its case under caps: false"
           },
           {
+            "context": "A résumé's headings and name take their size, weight and tracking as given"
+          },
+          {
             "context": "A stamp's hairline stays on the page with its words"
           },
           {
@@ -332,6 +335,9 @@
           },
           {
             "context": "Every label press uppercases keeps its case under caps: false, on the oldest toolchain"
+          },
+          {
+            "context": "A résumé's headings and name take their size, weight and tracking as given, on the oldest toolchain"
           },
           {
             "context": "A stamp's hairline stays on the page with its words, on the oldest toolchain"
