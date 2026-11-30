@@ -6,10 +6,10 @@
 # Run by CI. Each job of .github/workflows/ci.yml is a required context of its own, by its name:
 # .github/rulesets/main.json requires each one, and the title check. A job added without its context
 # covers less while protection reads as complete, and a context left with no job holds every pull
-# request. GitHub cuts a check's name past 100 characters, to 97 and "...", so a longer one never
-# arrives under the name required. The jobs' names and the title check's must be exactly the
-# contexts main.json requires, each 100 characters or fewer. awk counts bytes where its locale does,
-# so a name holding é is held to a little less, never more.
+# request. GitHub cuts a check's name past 100 bytes, to 97 and "...", so a longer one never
+# arrives under the name required; an é is two of them. The jobs' names and the title check's must
+# be exactly the contexts main.json requires, each 100 bytes or fewer, as awk counts them in the C
+# locale: in a UTF-8 one it counts an é as one.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -56,6 +56,6 @@ if ! cmp -s "$tmp/have" "$tmp/want"; then
     comm -13 "$tmp/have" "$tmp/want" | sed 's/^/contexts: required, and no job has the name: /' >&2
     exit 1
 fi
-long=$(awk 'length > 100' "$tmp/have")
-[ -z "$long" ] || fail "GitHub cuts these past 100 characters, and the context never arrives: $long"
+long=$(LC_ALL=C awk 'length > 100' "$tmp/have")
+[ -z "$long" ] || fail "GitHub cuts these past 100 bytes, and the context never arrives: $long"
 echo "contexts: all $(wc -l < "$tmp/have" | tr -d ' ') checks are required, each by a name GitHub keeps whole"
