@@ -108,7 +108,10 @@
 // A table of any number of columns, two or twenty: `#sheet((auto, 1fr), ([Item], [Amount]), ..)`.
 //
 // `cols` is passed through to `table.columns` so the document keeps control of
-// widths. Header row is bold on a slate tint, body rows zebra-striped.
+// widths. The head is set in `head-weight` on `head-fill`, and every other row after it on
+// `stripe-fill`, none for no stripes; `stroke` rules the cells, none for no rules, and a width
+// alone draws in rule-hair. `inset` is a cell's padding, a length or a dictionary of sides, a side
+// it leaves out keeping press's.
 //
 // `size` exists because a fixed size pushed documents into writing their own per-cell
 // wrapper just to get a different one.
@@ -132,8 +135,9 @@
 // on typst's next pass. `breakable: true` lets every row split, and `false` keeps every one
 // whole, so that one taller than a page runs off its foot, as the audit then says.
 //
-// `blank` adds that many empty rows after the given ones, each tall enough to write in, for a
-// log filled in by hand: `#sheet((auto, auto, 1fr), ([Date], [Size], [Notes]), blank: 6)`.
+// `blank` adds that many empty rows after the given ones, each `blank-height` tall, room to write
+// in, for a log filled in by hand:
+// `#sheet((auto, auto, 1fr), ([Date], [Size], [Notes]), blank: 6)`.
 //
 // `across` sets the sheet in that many columns, `gutter` apart, for a long, narrow list that would
 // otherwise fill half the page's width: `#sheet((1fr, auto), ([Room], [Key]), across: 2, ..keys)`.
@@ -146,12 +150,28 @@
 #let _sheets = counter("press-sheet")
 
 #let sheet(cols, head, size: sz.micro, blank: 0, across: 1, gutter: 9pt, breakable: auto,
-  ..rows) = {
+  stroke: 0.4pt + rule-hair, inset: (x: 5pt, y: 4pt), head-fill: slate-tint,
+  stripe-fill: paper-tint, head-weight: 700, blank-height: _pen, ..rows) = {
   assert(type(across) == int and across >= 1,
     message: "sheet(across:) takes a number of columns, 1 or more; got " + repr(across))
   assert(breakable in (auto, true, false),
     message: "sheet(breakable:) takes auto, true or false; got " + repr(breakable))
-  let inset = (x: 5pt, y: 4pt)
+  // A cell's padding at each of its sides. typst's table gives a side a dictionary leaves out its
+  // own, 5pt, so the sheet gives each one: the side's own, its axis's, the rest's, or press's.
+  let inset = {
+    let given = if type(inset) == dictionary { inset } else { (rest: inset) }
+    let own = (left: 5pt, right: 5pt, top: 4pt, bottom: 4pt)
+    own.keys().map(side => {
+      let axis = if side in ("left", "right") { "x" } else { "y" }
+      let v = given.at(side, default: given.at(axis, default: given.at("rest",
+        default: own.at(side))))
+      assert(type(v) == length, message: "sheet(inset:) takes a length, or a dictionary of "
+        + "sides, each a length: (x: 5pt, y: 4pt); got " + repr(inset))
+      (side, v)
+    }).to-dict()
+  }
+  // The padding above and below a cell's words, which a row's height takes in.
+  let pad = inset.top + inset.bottom
   let n = if type(cols) == int { cols } else { cols.len() }
   // A cell's code is set at the sheet's size, as its words are.
   let at-size(c, ..style) = {
@@ -170,7 +190,7 @@
     (body: at-size(body, ..style), fields: fields)
   } else { (body: at-size(..style)[#c], fields: (:)) }
   let head-cells = head.map(h => {
-    let (body, fields) = unpack(h, weight: 700)
+    let (body, fields) = unpack(h, weight: head-weight)
     assert(fields.at("rowspan", default: 1) == 1, message: "a sheet's head is one row")
     table.cell(..fields, body)
   })
@@ -194,7 +214,7 @@
       continue
     }
     let (body, fields) = if i < given.len() { unpack(c) }
-      else { (body: box(height: _pen - 2 * inset.y), fields: (:)) }
+      else { (body: box(height: calc.max(0pt, blank-height - pad)), fields: (:)) }
     while place-of(at) in taken { at += 1 }
     let (x, y) = (calc.rem(at, n), calc.quo(at, n))
     let (w, h) = (fields.at("colspan", default: 1), fields.at("rowspan", default: 1))
@@ -219,13 +239,13 @@
   // The sheet, or the part of it a column holds: `before` rows come ahead of these, so the
   // stripes run on from column to column. Called in context, for its colours.
   let part(cells, before: 0, last: true) = {
-    let (head, stripe) = (_cal(slate-tint), _cal(paper-tint))
+    let (head, stripe) = (_cal(head-fill), _cal(stripe-fill))
     let presets = _presets()
-    show table.cell: it => if it.y == 0 { _on-tint(presets, slate-tint, it) }
-      else if calc.odd(it.y + before) { _on-tint(presets, paper-tint, it) } else { it }
+    show table.cell: it => if it.y == 0 { _on-tint(presets, head-fill, it) }
+      else if calc.odd(it.y + before) { _on-tint(presets, stripe-fill, it) } else { it }
     table(
       columns: cols,
-      stroke: _stroke(0.4pt, rule-hair),
+      stroke: _stroked-in(presets, stroke, rule-hair),
       inset: inset,
       fill: (_, y) => if y == 0 { head } else if calc.odd(y + before) { stripe } else { none },
       table.header(..head-cells),
@@ -251,7 +271,7 @@
         if m.value.sheet == id {
           let (into, key) = if m.value.rows == 1 { (rows-h, str(m.value.row)) }
             else { (spans-h, str(m.value.group)) }
-          let h = calc.max(into.at(key, default: 0pt), m.value.height + 2 * inset.y * m.value.rows)
+          let h = calc.max(into.at(key, default: 0pt), m.value.height + pad * m.value.rows)
           if m.value.rows == 1 { rows-h.insert(key, h) } else { spans-h.insert(key, h) }
         }
       }
@@ -264,7 +284,7 @@
       let span = placed.fold(group.first, (a, e) => calc.max(a, e.row + e.rows)) - group.first
       let tall = calc.max(spans-h.at(str(g), default: 0pt),
         range(group.first, group.first + span).map(r =>
-          rows-h.at(str(r), default: 2 * inset.y)).sum(default: 0pt))
+          rows-h.at(str(r), default: pad)).sum(default: 0pt))
       let over = tall > region.height - head-h - foot-h
       group.entries.map(e => {
         if "line" in e { return e.line }
