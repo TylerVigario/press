@@ -98,6 +98,7 @@
   ("sheet", "stroke", 1pt + mag, ("stroke",)), ("sheet", "inset", 2pt, ()),
   ("sheet", "head-fill", mag, ("fill",)), ("sheet", "stripe-fill", mag, ("fill",)),
   ("sheet", "head-weight", 400, ()), ("sheet", "blank-height", 16mm, ()),
+  ("sheet", "blank-stroke", 1pt + mag, ("stroke",)),
 )
 // A page of one part, given its arguments, its record beside it: the footer in the page's footer,
 // and every page numbered 1 of 1, its footnotes from 1, so two pages differ only where the part
@@ -138,6 +139,7 @@
   ("callout", (stroke: (left: 1pt)), "stroke", slate),
   ("heading-label", (rule-stroke: 1pt), "stroke", rule-hair),
   ("sheet", (stroke: 1pt), "stroke", rule-hair),
+  ("sheet", (blank-stroke: 1pt), "stroke", rule-hair),
   ("stamp", (fill: own-ink), "text", own-ink),
   ("code", (fill: own-tint), "fill", own-tint),
   ("panel", (stroke: 0.6pt + own-ink), "stroke", own-ink),
@@ -170,6 +172,7 @@
   ("writein", (stroke: 0.1pt + ink), "ink"),
   ("heading-label", (rule-stroke: 0.1pt + rule-hair), "rule-hair"),
   ("sheet", (stroke: 0.1pt + rule-hair), "rule-hair"),
+  ("sheet", (blank-stroke: 0.1pt + rule-hair), "rule-hair"),
   // Its address not footnoted: the footnote's rule is typst's, drawn to black's floor, not slate's.
   ("link-note", (stroke: 0.1pt, note: false), "slate"),
   ("code", (stroke: (paint: rule-mid, thickness: 0.1pt, dash: "dashed")), "rule-mid"),

@@ -79,8 +79,9 @@
   economy mode, read off the numbers where your printer gives out, and write them here.
 ]
 #v(4pt)
+// Its readings are written in its cells by hand, so it rules them, as a sheet rules a blank row.
 #sheet((auto, 1fr, auto, 1.1in, 1.1in), ([], [Reading], [Page], [Normal], [Economy]),
-  size: sz.small,
+  size: sz.small, stroke: 0.4pt,
   ..readings.map(((n, what, page, unit)) => (
     text(weight: 700, n), block(height: 0.2in, align(horizon, what)), align(horizon, page),
     align(right + bottom, note(unit)), align(right + bottom, note(unit)),

@@ -555,6 +555,15 @@ jobs:
       - *toolchain-poppler
       - run: sh .github/sheet-row.sh
 
+  sheet-rules:
+    name: A sheet rules its blank rows, and not the rows it is given
+    runs-on: ubuntu-latest
+    timeout-minutes: *timeout
+    steps:
+      - *checkout
+      - *toolchain-poppler
+      - run: sh .github/sheet-rules.sh
+
   sources:
     name: A source is numbered by the list, which prints it short, its link whole
     runs-on: ubuntu-latest
@@ -1127,6 +1136,15 @@ jobs:
       - *checkout
       - *toolchain-oldest
       - run: sh .github/sheet-row.sh
+
+  oldest-sheet-rules:
+    name: A sheet rules its blank rows, and not the rows it is given, on the oldest toolchain
+    runs-on: ubuntu-latest
+    timeout-minutes: *timeout
+    steps:
+      - *checkout
+      - *toolchain-oldest
+      - run: sh .github/sheet-rules.sh
 
   oldest-sources:
     name: A source is numbered by the list, which prints it short, its link whole, on the oldest toolchain
