@@ -109,9 +109,11 @@
 //
 // `cols` is passed through to `table.columns` so the document keeps control of
 // widths. The head is set in `head-weight` on `head-fill`, and every other row after it on
-// `stripe-fill`, none for no stripes; `stroke` rules the cells, none for no rules, and a width
-// alone draws in rule-hair. `inset` is a cell's padding, a length or a dictionary of sides, a side
-// it leaves out keeping press's.
+// `stripe-fill`, none for no stripes. `stroke` rules the cells given, none for no rules, and
+// `blank-stroke` the blank ones; a width alone draws in rule-hair. A table that is read draws no
+// rule round its cells, since its head's fill and its stripes mark its rows, and a blank row draws
+// one round each, a guide for the pen. `inset` is a cell's padding, a length or a dictionary of
+// sides, a side it leaves out keeping press's.
 //
 // `size` exists because a fixed size pushed documents into writing their own per-cell
 // wrapper just to get a different one.
@@ -150,7 +152,7 @@
 #let _sheets = counter("press-sheet")
 
 #let sheet(cols, head, size: sz.micro, blank: 0, across: 1, gutter: 9pt, breakable: auto,
-  stroke: 0.4pt + rule-hair, inset: (x: 5pt, y: 4pt), head-fill: slate-tint,
+  stroke: none, blank-stroke: 0.4pt + rule-hair, inset: (x: 5pt, y: 4pt), head-fill: slate-tint,
   stripe-fill: paper-tint, head-weight: 700, blank-height: _pen, ..rows) = {
   assert(type(across) == int and across >= 1,
     message: "sheet(across:) takes a number of columns, 1 or more; got " + repr(across))
@@ -219,7 +221,7 @@
     let (x, y) = (calc.rem(at, n), calc.quo(at, n))
     let (w, h) = (fields.at("colspan", default: 1), fields.at("rowspan", default: 1))
     for dx in range(w) { for dy in range(h) { taken.insert(place-of(at + dx + dy * n), true) } }
-    entries.push((body: body, fields: fields, row: y, rows: h))
+    entries.push((body: body, fields: fields, row: y, rows: h, blank: i >= given.len()))
   }
   // The rows a span ties together are kept together, as one group: a group is what a row is
   // alone, kept whole where it fits on a page, and in `across`, moved between columns whole.
@@ -276,6 +278,8 @@
         }
       }
     }
+    // A blank row's cells are ruled round, whatever rules the cells given.
+    let ruled = _stroked-in(_presets(), blank-stroke, rule-hair)
     // A group splits where it is taller than a page holds under the header: its rows' tallest
     // cells stacked, or a span, whichever is taller. Measured, as inside units(), the page has
     // no end, and every group fits. The measuring is placed, so it takes no room.
@@ -289,6 +293,7 @@
       group.entries.map(e => {
         if "line" in e { return e.line }
         let fields = e.fields
+        if e.blank { fields.insert("stroke", ruled) }
         let own = fields.remove("breakable", default: auto)
         let b = if own != auto { own } else if breakable != auto { breakable } else { over }
         table.cell(..fields, breakable: b, {

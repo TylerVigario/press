@@ -64,7 +64,7 @@
 #panel(label: [A panel])[Its body.]
 #flow([a], [b], [c])
 #addendum([2026-01-01], [A later note.])
-#sheet((auto, 1fr), ([Item], [Amount]), [One], [1], [Two], [2], [Three], [3])
+#sheet((auto, 1fr), ([Item], [Amount]), [One], [1], [Two], [2], [Three], [3], blank: 1)
 #checkbox() A box to tick.
 #writein(1, label: [note])
 

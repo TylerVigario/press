@@ -199,6 +199,9 @@
             "context": "A sheet's row that does not fit starts the next page whole"
           },
           {
+            "context": "A sheet rules its blank rows, and not the rows it is given"
+          },
+          {
             "context": "A source is numbered by the list, which prints it short, its link whole"
           },
           {
@@ -374,6 +377,9 @@
           },
           {
             "context": "A sheet's row that does not fit starts the next page whole, on the oldest toolchain"
+          },
+          {
+            "context": "A sheet rules its blank rows, and not the rows it is given, on the oldest toolchain"
           },
           {
             "context": "A source is numbered by the list, which prints it short, its link whole, on the oldest toolchain"
