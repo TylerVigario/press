@@ -439,7 +439,7 @@ jobs:
       - run: sh .github/caps.sh
 
   resume-values:
-    name: A résumé's headings and name take their size, weight and tracking as given
+    name: A résumé's headings and name take the size, weight and tracking given
     runs-on: ubuntu-latest
     timeout-minutes: *timeout
     steps:
@@ -1012,7 +1012,7 @@ jobs:
       - run: sh .github/caps.sh
 
   oldest-resume-values:
-    name: A résumé's headings and name take their size, weight and tracking as given, on the oldest toolchain
+    name: A résumé's headings and name take the size, weight and tracking given, on the oldest toolchain
     runs-on: ubuntu-latest
     timeout-minutes: *timeout
     steps:
