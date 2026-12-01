@@ -91,4 +91,4 @@ echo code
 
 #sources(("one", [A source], "https://example.org/one"))
 #signature(closing: [Sincerely,], dated: false)
-#stamp[A stamp's closing line.]
+#colophon[A colophon.]

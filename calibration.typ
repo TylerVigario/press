@@ -118,7 +118,7 @@
   skippable at a glance.
 ]
 
-#stamp[Print it again whenever the paper, the printer or the token set changes.]
+#colophon[Print it again whenever the paper, the printer or the token set changes.]
 
 // The edge gauges. A page with no margin, so the gauges reach the paper's edges: at the middle
 // of each edge, a bar of ink runs from the edge inward beside a ruler in millimetres. A printer
@@ -214,7 +214,7 @@
 #note[
   The greys step by their contrast on white. Find the first row you would not want to read at
   arm's length, at each size: the row above it is reading 4. Body text is 11 pt; the footer
-  and a stamp's closing line are 8.6 pt in italic.
+  and a colophon are 8.6 pt in italic.
 ]
 #v(5pt)
 
@@ -243,7 +243,7 @@
 #let inks = (
   ("ink", ink, [body text]),
   ("ink-soft", ink-soft, [secondary text]),
-  ("ink-faint", ink-faint, [the footer, a stamp's closing line]),
+  ("ink-faint", ink-faint, [the footer, a colophon]),
   ("slate", slate, [links, a section's label]),
   ("bad", bad, [a unit's label, an unboxed chip's]),
   ("warn", warn, [a unit's label, an unboxed chip's]),

@@ -37,7 +37,7 @@
   chip: a => chip([Label], "ok", ..a),
   chip-unboxed: a => chip([Label], "ok", boxed: false, ..a),
   decision: a => decision(1, [Question], [Note], ..a),
-  stamp: a => stamp([Stamp], ..a),
+  colophon: a => colophon([Colophon], ..a),
   src: a => src("k", ..a),
   footer: a => footer(status: [draft], ..a),
   writein: a => writein(2, label: [Label], ..a),
@@ -80,8 +80,9 @@
   ("decision", "size", 14pt, ()), ("decision", "weight", 400, ()),
   ("decision", "badge-inset", 6pt, ()), ("decision", "note-fill", mag, ("text",)),
   ("decision", "below", 20pt, ()),
-  ("stamp", "size", 14pt, ()), ("stamp", "fill", mag, ("text",)), ("stamp", "style", "normal", ()),
-  ("stamp", "rule-stroke", 1pt + mag, ("stroke",)),
+  ("colophon", "size", 14pt, ()), ("colophon", "fill", mag, ("text",)),
+  ("colophon", "style", "normal", ()),
+  ("colophon", "rule-stroke", 1pt + mag, ("stroke",)),
   ("src", "size", 14pt, ()), ("src", "fill", mag, ("text",)),
   ("footer", "size", 14pt, ()), ("footer", "fill", mag, ("text",)),
   ("writein", "label-size", 14pt, ()), ("writein", "label-fill", mag, ("text",)),
@@ -123,7 +124,7 @@
 #let own-ink = rgb("#999999")
 #let own-tint = rgb("#eeeeee")
 #for (part, a, where, colour) in (
-  ("stamp", (fill: warn), "text", warn),
+  ("colophon", (fill: warn), "text", warn),
   ("footer", (fill: warn), "text", warn),
   ("header", (meta-fill: warn), "text", warn),
   ("link-note", (fill: warn), "text", warn),
@@ -140,7 +141,7 @@
   ("heading-label", (rule-stroke: 1pt), "stroke", rule-hair),
   ("sheet", (stroke: 1pt), "stroke", rule-hair),
   ("sheet", (blank-stroke: 1pt), "stroke", rule-hair),
-  ("stamp", (fill: own-ink), "text", own-ink),
+  ("colophon", (fill: own-ink), "text", own-ink),
   ("code", (fill: own-tint), "fill", own-tint),
   ("panel", (stroke: 0.6pt + own-ink), "stroke", own-ink),
   ("heading-band", (fill: own-ink), "fill", own-ink),
@@ -168,7 +169,7 @@
 // A line thinner than the calibration's floor, drawn at it: (part, its arguments, its colour)
 #for (part, a, colour) in (
   ("panel", (stroke: 0.1pt + rule-mid), "rule-mid"),
-  ("stamp", (rule-stroke: 0.1pt + rule-hair), "rule-hair"),
+  ("colophon", (rule-stroke: 0.1pt + rule-hair), "rule-hair"),
   ("writein", (stroke: 0.1pt + ink), "ink"),
   ("heading-label", (rule-stroke: 0.1pt + rule-hair), "rule-hair"),
   ("sheet", (stroke: 0.1pt + rule-hair), "rule-hair"),
