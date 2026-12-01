@@ -832,7 +832,10 @@
   ]
 ]
 
-#let stamp(body, size: sz.micro, fill: ink-faint, style: "italic",
+// The note at a document's end about the document itself: where its facts came from and when
+// they were read, what it was made from, how it is kept. Not the build's stamp, which updated()
+// prints: a colophon says what the document's writer knows of it.
+#let colophon(body, size: sz.micro, fill: ink-faint, style: "italic",
   rule-stroke: 0.5pt + rule-hair) = {
   // The hairline is a sticky block, which typst keeps with the words after it, so a page never
   // ends on the rule alone. The gap under it is the part's own, as inside every other part.

@@ -25,7 +25,7 @@
 //   ink-faint   6.40:1   tertiary
 //
 // ink-faint is the lightest ink, at the smallest size, in italic, doing real
-// work (stamp()'s closing line, and the footer): three legibility costs stacked
+// work (colophon()'s note, and the footer): three legibility costs stacked
 // on the same run. So it sits above the 4.5:1 body floor with room to spare,
 // chosen against a printed sheet, and the hierarchy still reads because the
 // gaps between the three stay wide.

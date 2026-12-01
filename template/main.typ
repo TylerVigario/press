@@ -74,4 +74,4 @@
   [Something], [What follows from it.],
 )
 
-#stamp[Status line — what this document is, and is not.]
+#colophon[Where this document's facts came from, and when they were read.]

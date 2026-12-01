@@ -447,14 +447,14 @@ jobs:
       - *toolchain-poppler
       - run: sh .github/resume-values.sh
 
-  stamp-break:
-    name: A stamp's hairline stays on the page with its words
+  colophon-break:
+    name: A colophon's hairline stays on the page with its words
     runs-on: ubuntu-latest
     timeout-minutes: *timeout
     steps:
       - *checkout
       - *toolchain-poppler
-      - run: sh .github/stamp-break.sh
+      - run: sh .github/colophon-break.sh
 
   code-size:
     name: Code is set in press's face, inline to the text around it, a block boxed
@@ -1038,14 +1038,14 @@ jobs:
       - *toolchain-oldest
       - run: sh .github/resume-values.sh
 
-  oldest-stamp-break:
-    name: A stamp's hairline stays on the page with its words, on the oldest toolchain
+  oldest-colophon-break:
+    name: A colophon's hairline stays on the page with its words, on the oldest toolchain
     runs-on: ubuntu-latest
     timeout-minutes: *timeout
     steps:
       - *checkout
       - *toolchain-oldest
-      - run: sh .github/stamp-break.sh
+      - run: sh .github/colophon-break.sh
 
   oldest-code-size:
     name: Code is set in press's face, inline to the text around it, a block boxed, on the oldest toolchain

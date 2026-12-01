@@ -163,7 +163,7 @@
             "context": "A résumé's headings and name take the size, weight and tracking given"
           },
           {
-            "context": "A stamp's hairline stays on the page with its words"
+            "context": "A colophon's hairline stays on the page with its words"
           },
           {
             "context": "Code is set in press's face, inline to the text around it, a block boxed"
@@ -346,7 +346,7 @@
             "context": "A résumé's headings and name take the size, weight and tracking given, on the oldest toolchain"
           },
           {
-            "context": "A stamp's hairline stays on the page with its words, on the oldest toolchain"
+            "context": "A colophon's hairline stays on the page with its words, on the oldest toolchain"
           },
           {
             "context": "Code is set in press's face, inline to the text around it, a block boxed, on the oldest toolchain"
