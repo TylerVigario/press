@@ -93,8 +93,11 @@
 
 // Page geometry presets. A template takes one as its `preset`, `brief.with(preset: reading)`, and
 // a document that lays out its own page spreads one, `#set page(..card)`, so the page is visibly
-// set where it is composed. `card` is the full sheet, as much of it as the margins below leave,
-// and `reading` a page with wide margins and a shorter line, for a document read at length.
+// set where it is composed. Both set a line 6.4in long, which averages about 88 characters at
+// `sz.body`: a longer line is harder to follow from its end to the start of the next, and
+// Butterick's Practical Typography gives 45–90 characters for an average line. `card` holds as
+// many lines as the margins below leave at its head and foot, and `reading` has wide margins all
+// round, for a document read at length.
 //
 // Sized so that PRINTING AT 100% IS SAFE. The page is exactly US Letter, so
 // "actual size" needs no scaling — but consumer printers cannot print to the
@@ -116,7 +119,7 @@
   footer-descent: 0.2in,
 )
 #let card = (
-  paper: "us-letter", margin: (x: 0.55in, top: 0.55in, bottom: 0.75in),
+  paper: "us-letter", margin: (x: 1.05in, top: 0.55in, bottom: 0.75in),
   footer-descent: 0.12in,
 )
 
