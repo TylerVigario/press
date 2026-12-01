@@ -91,9 +91,10 @@
   lead: 12.5pt, head: 14.5pt, title: 21pt, hero: 28pt,
 )
 
-// Page geometry presets. A template takes one as its `preset`, `brief.with(preset: dense)`, and
-// a document that lays out its own page spreads one, `#set page(..dense)`, so the page is
-// visibly set where it is composed.
+// Page geometry presets. A template takes one as its `preset`, `brief.with(preset: reading)`, and
+// a document that lays out its own page spreads one, `#set page(..card)`, so the page is visibly
+// set where it is composed. `card` is the full sheet, as much of it as the margins below leave,
+// and `reading` a page with wide margins and a shorter line, for a document read at length.
 //
 // Sized so that PRINTING AT 100% IS SAFE. The page is exactly US Letter, so
 // "actual size" needs no scaling — but consumer printers cannot print to the
@@ -110,10 +111,6 @@
 // 0.5in, which is inside the dead band on most hardware. footer-descent is
 // pinned here rather than left at its 30%-of-margin default, so the clearance
 // is a fixed number instead of a consequence of the margin.
-#let dense = (
-  paper: "us-letter", margin: (x: 1.5cm, top: 1.4cm, bottom: 1.95cm),
-  footer-descent: 0.35cm,
-)
 #let reading = (
   paper: "us-letter", margin: (x: 1.05in, top: 0.95in, bottom: 1.05in),
   footer-descent: 0.2in,

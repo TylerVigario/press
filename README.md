@@ -370,7 +370,7 @@ or footer it places, `letter.with(header: continued(words: (page: [Página])))`,
 rule written after its head would start a new page.
 
 **A document that lays out its own page** applies `base`:
-`#show: base.with(title: [...], author: "...", preset: dense)` sets the page, names the document
+`#show: base.with(title: [...], author: "...", preset: reading)` sets the page, names the document
 once, sets the body type, and installs the show rules for code and links, from press's
 defaults, and draws nothing. A set rule written after the show rule changes any of these for
 that document — `#set par(leading: 0.58em)` wins over `base`'s own — so a repository with
@@ -554,9 +554,10 @@ of the text on it is the document's.
 `face-display` and `face-sans` (Noto Sans), `face-mono` (Noto Sans Mono) and `face-math` (Noto
 Sans Math) — use these, never font names as strings. Sizes `sz.micro` 8.6 · `fine` 9.4
 · `small` 10.2 · `body` 11 · `lead` 12.5 · `head` 14.5 · `title` 21 · `hero` 28. Page presets
-`dense`, `reading`, `card`, spread with `#set page(..card)`, and `calibration`, the printer's
-numbers they are set for, which every template takes by default; `printer()` gives each printer
-press records, and `calibrated(calibration)` hands back every preset set for a printer's own.
+`card`, the full sheet, and `reading`, wide margins for a document read at length, spread with
+`#set page(..card)`, and `calibration`, the printer's numbers they are set for, which every
+template takes by default; `printer()` gives each printer press records, and
+`calibrated(calibration)` hands back every preset set for a printer's own.
 When the vocabulary does not fit, build it in the document.
 
 ### Traps

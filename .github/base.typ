@@ -2,7 +2,7 @@
 // compiles it, which fails on an error or a warning.
 #import "/lib.typ": *
 
-#show: base.with(title: [Probe], author: "press", preset: dense)
+#show: base.with(title: [Probe], author: "press", preset: reading)
 
 A paragraph with a #link("https://example.com/page")[link] and `inline code`.
 
