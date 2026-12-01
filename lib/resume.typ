@@ -54,7 +54,7 @@
 //     headline: [Network and systems], contact: ([Town, ST], link("mailto:you@example.com")))
 #let resume(
   title: none, author: (), headline: none, contact: (), face: face-text, centred: false,
-  size: sz.small, accent: slate, caps: true, heading-size: auto, heading-weight: 700,
+  size: sz.body, accent: slate, caps: true, heading-size: auto, heading-weight: 700,
   heading-tracking: 0.5pt, name-size: sz.title, name-weight: 700,
   preset: (paper: "us-letter", margin: (x: 0.6in, y: 0.5in)), calibration: calibration,
   lang: auto, body,

@@ -23,7 +23,7 @@
   // calibration, and how it sets code, equations, quotes, links and the paragraph before a
   // signature. _house, in parts.typ, says how.
   show: _house.with(title: title, author: writer.meta, calibration: calibration)
-  set text(font: face-text, size: sz.small, fill: ink, ..if lang != auto { (lang: lang) })
+  set text(font: face-text, size: sz.body, fill: ink, ..if lang != auto { (lang: lang) })
   // Paragraphs further apart than a list's items, and items than lines, so each reads as one:
   // a paragraph ends where its gap shows, and the one after a list is not its last item's.
   set par(leading: 0.52em, spacing: 0.8em)

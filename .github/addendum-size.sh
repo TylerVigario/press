@@ -6,7 +6,7 @@
 #
 # Run by CI on press's typst and on the oldest toolchain, with poppler. A word's box in
 # pdftotext is as tall as its size sets it, so each label is read against its entry: in a sheet,
-# at sz.micro, the same height; in body text, at sz.small, sz.fine's, which is shorter.
+# at sz.micro, the same height; in body text, at sz.body, sz.fine's, which is shorter.
 set -eu
 cd "$(dirname "$0")/.."
 

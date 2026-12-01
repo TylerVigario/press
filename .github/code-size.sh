@@ -1,5 +1,5 @@
 #!/bin/sh
-# code-size.sh — inline code is set to the text around it: sz.fine in body text, a sheet's own
+# code-size.sh — inline code is set to the text around it: a step below body text, a sheet's own
 # size in its cells, a step below a larger text, and a document's own rule for raw still wins.
 # Every template sets it so, in press's mono face rather than typst's own, and boxes a code block
 # with code().
@@ -24,7 +24,7 @@ pdftotext -bbox "$tmp/probe.pdf" "$tmp/boxes.html"
 size_of() {
     word_box "$tmp/boxes.html" "$1" | awk -v n="${#1}" '{ printf "%.2f\n", ($3 - $1) / (0.6 * n) }'
 }
-for case in "codebody:9.40:in body text" "codesheet:8.60:in a sheet's cell" \
+for case in "codebody:10.14:in body text" "codesheet:8.60:in a sheet's cell" \
             "codesheetsmall:10.20:in a sheet at sz.small" "codelead:11.52:in a lead at sz.lead" \
             "codeown:12.00:under the document's own rule"; do
     word=${case%%:*} rest=${case#*:}
@@ -36,10 +36,9 @@ done
 # left_of <word>: the left edge of its box, in points from the page's.
 left_of() { word_box "$tmp/boxes.html" "$1" | awk '{ print $1 }'; }
 # Under each template: the PDF embeds Noto Sans Mono and not typst's DejaVu Sans Mono, which
-# the audit refuses, body code is a step below the template's body size, 10.2pt in all but
-# letter, whose body is 11pt, and a code block is boxed by code(), its words 7pt in from the
-# text's edge by its inset.
-for case in brief:9.40 base:9.40 recipe:9.40 letter:10.14 resume:9.40; do
+# the audit refuses, body code is a step below the template's body size, sz.body, 11pt, in
+# each, and a code block is boxed by code(), its words 7pt in from the text's edge by its inset.
+for case in brief:10.14 base:10.14 recipe:10.14 letter:10.14 resume:10.14; do
     template=${case%%:*} want=${case#*:}
     typst compile --root . --font-path fonts --ignore-system-fonts --input "template=$template" \
         .github/code-face.typ "$tmp/face.pdf"
