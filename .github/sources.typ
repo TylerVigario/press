@@ -16,7 +16,7 @@ The one with no address #src("beta").
 #sources(
   ("alpha", [Alphasource title], "https://example.org/alpha"),
   ("beta", [Betasource title], none),
-  ("gamma", [Gammasource title], "https://www.example.org/gamma/a/long/path"),
+  ("gamma", [Gammasource title], "https://www.example.org/gamma/path"),
   ..if case == "twice" { (("alpha", [Again], "https://example.org/again"),) },
 )
 

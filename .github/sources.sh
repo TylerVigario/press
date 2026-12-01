@@ -29,12 +29,12 @@ text=$(tr '\n' ' ' < "$tmp/text.txt" | tr -s ' ')
 
 for want in "cites the third first [3] alone" "named out of order [1, 3]" "with no address [2]" \
     "1. Alphasource title · example.org/alpha" "2. Betasource title 3." \
-    "3. Gammasource title · www.example.org/gamma/a/long/path"; do
+    "3. Gammasource title · www.example.org/gamma/path"; do
     case $text in *"$want"*) ;; *) fail "the page does not read \"$want\"; it reads: $text" ;; esac
 done
 
 pdfinfo -url "$tmp/probe.pdf" | awk 'NR > 1 { print $3 }' | sort > "$tmp/links"
-printf '%s\n' https://example.org/alpha https://www.example.org/gamma/a/long/path > "$tmp/want"
+printf '%s\n' https://example.org/alpha https://www.example.org/gamma/path > "$tmp/want"
 cmp -s "$tmp/links" "$tmp/want" || fail "the links are not the whole addresses: $(tr '\n' ' ' < "$tmp/links")"
 
 pdftotext -bbox "$tmp/probe.pdf" "$tmp/boxes.html"

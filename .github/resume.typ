@@ -18,7 +18,7 @@
   [Organisation Name Incorporated], [2017 – 2021], flush: flush)
 - A result.
 
-#entry([Technician with a role long enough], [Organisation Name That Fills The Line To The Edge Now],
+#entry([Technician with a role long enough], [Organisation Name Filling To The Edge Now],
   [Jan 2014 – Dec 2016], flush: flush)
 - A result.
 

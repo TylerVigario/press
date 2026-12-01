@@ -4,4 +4,4 @@
 #set document(title: [Accepted finding], author: "press")
 #set page(..card)
 #set text(font: face-text, size: sz.body)
-#place(top + left, dx: -0.3in, dy: 1in)[Set too near the edge]
+#place(top + left, dx: 0.25in - card.margin.x, dy: 1in)[Set too near the edge]

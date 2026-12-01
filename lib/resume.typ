@@ -35,7 +35,7 @@
 })
 
 
-// A résumé: one column on a full sheet, with no footer. The head is the writer's name, from the
+// A résumé: one column to a page, with no footer. The head is the writer's name, from the
 // document's author, with the headline and a line of contact details under it; `centred` centres
 // it, and a letter that goes with it passes centred: true and the same face. A section is a
 // heading, `= Experience`, in the accent and ruled beneath, and a role is an entry(). `size` is
@@ -46,9 +46,10 @@
 // A set rule after the show rule changes a heading's gaps: `#show heading: set block(above: 8pt)`
 // for the space above, `below:` for the space under the rule, and `inset: (bottom: 2pt)` for the
 // space between the title and its rule. `contact` is a list of items, or one item alone.
-// `preset` is the page, and `calibration` is the printer's numbers, which set its margins, inks,
-// tints and rules: tokens.typ's `calibration` says how. `lang` is the résumé's language, `"es"`
-// for Spanish: left out, it is the document's own, typst's English unless it sets another.
+// `preset` is the page, its line 6.4in long, as `card`'s and `reading`'s are, and `calibration` is
+// the printer's numbers, which set its margins, inks, tints and rules: tokens.typ's `calibration`
+// says how. `lang` is the résumé's language, `"es"` for Spanish: left out, it is the document's
+// own, typst's English unless it sets another.
 //
 //   #show: resume.with(title: [Your Name — Résumé], author: "Your Name",
 //     headline: [Network and systems], contact: ([Town, ST], link("mailto:you@example.com")))
@@ -56,7 +57,7 @@
   title: none, author: (), headline: none, contact: (), face: face-text, centred: false,
   size: sz.body, accent: slate, caps: true, heading-size: auto, heading-weight: 700,
   heading-tracking: 0.5pt, name-size: sz.title, name-weight: 700,
-  preset: (paper: "us-letter", margin: (x: 0.6in, y: 0.5in)), calibration: calibration,
+  preset: (paper: "us-letter", margin: (x: 1.05in, y: 0.5in)), calibration: calibration,
   lang: auto, body,
 ) = {
   let writer = _author(author)

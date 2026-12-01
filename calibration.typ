@@ -24,9 +24,12 @@
 
 #import "lib.typ": *
 
+// The sheet keeps the margins it has always had, 0.55in at each side, so its line is longer than
+// `card`'s: each sample fits its cell, and each printing lays out as every printing before.
 #show: brief.with(title: [Print calibration], author: "press",
   meta: [press #press-version · US Letter · actual size],
-  footer: footer(status: [print at Actual size, duplex, normal and economy]))
+  footer: footer(status: [print at Actual size, duplex, normal and economy]),
+  preset: (..card, margin: (..card.margin, x: 0.55in)))
 
 // The numbers. A colour's contrast on white is WCAG's, from its sRGB components; a grey of a
 // given contrast is the lightest 8-bit grey that reaches it, so its label is never above it.

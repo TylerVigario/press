@@ -41,7 +41,7 @@ After the tall item.
 
 CSstart
 
-#lorem(640)
+#lorem(440)
 
 #[
   #show raw.where(block: true): it => code(it, breakable: br)
@@ -51,7 +51,7 @@ CSstart
 
 USstart
 
-#lorem(640)
+#lorem(440)
 
 #unit([Note], "note", [A short note], breakable: br, [USbegins
 
@@ -62,7 +62,7 @@ USends])
 
 ISstart
 
-#lorem(640)
+#lorem(440)
 
 #item(2, [A short step], breakable: br)[ISbegins
 
