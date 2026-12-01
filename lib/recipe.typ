@@ -18,23 +18,26 @@
 // which recipe calls with the yield, method and time as its `meta`: header.with(color: …) draws it
 // with any of header()'s arguments, and none leaves it out. `footer` is the footer: none leaves it
 // out. `preset` is the page, and `calibration` is the printer's numbers, which set its margins,
-// inks, tints and rules: tokens.typ's `calibration` says how. `lang` is the card's language,
-// `"es"` for Spanish: left out, it is the document's own, typst's English unless it sets another.
+// inks, tints and rules: tokens.typ's `calibration` says how. `shapes` is the shape each state
+// draws: `shapes: (ok: "circle")` changes ok's, and parts.typ's `shapes` gives press's. `lang` is
+// the card's language, `"es"` for Spanish: left out, it is the document's own, typst's English
+// unless it sets another.
 //
 //   #show: recipe.with(title: [Black beans], yield: [serves 8], method: [stovetop],
 //     time: [about 40 min], intro: [A pot of beans for the week.])
 #let recipe(
   title: none, author: (), yield: none, method: none, time: none, intro: none, header: header,
-  footer: footer(), preset: card, calibration: calibration, lang: auto, caps: true,
+  footer: footer(), preset: card, calibration: calibration, shapes: shapes, lang: auto, caps: true,
   depth: [Nothing past this point is needed to cook. Page 1 is the whole job.],
   body,
 ) = {
   let writer = _author(author)
   set page(.._page(preset, calibration), numbering: "1", footer: footer)
   // press's rules for all a template sets, the same in each: its title and author, the
-  // calibration, and how it sets code, equations, quotes, links and the paragraph before a
-  // signature. _house, in parts.typ, says how.
-  show: _house.with(title: title, author: writer.meta, calibration: calibration)
+  // calibration, the shape each state draws, and how it sets code, equations, quotes, links and
+  // the paragraph before a signature. _house, in parts.typ, says how.
+  show: _house.with(title: title, author: writer.meta, calibration: calibration,
+    shapes: shapes)
   set text(font: face-text, size: sz.body, fill: ink, ..if lang != auto { (lang: lang) })
   // Paragraphs further apart than a list's items, and items than lines, so each reads as one:
   // a paragraph ends where its gap shows, and the one after a list is not its last item's.

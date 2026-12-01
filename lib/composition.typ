@@ -38,14 +38,14 @@
   }
 }
 
-// A state, shown by its tone's colour and its shape: the circle is ok, the triangle warn, the
-// square bad, the diamond note. Boxed, it is a pill with its label, for a legend:
-// `chip([MATCHES], "ok")`. `boxed: false` sets the shape and the label alone, bold in the tone's
-// colour at the size of the text around it, for a value in a table whose every cell has a state,
-// where a pill in each would be too heavy: `chip([4], "ok", boxed: false)`. The legend's pills
-// draw the same shapes, so a reader matches a cell to its state on a grey printout too.
-// `shape` changes the tone's shape, "circle", "triangle", "square" or "diamond", and none leaves
-// it out.
+// A state, shown by its tone's colour and its shape, the template's `shapes`: press's square is ok,
+// its triangle warn, its octagon bad, and note has none. Boxed, it is a pill with its label, for a
+// legend: `chip([MATCHES], "ok")`. `boxed: false` sets the shape and the label alone, bold in the
+// tone's colour at the size of the text around it, for a value in a table whose every cell has a
+// state, where a pill in each would be too heavy: `chip([4], "ok", boxed: false)`. The legend's
+// pills draw the same shapes, so a reader matches a cell to its state on a grey printout too.
+// `shape` changes the tone's shape, "circle", "triangle", "square", "diamond" or "octagon", and
+// none leaves it out.
 #let chip(label, tone, boxed: true, shape: auto, fill: auto, stroke: auto, inset: (x: 4pt, y: 2pt),
   radius: 1pt, size: auto, weight: 700, color: auto) = {
   let pair = tones.at(tone)
