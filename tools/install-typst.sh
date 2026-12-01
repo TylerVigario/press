@@ -40,7 +40,7 @@ trap 'rm -rf "$tmp"' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-# fetch.sh tries again on a timeout or a 5xx, and says how each try went.
+# fetch.sh tries again where the server or the network failed, and says how each try went.
 sh "$(dirname "$0")/fetch.sh" "https://github.com/typst/typst/releases/download/v$TYPST_VERSION/$name.tar.xz" \
     "$tmp/typst.tar.xz"
 # Verified BEFORE extraction. A digest checked after unpacking has already let the archive

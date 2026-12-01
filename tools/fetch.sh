@@ -1,5 +1,6 @@
 #!/bin/sh
-# fetch.sh — download a file, trying again on a timeout or a 5xx, and say how each try went.
+# fetch.sh — download a file, trying again where the server or the network failed, and say how
+# each try went.
 #
 #   sh third_party/press/tools/fetch.sh <url> <file>
 #
@@ -19,12 +20,28 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 
 # --fail so an HTML error page is an error rather than an archive that fails to extract with a
-# message about its format. --retry so a timeout or a 500, 502, 503 or 504 is tried again before
-# it fails, after waits of 1, 2, 4, 8 and 16 seconds. --dump-header keeps every response of every
-# try; --write-out times the last.
-rc=0
-times=$(curl --fail --silent --show-error --location --retry 5 --dump-header "$tmp/headers" \
-    --write-out '%{time_redirect} %{time_starttransfer} %{time_total}' --output "$out" "$url") || rc=$?
+# message about its format. A try that failed where the server or the network did is tried again,
+# after waits of 1, 2, 4, 8 and 16 seconds: one with no answer, a timeout or a lost connection, and
+# one answered 408, 429 or any status from 500 up, which is the server's, the 618 GitHub's asset
+# host has answered among them. curl's own --retry takes only 408, 429, 500, 502, 503, 504, 522
+# and 524 as a server's, so fetch.sh tries again itself. Any other 4xx is not tried again: a file
+# that is not there is not there on the next try. Each try's responses are kept, and the last try
+# timed and its error said.
+rc=1 try=0 pause=1
+while [ "$rc" -ne 0 ]; do
+    try=$((try + 1))
+    rc=0
+    said=$(curl --fail --silent --show-error --location --dump-header "$tmp/headers.$try" \
+        --write-out '%{http_code} %{time_redirect} %{time_starttransfer} %{time_total}' \
+        --output "$out" "$url" 2> "$tmp/error") || rc=$?
+    status=${said%% *} times=${said#* }
+    [ "$rc" -ne 0 ] && [ "$try" -le 5 ] || break
+    case $status in 000 | 408 | 429 | 5?? | [6-9]??) ;; *) break ;; esac
+    sleep "$pause"
+    pause=$((pause * 2))
+done
+cat "$tmp/error" >&2
+cat "$tmp"/headers.* > "$tmp/headers" 2> /dev/null || :
 
 echo "fetch: ${url##*/}" >&2
 # A try is its responses up to the first that is not a redirect; each response's host is the one
