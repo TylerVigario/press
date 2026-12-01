@@ -17,12 +17,13 @@
 // footer(edition: …) other words. It is passed here because a set page rule after the header
 // would start a new page.
 // `preset` is the page, and `calibration` is the printer's numbers, which set its margins, inks,
-// tints and rules: tokens.typ's `calibration` says how. `lang` is the document's language, `"es"`
-// for Spanish: left out, it is the document's own, typst's English unless it sets another. A
-// section is a heading, `= How it works`, drawn as a band, heading-band, and `==` is a labelled
-// hairline under it, heading-label, which a rule of the document's own draws otherwise:
-// #show heading.where(level: 1): heading-band.with(fill: navy). `caps: false` keeps the headings'
-// case, which upper() would change.
+// tints and rules: tokens.typ's `calibration` says how. `shapes` is the shape each state draws:
+// `shapes: (ok: "circle")` changes ok's, and parts.typ's `shapes` gives press's. `lang` is the
+// document's language, `"es"` for Spanish: left out, it is the document's own, typst's English
+// unless it sets another. A section is a heading, `= How it works`, drawn as a band, heading-band,
+// and `==` is a labelled hairline under it, heading-label, which a rule of the document's own draws
+// otherwise: #show heading.where(level: 1): heading-band.with(fill: navy). `caps: false` keeps the
+// headings' case, which upper() would change.
 //
 //   #show: brief.with(title: [Rack power], author: "Your name", meta: [Site A · October 2026])
 //
@@ -36,16 +37,17 @@
 //   = Reference — skip unless you need it <depth>
 #let brief(
   title: none, author: (), meta: none, legend: none, header: header, footer: footer(),
-  preset: card, calibration: calibration, lang: auto, caps: true,
+  preset: card, calibration: calibration, shapes: shapes, lang: auto, caps: true,
   depth: [Nothing past this point is needed: what comes before it is the whole job.],
   body,
 ) = {
   let writer = _author(author)
   set page(.._page(preset, calibration), numbering: "1", footer: footer)
   // press's rules for all a template sets, the same in each: its title and author, the
-  // calibration, and how it sets code, equations, quotes, links and the paragraph before a
-  // signature. _house, in parts.typ, says how.
-  show: _house.with(title: title, author: writer.meta, calibration: calibration)
+  // calibration, the shape each state draws, and how it sets code, equations, quotes, links and
+  // the paragraph before a signature. _house, in parts.typ, says how.
+  show: _house.with(title: title, author: writer.meta, calibration: calibration,
+    shapes: shapes)
   set text(font: face-text, size: sz.body, fill: ink, ..if lang != auto { (lang: lang) })
   // Paragraphs further apart than a list's items, and items than lines, so each reads as one:
   // a paragraph ends where its gap shows, and the one after a list is not its last item's.

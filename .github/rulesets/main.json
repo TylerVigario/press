@@ -130,6 +130,9 @@
             "context": "brief and recipe print the header a document gives them, or none"
           },
           {
+            "context": "Each state draws its template's shape, and a part's own shape wins"
+          },
+          {
             "context": "header()'s rule clears the title's descenders"
           },
           {
@@ -311,6 +314,9 @@
           },
           {
             "context": "brief and recipe print the header a document gives them, or none, on the oldest toolchain"
+          },
+          {
+            "context": "Each state draws its template's shape, and a part's own shape wins, on the oldest toolchain"
           },
           {
             "context": "header()'s rule clears the title's descenders, on the oldest toolchain"

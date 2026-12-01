@@ -330,6 +330,15 @@ jobs:
       - *toolchain
       - run: sh .github/template-header.sh
 
+  shapes:
+    name: Each state draws its template's shape, and a part's own shape wins
+    runs-on: ubuntu-latest
+    timeout-minutes: *timeout
+    steps:
+      - *checkout
+      - *toolchain
+      - run: sh .github/shapes.sh
+
   header-rule:
     name: header()'s rule clears the title's descenders
     runs-on: ubuntu-latest
@@ -920,6 +929,15 @@ jobs:
       - *checkout
       - *toolchain-oldest
       - run: sh .github/template-header.sh
+
+  oldest-shapes:
+    name: Each state draws its template's shape, and a part's own shape wins, on the oldest toolchain
+    runs-on: ubuntu-latest
+    timeout-minutes: *timeout
+    steps:
+      - *checkout
+      - *toolchain-oldest
+      - run: sh .github/shapes.sh
 
   oldest-header-rule:
     name: header()'s rule clears the title's descenders, on the oldest toolchain
