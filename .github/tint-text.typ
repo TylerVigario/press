@@ -19,7 +19,9 @@
     + [ ] + text(fill: set-for.at(name))["#name" $x$]).join[ ]
 }
 
-#show: base.with(title: [Tint text], calibration: given)
+// note draws no shape of press's, so it is given one here, as a document may give it, which must
+// take its label's colour on the tint as each state's does.
+#show: base.with(title: [Tint text], calibration: given, shapes: (note: "diamond"))
 #if part == "chip" { chip([SETTLED #words], tone) } else if part == "callout" {
   callout(label: [Settled], tone: tone)[The body. #words]
 } else if part == "unit" { unit([Settled], tone, [The lead.], [The body. #words]) } else if (

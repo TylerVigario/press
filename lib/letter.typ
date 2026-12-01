@@ -92,21 +92,23 @@
 // gives it other words. `contact` is a list of items, or one item alone. `preset` is the page,
 // reading by default: `preset: (..reading, paper: "a4")` sets the letter on A4. `calibration` is
 // the printer's numbers, which set its margins, inks, tints and rules: tokens.typ's
-// `calibration` says how. `lang` is the letter's language, `"es"` for Spanish: left out, it is
-// the document's own, typst's English unless it sets another.
+// `calibration` says how. `shapes` is the shape each state draws: `shapes: (ok: "circle")` changes
+// ok's, and parts.typ's `shapes` gives press's. `lang` is the letter's language, `"es"` for
+// Spanish: left out, it is the document's own, typst's English unless it sets another.
 //
 //   #show: letter.with(title: [Letter to the county], author: "Your Name",
 //     contact: ([Town, ST], link("mailto:you@example.com")), date: [15 October 2026])
 #let letter(
   title: none, author: (), contact: (), date: none, face: face-text, centred: false,
-  header: continued(), preset: reading, calibration: calibration, lang: auto, body,
+  header: continued(), preset: reading, calibration: calibration, shapes: shapes, lang: auto, body,
 ) = {
   let writer = _author(author)
   set page(.._page(preset, calibration), header: header)
   // press's rules for all a template sets, the same in each: its title and author, the
-  // calibration, and how it sets code, equations, quotes, links and the paragraph before a
-  // signature. _house, in parts.typ, says how.
-  show: _house.with(title: title, author: writer.meta, calibration: calibration)
+  // calibration, the shape each state draws, and how it sets code, equations, quotes, links and
+  // the paragraph before a signature. _house, in parts.typ, says how.
+  show: _house.with(title: title, author: writer.meta, calibration: calibration,
+    shapes: shapes)
   set text(font: face, size: sz.body, fill: ink, ..if lang != auto { (lang: lang) })
   set par(leading: 0.6em, spacing: 1.05em)
   // A list's items are further apart than the lines within one, so a wrapped item reads as one,

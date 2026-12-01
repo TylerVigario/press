@@ -450,45 +450,75 @@
   warn: (warn, warn-tint), bad: (bad, bad-tint),
 )
 
-// The shape each tone draws beside a state, so the state reads without its colour. Printed in
-// grey, ok and warn come out nearly the same, about 96 and 102 of 255 in Rec. 601 luma, and on
-// paper colour alone carries nothing that a monochrome printer or a reader's eyes may lose.
-#let _tone-shapes = (note: "diamond", ok: "circle", warn: "triangle", bad: "square")
+// The shape each tone draws beside a state, so the state reads without its colour: every
+// template's `shapes`, which a document changes for its own pages. Printed in grey, ok and warn
+// come out nearly the same, about 96 and 102 of 255 in Rec. 601 luma, and on paper colour alone
+// carries nothing that a monochrome printer or a reader's eyes may lose. Each shape means to a
+// reader of safety signs what its state means. The EU's signs at work, 92/58/EEC, give the green
+// sign, "No danger", a square, a warning a triangle, and red "Stop, shutdown"; on a US road the
+// octagon is STOP and nothing else, MUTCD's 11th edition, 2A.05. There a circle is a prohibition
+// or an order, and a diamond a hazardous chemical's pictogram, so no state draws either unless a
+// document gives it. note, no state, draws none.
+#let shapes = (note: none, ok: "square", warn: "triangle", bad: "octagon")
+#let _shape-names = ("circle", "triangle", "square", "diamond", "octagon")
+#let _shape-list = "\"circle\", \"triangle\", \"square\", \"diamond\", \"octagon\" or none"
+
+// A template's `shapes`, checked, each tone it leaves out taken from press's.
+#let _shapes(given) = {
+  assert(type(given) == dictionary, message: "shapes takes a dictionary from a tone to its "
+    + "shape, (ok: \"square\"); got " + repr(given))
+  for (tone, shape) in given {
+    assert(tone in tones, message: "shapes takes note, ok, warn and bad; got " + tone)
+    assert(shape == none or shape in _shape-names,
+      message: "shapes' " + tone + " takes " + _shape-list + "; got " + repr(shape))
+  }
+  shapes + given
+}
+#let _shapes-state = state("press-shapes", (:))
+// The shape a tone draws where it stands, the template's, in context.
+#let _tone-shape(tone) = _shapes(_shapes-state.final()).at(tone)
 
 // The shape a template's headings draw where the section's colour is a state's, ok, warn or bad,
-// and none for any other: slate is every heading's colour, so note's diamond would mark them all.
+// and none for any other: slate is every heading's colour, so a shape for note would mark them all.
 #let _section-shape() = {
   let c = _section-color()
   let tone = tones.keys().find(t => t != "note" and tones.at(t).at(0) == c)
-  if tone == none { none } else { _tone-shapes.at(tone) }
+  if tone == none { none } else { _tone-shape(tone) }
 }
 
 // A shape filled with `color`, about as tall as a capital, centred on the capitals of the text it
 // sits in, as checkbox() centres on the lowercase. Each is drawn to look the same size as the
-// others, so a square is a little smaller than a circle and a triangle a little wider.
+// others, so a square is a little smaller than a circle, an octagon between them, and a triangle a
+// little wider.
 #let _shape(name, color) = context {
   let color = _cal(color)
   let cap = measure(text(top-edge: "cap-height", bottom-edge: "baseline")[X]).height
   let s = 0.85 * cap
+  // An octagon `w` across its flats, each corner cut `c` along both sides.
+  let w = 0.97 * s
+  let c = w / (2 + calc.sqrt(2))
   let drawn = if name == "circle" { circle(radius: s / 2, fill: color) }
     else if name == "square" { square(size: 0.88 * s, fill: color) }
     else if name == "triangle" { polygon(fill: color, (0pt, s), (0.6 * s, 0pt), (1.2 * s, s)) }
+    else if name == "octagon" { polygon(fill: color, (c, 0pt), (w - c, 0pt), (w, c), (w, w - c),
+      (w - c, w), (c, w), (0pt, w - c), (0pt, c)) }
     else { polygon(fill: color, (0.6 * s, 0pt), (1.2 * s, 0.6 * s), (0.6 * s, 1.2 * s), (0pt, 0.6 * s)) }
   let h = measure(drawn).height
   box(baseline: h / 2 - cap / 2, drawn)
 }
 
-// A state's shape and a space, set before a part's label in the tone's colour: the tone's own
-// shape where `shape` is auto, another of the four by name, or nothing where it is none. On a
-// tint, `pairs` are _on-tint-in's for it, so the shape takes its label's colour there. It is the
+// A state's shape and a space, set before a part's label in the tone's colour: the shape the
+// template gives the tone where `shape` is auto, another by name, or nothing where it is none. On
+// a tint, `pairs` are _on-tint-in's for it, so the shape takes its label's colour there. It is the
 // tone's colour, or `color` where the part was given its own.
 #let _shaped(part, tone, shape, gap: 0.35em, pairs: (), color: auto) = {
-  let shape = if shape == auto { _tone-shapes.at(tone) } else { shape }
-  assert(shape == none or shape in _tone-shapes.values(),
-    message: part + "(shape:) expects \"circle\", \"triangle\", \"square\", \"diamond\" or "
-      + "none; got " + repr(shape))
+  assert(shape == auto or shape == none or shape in _shape-names,
+    message: part + "(shape:) expects " + _shape-list + "; got " + repr(shape))
   let color = if color == auto { tones.at(tone).at(0) } else { color }
-  if shape != none [#_shape(shape, _on(pairs, color))#h(gap)]
+  context {
+    let shape = if shape == auto { _tone-shape(tone) } else { shape }
+    if shape != none [#_shape(shape, _on(pairs, color))#h(gap)]
+  }
 }
 
 // A heading drawn as a band: its body on `fill`, the colour section(color:) gives it where `fill`
@@ -752,14 +782,17 @@
 }
 
 // The rules every template applies to all it sets, the same in each since none is a kind of
-// document's own: the document's title and author, the calibration, the paragraph before a
-// signature kept on its page, code in press's mono face and a block of it drawn by code(),
-// equations in the math face, a string's quotes curled as markup's, and a link drawn by
-// link-note. A template applies it after its page, so its own rules come after these.
+// document's own: the document's title and author, the calibration, the shape each state draws,
+// the paragraph before a signature kept on its page, code in press's mono face and a block of it
+// drawn by code(), equations in the math face, a string's quotes curled as markup's, and a link
+// drawn by link-note. A template applies it after its page, so its own rules come after these.
 //
-//   show: _house.with(title: title, author: writer.meta, calibration: calibration)
-#let _house(title: none, author: (), calibration: calibration, body) = {
+//   show: _house.with(title: title, author: writer.meta, calibration: calibration,
+//     shapes: shapes)
+#let _house(title: none, author: (), calibration: calibration, shapes: shapes, body) = {
   set document(title: title, author: author)
+  // The shape each state draws, which every part that shows one reads.
+  _shapes-state.update(_shapes(shapes))
   // The calibration, applied to all the template sets: its inks, its strokes and its bands.
   show: _calibrate.with(calibration)
   // The paragraph before a signature, kept on its page.
