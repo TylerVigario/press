@@ -572,20 +572,24 @@
     // A column is as tall as its units and the gaps between them.
     let tall(col) = col.sum(default: 0pt) + gap-h * calc.max(col.len() - 1, 0)
     let slack = 0.01pt
-    // The split of `hs` that puts its first `k` units left and the rest right. Each split from one
-    // unit on the left to all but one is tried, and a later split as level as an earlier one,
-    // within what rounding leaves, is taken, so the left column is the longer. The two columns
-    // hold the same units and gaps however they are split, so the most level split is also the
-    // one whose taller column is the shortest: where no other split fits a page, it does not.
-    let level(hs) = {
-      let gap(k) = calc.abs(tall(hs.slice(0, k)) - tall(hs.slice(k)))
+    // The split of `hs` that puts its first `k` units left and the rest right, under `lead`, what
+    // the left column holds above them: nothing, or on a last page, the tail of a unit taller than
+    // a page and the gap after it. Each split from one unit on the left to all but one is tried,
+    // and a later split as level as an earlier one, within what rounding leaves, is taken, so the
+    // left column is the longer. The two columns hold the same units and gaps however they are
+    // split, so the most level split is also the one whose taller column is the shortest: where
+    // no other split fits a page, it does not.
+    let level(hs, lead: 0pt) = {
+      let gap(k) = calc.abs(lead + tall(hs.slice(0, k)) - tall(hs.slice(k)))
       let k = 1
       for j in range(2, hs.len()) {
         if gap(j) <= gap(k) + slack { k = j }
       }
       k
     }
-    let fits(hs, k, room) = calc.max(tall(hs.slice(0, k)), tall(hs.slice(k))) <= room + slack
+    let fits(hs, k, room, lead: 0pt) = {
+      calc.max(lead + tall(hs.slice(0, k)), tall(hs.slice(k))) <= room + slack
+    }
     let k = level(hs)
     if endless or fits(hs, k, first) {
       return grid(columns: (1fr, 1fr), gutter: gutter, align: top,
@@ -627,10 +631,12 @@
       }
     }
     // The last page's units are split between its columns as a group that fits is, where the
-    // first of them starts that page.
+    // first of them starts in its left column: at its top, or under the tail of a unit taller
+    // than a page, which the left column holds above them.
     let t = at.position(((l, c, s)) => l == leaf)
-    let k = if t != none and at.at(t).slice(1) == (0, 0pt) { level(hs.slice(t)) }
-    columns(2, gutter: gutter, if k == none or not fits(hs.slice(t), k, room(leaf)) {
+    let lead = if t != none and at.at(t).at(1) == 0 { at.at(t).at(2) }
+    let k = if lead != none { level(hs.slice(t), lead: lead) }
+    columns(2, gutter: gutter, if k == none or not fits(hs.slice(t), k, room(leaf), lead: lead) {
       stack(cells)
     } else {
       stack(cells.slice(0, t + k)); colbreak(); stack(cells.slice(t + k))

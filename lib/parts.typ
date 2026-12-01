@@ -522,7 +522,7 @@
   let fill = if fill == auto { _section-color() } else { fill }
   // The label sits over its hairline by the part's own gap, at the body size as the heading's
   // gaps are: the heading's own block spacing would reach the hairline too.
-  set block(spacing: 0.55 * sz.small)
+  set block(spacing: 0.55 * sz.body)
   v(3pt)
   let shape = _section-shape()
   if shape != none [#_shape(shape, fill)#h(0.35em)]
@@ -538,7 +538,7 @@
 // shape goes before its label, or before its body where it has none, so its state reads on a
 // grey printout as a chip's does; `shape` changes it, as chip(shape:) does. `caps: false` keeps
 // its label's case.
-#let callout(body, tone: "note", label: none, size: sz.small, shape: auto, caps: true, fill: auto,
+#let callout(body, tone: "note", label: none, size: sz.body, shape: auto, caps: true, fill: auto,
   stroke: auto, inset: (x: 10pt, y: 8pt), label-size: sz.fine, color: auto) = {
   let pair = tones.at(tone)
   let fill = if fill == auto { pair.at(1) } else { fill }
@@ -783,7 +783,7 @@
 
 // Numbered entry: marker, title, explanation. Kept whole where it fits on a page, and let break
 // where it is taller than one; `breakable` is as code()'s.
-#let item(n, title, body, color: slate, size: sz.small, breakable: auto, weight: 700,
+#let item(n, title, body, color: slate, size: sz.body, breakable: auto, weight: 700,
   body-indent: 5pt, below: 6pt) = context _fit("item",
   breakable, b => block(width: 100%, breakable: b, inset: (bottom: below))[
   #let spacing = par.spacing
@@ -805,7 +805,7 @@
 //
 //   #steps(([Shut the water off], [Turn the valve at the street a quarter turn.]),
 //     ([Open the box], [Lift the lid with the hook end of the key.], warn))
-#let steps(..given, color: slate, size: sz.small, start: 1, breakable: auto, weight: 700,
+#let steps(..given, color: slate, size: sz.body, start: 1, breakable: auto, weight: 700,
   body-indent: 5pt + 0.25em, spacing: 0.8em + 6pt) = {
   let given = _positional("steps", given)
   assert(given.len() > 0 and given.all(s => type(s) == array and s.len() in (2, 3)),
@@ -823,7 +823,7 @@
 }
 
 // a → b → c, for pipelines.
-#let flow(..steps, stroke: 0.6pt + rule-mid, inset: (x: 9pt, y: 6pt), radius: 1pt, size: sz.small,
+#let flow(..steps, stroke: 0.6pt + rule-mid, inset: (x: 9pt, y: 6pt), radius: 1pt, size: sz.body,
   arrow-fill: ink-faint) = align(center)[
   #context box(inset: inset, stroke: _stroked(stroke, rule-mid), radius: radius)[
     #text(size: size)[
