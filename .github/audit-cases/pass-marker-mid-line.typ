@@ -3,7 +3,7 @@
 // no glyph touching it.
 #import "/lib.typ": *
 #set document(title: [Marker mid-line], author: "press")
-#set page(..dense)
+#set page(..card)
 #set text(font: face-text, size: sz.small)
 #set par(leading: 0.52em, spacing: 0.55em)
 #show raw: set text(font: face-mono, size: sz.micro)

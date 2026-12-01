@@ -15,7 +15,7 @@
 // set where the template sets its type: left out, the language is the document's own, typst's
 // English unless it sets another.
 //
-//   #show: base.with(title: [Rack power], author: "Your name", preset: dense)
+//   #show: base.with(title: [Rack power], author: "Your name", preset: reading)
 #let base(title: none, author: (), preset: card, calibration: calibration, lang: auto, body) = {
   let writer = _author(author)
   set page(.._page(preset, calibration))

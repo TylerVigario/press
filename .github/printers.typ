@@ -28,7 +28,7 @@
     message: "calibration's ink and fill are " + repr((calibration.ink, calibration.fill))
       + ", where they should be warn's 5.30 and paper-tint's 1.07")
   assert.eq(printer(), calibration)
-  assert.eq(calibrated(calibration).dense, dense)
+  assert.eq(calibrated(calibration).card, card)
 } else if case == "recorded" {
   // Each number the middle of the three printers' latest at normal quality, Alpha A1's of
   // 2026-12-01 and not its row of 2026-11-01 after it, quoted; each in economy mode the mean of the two,
@@ -43,12 +43,12 @@
   same(printer("Beta, B2"), reading(3, 12, 5, 5, 7, 1.1, 0.4, 0.5, 0.6, 0.4), "Beta, B2")
   same(printer("Gamma G3", mode: "economy"), reading(6, 16, 5, 8, 10, 1.7, 0.8, 0.6, 0.5, 0.8),
     "Gamma G3 in economy mode")
-  assert(near(calibrated(calibration).dense.margin.bottom, dense.margin.bottom + 14mm - 0.48in),
-    message: "dense's bottom margin, set for the median, is "
-      + repr(calibrated(calibration).dense.margin.bottom))
-  assert(near(calibrated(printer("Alpha A1")).dense.margin.bottom,
-    dense.margin.bottom + 17mm - 0.48in), message: "dense's bottom margin, set for Alpha A1, is "
-      + repr(calibrated(printer("Alpha A1")).dense.margin.bottom))
+  assert(near(calibrated(calibration).card.margin.bottom, card.margin.bottom + 14mm - 0.48in),
+    message: "card's bottom margin, set for the median, is "
+      + repr(calibrated(calibration).card.margin.bottom))
+  assert(near(calibrated(printer("Alpha A1")).card.margin.bottom,
+    card.margin.bottom + 17mm - 0.48in), message: "card's bottom margin, set for Alpha A1, is "
+      + repr(calibrated(printer("Alpha A1")).card.margin.bottom))
 } else if case == "even" {
   same(calibration, reading(3.5, 14.5, 5.5, 5.5, 6.5, 1.15, 0.45, 0.55, 0.55, 0.45), "calibration")
 } else {

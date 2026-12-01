@@ -223,7 +223,7 @@
 
 // press's presets, set for a calibration, by name: each of press's inks darkened to the
 // calibration's `ink`, each tint to its `fill`, `rule` the thinnest rule in each rule colour, and
-// the page presets, `dense`, `reading` and `card`, their margins widened for its `edges`. press's
+// the page presets, `reading` and `card`, their margins widened for its `edges`. press's
 // functions take them from the calibration their template was given; a document takes them here
 // for what it draws itself:
 //
@@ -235,7 +235,7 @@
   for (name, colour) in _inks { presets.insert(name, _darken-to(colour, set-for.ink)) }
   for (name, colour) in _tints { presets.insert(name, _darken-to(colour, set-for.fill)) }
   presets.insert("rule", set-for.rule)
-  for (name, preset) in (dense: dense, reading: reading, card: card) {
+  for (name, preset) in (reading: reading, card: card) {
     presets.insert(name, _page(preset, given))
   }
   presets
@@ -1026,7 +1026,7 @@
 // neither, the footer on the first page that has one. A status marked with it counts once too,
 // on the first page with a footer; the pages after print it without its marks.
 //
-//   #set page(..dense, footer: footer(status: [draft]))
+//   #set page(..card, footer: footer(status: [draft]))
 #let footer(status: none, edition: updated(), size: sz.micro, fill: ink-faint) = context {
   set text(size: size, fill: _cal(fill))
   // Tells the document's start, and the footers after this one, the title's marks are counted.
