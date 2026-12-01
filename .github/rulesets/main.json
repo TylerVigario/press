@@ -202,6 +202,9 @@
             "context": "A sheet rules its blank rows, and not the rows it is given"
           },
           {
+            "context": "A checkbox is 4mm square in any text, centred on the lowercase beside it"
+          },
+          {
             "context": "A source is numbered by the list, which prints it short, its link whole"
           },
           {
@@ -380,6 +383,9 @@
           },
           {
             "context": "A sheet rules its blank rows, and not the rows it is given, on the oldest toolchain"
+          },
+          {
+            "context": "A checkbox is 4mm square in any text, centred on the lowercase beside it, on the oldest toolchain"
           },
           {
             "context": "A source is numbered by the list, which prints it short, its link whole, on the oldest toolchain"

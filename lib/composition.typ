@@ -403,25 +403,46 @@
     ..range(n).map(_ => row).flatten())
 }
 
-// A box to tick by hand, sized in em so it follows the text it sits in: inline, in a sheet()
-// cell, or as a list's marker, where the list gives a checklist its hanging indent. As a marker it
-// is wider than a bullet, so the list sets its text further from it, `body-indent: 0.6em`.
+// A box to tick by hand, 4mm square in any text it sits in, the box the Australian Bureau of
+// Statistics' forms standard gives a closed question: a smaller box is hard to tick, and people
+// write in a larger one. It goes inline, in a sheet() cell, or as a list's marker, where the list
+// gives a checklist its hanging indent. As a marker it is wider than a bullet, so the list sets
+// its text further from it, `body-indent: 0.6em`.
 // It is centred on the face's x-height, measured, so it sits with the lowercase beside it in any
-// face. press draws it because ☐ is in no vendored face. `checked: true` marks it with an X, as
-// tick() does, for a copy filled in ahead of time. The audit does not count an empty box, unlike
-// an open item: on paper, an empty box is what the reader is there to fill.
+// face. A box taller than its line rises past the line's top, into the leading the line above
+// leaves under its descenders, rather than pushing the line down, so in a sheet() the text of the
+// row's other cells, which keep their own lines, sits beside it too; past that room the line
+// grows, as it grows below by as much as the box hangs under it. press draws it because ☐ is in
+// no vendored face. `checked: true` marks it with an X, as tick() does, for a copy filled in ahead
+// of time. The audit does not count an empty box, unlike an open item: on paper, an empty box is
+// what the reader is there to fill.
 //
 //   #set list(marker: checkbox(), body-indent: 0.6em)
 //   - Shut the water off at the street.
-#let checkbox(checked: false, size: 0.7em, stroke: 0.6pt + ink, radius: 1pt) = context {
+#let checkbox(checked: false, size: 4mm, stroke: 0.6pt + ink, radius: 1pt) = context {
+  let size = size.to-absolute()
   let x = measure(text(top-edge: "x-height", bottom-edge: "baseline")[x]).height
+  let low = size / 2 - x / 2
   // A stroke given as a width and one colour is drawn as press draws its own.
   let plain = (type(stroke) == std.stroke and type(stroke.thickness) == length
     and type(stroke.paint) == color)
   let drawn = if plain { _stroke(stroke.thickness, stroke.paint) } else { stroke }
-  box(width: size, height: size, baseline: size / 2 - x / 2, stroke: drawn, radius: radius,
-    if checked { place(center + horizon,
-      text(size: size, weight: 700, top-edge: "cap-height", bottom-edge: "baseline")[X]) })
+  // How far it rises past its line's top: no farther than its line, half of which is drawn above
+  // its edge, reaches the descender line of the line above.
+  let sides = ("top", "right", "bottom", "left", "x", "y", "rest")
+  let edge = if type(drawn) == dictionary and drawn.keys().any(k => k in sides) {
+    drawn.at("top", default: drawn.at("y", default: drawn.at("rest", default: none)))
+  } else { drawn }
+  let width = if edge == none { 0pt } else { std.stroke(edge).thickness }
+  let width = if width == auto { 1pt } else { width.to-absolute() }
+  let top = measure(text(bottom-edge: "baseline")[X]).height
+  let depth = measure(text(top-edge: "baseline", bottom-edge: "descender")[g]).height
+  let rise = calc.min(calc.max(size - low - top, 0pt),
+    calc.max(par.leading.to-absolute() - depth - width / 2, 0pt))
+  box(width: size, height: size - rise, baseline: low, place(bottom,
+    box(width: size, height: size, stroke: drawn, radius: radius,
+      if checked { place(center + horizon,
+        text(size: size, weight: 700, top-edge: "cap-height", bottom-edge: "baseline")[X]) })))
 }
 
 // Where a document is signed, with its closing (`closing: [Sincerely,]`) kept on the same page, so
