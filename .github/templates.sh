@@ -17,7 +17,8 @@
 # Then base, which has no starter: base.typ applies it.
 #
 # First, that no template is built on another: a template's file in lib/ imports tokens.typ,
-# parts.typ and composition.typ, and nothing else.
+# parts.typ and composition.typ, and nothing else. And that each applies _house, the rules every
+# template applies alike, once, so that a change to them reaches every template.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -41,8 +42,10 @@ for f in lib/*.typ; do
     case $f in lib/tokens.typ|lib/parts.typ|lib/composition.typ) continue ;; esac
     other=$(grep '^#import' "$f" | grep -vxE '#import "(tokens|parts|composition)\.typ": \*' || true)
     [ -z "$other" ] || fail "$f is a template, built from tokens, parts and composition alone, but has: $other"
+    n=$(grep -c '^ *show: _house\.with(' "$f" || true)
+    [ "$n" = 1 ] || fail "$f is a template, and applies _house, the rules every template applies alike, once, not $n times"
 done
-echo "every template in lib/ is built from tokens, parts and composition alone"
+echo "every template in lib/ is built from tokens, parts and composition alone, and applies _house once"
 
 repo="$tmp/repo"
 kit="assets/typst kit/press"

@@ -165,9 +165,9 @@ repository has.
   part takes as an argument goes through `_stroked`, which draws any stroke typst takes as
   `_stroke` draws press's. Each value a part draws with is an argument, named as `lib/parts.typ`'s
   head says; a new one goes into `part-values.typ`, and `part-values.sh` fails on one that
-  changes nothing the part draws. Text needs
-  neither: a template's `_calibrate` sets each of press's inks the calibration darkens, wherever
-  the text is, and a smart quote and an equation with it; it holds code typst highlights, in
+  changes nothing the part draws. Text needs neither: `_calibrate`, which every template applies
+  through `_house`, sets each of press's inks the calibration darkens, wherever the text is, and
+  a smart quote and an equation with it; it holds code typst highlights, in
   typst's colours and not press's, to the calibration's ink through `_floored`. `floors.sh` sets
   every part in every template and fails on a colour or a line the floors should have changed; a
   new part goes into `floors.typ`. A part that fills with one of press's tints sets what it holds
@@ -240,9 +240,13 @@ repository has.
   own copy. Refuse a change that would fit one repository at the others' cost; when enough
   documents need a different default, offer a separate template beside it.
 - **Do not build a template on another template.** A template is composed from parts and keeps
-  its own lines, so it can be read, or copied, on its own, and is free to differ from the others.
-  Its file in `lib/` imports `tokens.typ`, `parts.typ` and `composition.typ` and nothing else;
-  `templates.sh` fails on any other import.
+  its own lines for all that makes it its kind, so it can be read, or copied, on its own, and is
+  free to differ from the others. Its file in `lib/` imports `tokens.typ`, `parts.typ` and
+  `composition.typ` and nothing else; `templates.sh` fails on any other import. The rules every
+  template applies alike, none a kind's own, are `_house` in `lib/parts.typ`: its title and
+  author, the calibration, and how it sets code, equations, quotes, links and the paragraph
+  before a signature. Each template applies it with one line, so a change to them reaches all
+  five; `templates.sh` fails on a template that does not apply it once.
 - **Do not fix a word a template or part prints.** A part's words are its `words` argument, a
   dictionary with the English written in full as the default and every key checked through
   `_words`, as `continued(words: (page: [Page]))` is, so a document that imports press can change
