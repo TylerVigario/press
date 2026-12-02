@@ -1,9 +1,9 @@
 # Rulesets
 
-`main.json` is the branch protection payload for this repository, and `tag.json` the tag
-protection payload. They are committed because a ruleset is applied state that lives only
-on GitHub: it vanishes silently on
-repository recreate, rename or fork, and nothing in a clone reveals it is gone.
+`main.json` and `main-history.json` are the branch protection payloads for this repository,
+and `tag.json` the tag protection payload. They are committed because a ruleset is applied
+state that lives only on GitHub: it vanishes silently on repository recreate, rename or fork,
+and nothing in a clone reveals it is gone.
 
 Each file is the source of truth. Apply it, do not hand-configure:
 
@@ -23,11 +23,13 @@ demonstrably active:
 gh api repos/<org>/<repo>/rules/branches/main
 ```
 
+It lists the rules of both branch payloads together, each with the `ruleset_id` it comes from.
+
 The file carries only the fields the create and update endpoints accept. `id`,
 `node_id`, `source` and `created_at` are server-assigned; committing them would invite
 someone to edit a value the API ignores.
 
-## Why each rule
+## main.json
 
 **`pull_request`, 0 approvals** — a single owner cannot approve their own pull request,
 so requiring one deadlocks the repository outright. The pull request is the record; the
@@ -42,13 +44,6 @@ changes nothing. `dismissal_restriction` is left out: it was disabled, and the A
 parent buys nothing merging into linear history; rebase is excluded because it replays
 branch commits onto main verbatim, so a check validating the pull request title never
 sees them.
-
-**`deletion`, `non_fast_forward`** — the branch cannot be removed or rewritten.
-
-**`required_linear_history`** — not the same lever as disabling merge commits in the
-repository settings. Merge methods are settings: one API call re-enables them, touching
-no ruleset and leaving nothing in the ruleset history. The rule holds the shape against
-a setting drifting back.
 
 **`required_status_checks`** — one context per assertion, no aggregate: every job in `ci.yml`
 is required by its name, and `Validate PR title` from `commit-convention.yml`. They are of these
@@ -108,15 +103,30 @@ which is the whole population the rule exists to constrain. Only the Release wor
 publish job can authenticate as the App, because its credentials are environment secrets on
 `release`, which only a job running on main can read.
 
-The honest cost: a bypass reaches the whole ruleset, not one rule, so the App could in
-principle force-push or delete main as well as skip the pull request. What contains it is
-the environment's main-only restriction and the App's own permissions, Contents and nothing
-else, which
-also keep it out of `.github/workflows/`. A person who must push directly sets `enforcement`
-to `disabled` first — a deliberate, visible act with a record.
+A bypass reaches the whole ruleset, not one rule, so this one holds only what a release
+commit cannot pass: it arrives through no pull request, so nothing checks or analyses it. What
+no write may do to main, delete it, rewrite it or merge into it, is `main-history.json`'s, which
+exempts nobody. The App's own permissions, Contents and nothing else, keep it out of
+`.github/workflows/`. A person who must push directly sets `enforcement` to `disabled` first —
+a deliberate, visible act with a record.
 
 The bypass can only be applied once the App is installed on the repository. GitHub rejects a
 bypass actor it cannot resolve, and the whole update fails, not just that entry.
+
+## main-history.json
+
+**`deletion`, `non_fast_forward`** — the branch cannot be removed or rewritten.
+
+**`required_linear_history`** — not the same lever as disabling merge commits in the
+repository settings. Merge methods are settings: one API call re-enables them, touching
+no ruleset and leaving nothing in the ruleset history. The rule holds the shape against
+a setting drifting back.
+
+**A ruleset of its own, and `bypass_actors: []`** — a bypass reaches every rule in the
+ruleset that lists it, so these three sit apart from `main.json`, whose App would otherwise be
+past them too. A release adds one commit to main by fast-forward and removes none, so it
+passes all three as a merge does, and nothing needs to be exempt. Rulesets compose: every write
+to main answers to both payloads.
 
 ## tag.json
 
