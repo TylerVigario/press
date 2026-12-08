@@ -1,9 +1,9 @@
 # Rulesets
 
 `main.json` and `main-history.json` are the branch protection payloads for this repository,
-and `tag.json` the tag protection payload. They are committed because a ruleset is applied
-state that lives only on GitHub: it vanishes silently on repository recreate, rename or fork,
-and nothing in a clone reveals it is gone.
+and `tag.json` and `version-tag.json` the tag protection payloads. They are committed because
+a ruleset is applied state that lives only on GitHub: it vanishes silently on repository
+recreate, rename or fork, and nothing in a clone reveals it is gone.
 
 Each file is the source of truth. Apply it, do not hand-configure:
 
@@ -143,16 +143,16 @@ move of a tag that already exists and still admits one that does not.
 
 **`~ALL`**, not `refs/tags/v*` — no tag in this repository should move, whatever its name.
 
-**No `creation` rule and `bypass_actors: []`** — anyone with write access may name a
-version, and nobody may change one. A bypass reaches a whole ruleset, so an actor allowed
-past `creation` would be past `update` and `deletion` too, which would cost the only
-property this ruleset exists to provide. Creating a tag is open, so the release workflow,
-whose App creates the tag when it publishes, needs no exemption here.
+**No `creation` rule and `bypass_actors: []`** — nobody may change a tag, the release's App
+included. A bypass reaches a whole ruleset, so an actor allowed past `creation` here would be
+past `update` and `deletion` too, which would cost the only property this ruleset exists to
+provide. Creating a tag is open here, so the release, whose App creates its tag when it
+publishes, needs no exemption; who may create a version's tag is `version-tag.json`'s.
 
-Read it back by id, since the rules endpoint answers for branches only:
+Read both tag payloads back by id, since the rules endpoint answers for branches only:
 
 ```bash
-gh api repos/<org>/<repo>/rulesets --jq '.[] | select(.target == "tag") | .id'
+gh api repos/<org>/<repo>/rulesets --jq '.[] | select(.target == "tag") | [.id, .name]'
 gh api repos/<org>/<repo>/rulesets/<id>
 ```
 
@@ -163,6 +163,23 @@ as well, so a refusal on a released tag no longer says which of the two refused 
 `git push --force origin <other-commit>:refs/tags/probe/tag-ruleset`: the push must be
 refused, and so must deleting it. Removing the probe then takes `enforcement: disabled`,
 which is a visible act with a record, and re-enabling it at once.
+
+## version-tag.json
+
+**`creation`, with the release's App its one bypass actor** — only a release names a version.
+The Release workflow derives the next version from the newest `v` tag, through cocogitto, so a
+`v` tag anything else made would steer it: a stray `v9.0.0` on `v0.10.0`'s commit makes the next
+release `v10.0.0`, and a stray `v0.11.0` on main's head leaves 0.11.0 never published, with the
+changelog listing everything merged before it under a `v0.11.0` that was never released. Under
+`tag.json` neither could be deleted. Any other tag stays open to create.
+
+**`refs/tags/v*` and `refs/tags/v*/**/*`** — each covers what the other misses. A ruleset
+matches a ref as a path, and `*` stops at a slash, so `refs/tags/v*` alone leaves `v9.0.0/x` to
+anyone, and `refs/tags/v*/**/*` alone leaves `v9.0.0`. `git tag --list 'v*'` lists both.
+
+**A ruleset of its own** — a bypass reaches every rule of the ruleset that lists it, so the
+App's exemption is on `creation` and nothing else, and `tag.json`, which exempts nobody, keeps
+every tag from moving, the App's own included.
 
 ## Why this repository is worth protecting more than most
 

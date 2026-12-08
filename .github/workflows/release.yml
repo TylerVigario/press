@@ -61,8 +61,8 @@ name: Release
 #   3. A `release` environment with deployments limited to main and no required
 #      reviewer, holding RELEASE_APP_CLIENT_ID (the Iv23li... Client ID, not the
 #      numeric App ID) and RELEASE_APP_PRIVATE_KEY as environment secrets.
-#   4. The App added to bypass_actors in .github/rulesets/main.json by its numeric
-#      App ID, and that payload re-applied.
+#   4. The App added to bypass_actors in .github/rulesets/main.json and
+#      version-tag.json by its numeric App ID, and both payloads re-applied.
 #
 # A dry run needs none of that: decide and the gate run, and the entry goes to the
 # run summary. Nothing is written anywhere.
