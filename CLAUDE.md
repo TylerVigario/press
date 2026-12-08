@@ -93,7 +93,9 @@ gets a `.github/<name>.sh` and its `.typ`, run by a job on press's typst and one
 each a context in `main.json`, which is applied with `gh api` once the change is merged, and each
 with `timeout-minutes: *timeout`, which `timeouts.sh` requires of every job.
 The tools CI installs are pinned by hand, with digests; the weekly Pins workflow opens an issue
-for each release a pin is behind (`sh .github/pins.sh` shows the same comparison). typst's pin is
+for each release a pin is behind (`sh .github/pins.sh` shows the same comparison). markdownlint-cli2
+is the one installed from a lockfile, `.github/markdownlint/`'s, which holds every package it uses
+by its integrity, and Dependabot proposes its bumps. typst's pin is
 the kit's own, `tools/install-typst.sh`, which the toolchain action runs and every repository's CI
 runs too, so a bump reaches them all with the next release; it carries a digest for each
 architecture it installs, and `.github/typst-digests.sh` checks every one against typst's release.

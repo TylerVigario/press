@@ -14,6 +14,8 @@
   },
   "globs": ["**/*.md"],
   // CHANGELOG.md is written by cocogitto at release. Linting it would lint the
-  // generator's output, which nobody can fix by hand.
-  "ignores": ["CHANGELOG.md"]
+  // generator's output, which nobody can fix by hand. node_modules is where the
+  // linter itself is installed, from .github/markdownlint/, and holds its
+  // dependencies' own *.md.
+  "ignores": ["CHANGELOG.md", "**/node_modules/**"]
 }

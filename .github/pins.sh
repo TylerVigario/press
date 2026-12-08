@@ -7,13 +7,13 @@
 # The Pins workflow runs it weekly with --issues. Run by hand without it, it changes nothing.
 #
 # These are the pins Dependabot cannot see: a version assigned in a shell script or an env:
-# block, or named on an npx command line, declares no dependency for it to match. They stay
-# pinned by version and digest; this only says when upstream has moved. A tool pinned by
-# hand anywhere else needs a line at the bottom. The toolchain action's OLDEST_ pins are
-# press's floors, old on purpose, and are left out.
+# block declares no dependency for it to match. They stay pinned by version and digest; this
+# only says when upstream has moved. A tool pinned by hand anywhere else needs a line at the
+# bottom. The toolchain action's OLDEST_ pins are press's floors, old on purpose, and are left
+# out.
 #
-# Needs gh (authenticated: GH_TOKEN in a workflow), curl and jq. A pin it cannot read, or a
-# release it cannot fetch, fails the run: a tool left out would read as one that is current.
+# Needs gh (authenticated: GH_TOKEN in a workflow) and jq. A pin it cannot read, or a release
+# it cannot fetch, fails the run: a tool left out would read as one that is current.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -82,7 +82,7 @@ report() {
     done
 }
 
-# check <tool> <file> <sed program printing its pin> <gh:owner/repo | npm:package>
+# check <tool> <file> <sed program printing its pin> <gh:owner/repo>
 check() {
     tool=$1 file=$2
     pinned=$(sed -n "$3" "$file")
@@ -91,8 +91,6 @@ check() {
         gh:*)  r=$(gh api "repos/${4#gh:}/releases/latest" --jq '.tag_name + " " + .html_url')
                latest=${r%% *} url=${r#* }
                latest=${latest#v} ;;
-        npm:*) latest=$(curl -fsSL "https://registry.npmjs.org/${4#npm:}/latest" | jq -r .version)
-               url="https://www.npmjs.com/package/${4#npm:}/v/$latest" ;;
         *)     fail "unknown source for $tool: $4" ;;
     esac
     version "$latest" || fail "cannot read the latest $tool release"
@@ -113,5 +111,3 @@ check actionlint .github/workflows/ci.yml \
     's/^ *ACTIONLINT_VERSION: *"\([^"]*\)"$/\1/p' gh:rhysd/actionlint
 check gh-actions-lock .github/workflows/ci.yml \
     's/^ *ACTIONS_LOCK_VERSION: *"\([^"]*\)"$/\1/p' gh:github/gh-actions-lock
-check markdownlint-cli2 .github/workflows/ci.yml \
-    's/.*npx --yes markdownlint-cli2@\([^ ]*\).*/\1/p' npm:markdownlint-cli2
