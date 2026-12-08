@@ -111,5 +111,7 @@ check just .github/actions/typst-toolchain/action.yml 's/^ *JUST_VERSION=//p' gh
 check cocogitto .github/setup-cog.sh 's/^COG_VERSION=//p' gh:cocogitto/cocogitto
 check actionlint .github/workflows/ci.yml \
     's/^ *ACTIONLINT_VERSION: *"\([^"]*\)"$/\1/p' gh:rhysd/actionlint
+check gh-actions-lock .github/workflows/ci.yml \
+    's/^ *ACTIONS_LOCK_VERSION: *"\([^"]*\)"$/\1/p' gh:github/gh-actions-lock
 check markdownlint-cli2 .github/workflows/ci.yml \
     's/.*npx --yes markdownlint-cli2@\([^ ]*\).*/\1/p' npm:markdownlint-cli2

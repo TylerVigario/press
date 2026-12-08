@@ -87,7 +87,7 @@ bundle and installs it in a scratch repository to scaffold, build and audit ther
 checks every typst digest the kit pins, and runs both installers against the bundle served
 locally (install, update, refusals, and install.ps1's TLS setting); and runs shellcheck,
 over `press.just`'s recipes and every composite action's `run:` steps too, markdownlint
-(lines ≤ 100), actionlint, a JSON parse, an
+(lines ≤ 100), actionlint, `gh actions-lock --verify`, a JSON parse, an
 invisible-character scan and CodeQL. A false finding fixed gets a `pass-*` case. A layout fix
 gets a `.github/<name>.sh` and its `.typ`, run by a job on press's typst and one on the oldest,
 each a context in `main.json`, which is applied with `gh api` once the change is merged, and each
@@ -97,6 +97,10 @@ for each release a pin is behind (`sh .github/pins.sh` shows the same comparison
 the kit's own, `tools/install-typst.sh`, which the toolchain action runs and every repository's CI
 runs too, so a bump reaches them all with the next release; it carries a digest for each
 architecture it installs, and `.github/typst-digests.sh` checks every one against typst's release.
+A workflow names each action by its release tag, and `.github/workflows/actions.lock` records the
+commit it runs at: a change that adds or edits a workflow, or a `uses:`, runs `gh actions-lock`
+in the same change, and never edits the lockfile by hand. Only a workflow the lockfile records
+starts, by the `workflow-lockfile` Actions policy, which `.github/rulesets/README.md` describes.
 
 **The floors** are `press.toml`'s `typst` and `press.just`'s `set minimum-version`. CI's
 jobs on the oldest toolchain install exactly those, from the toolchain action's `OLDEST_` pins,

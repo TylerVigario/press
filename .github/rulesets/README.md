@@ -181,6 +181,34 @@ anyone, and `refs/tags/v*/**/*` alone leaves `v9.0.0`. `git tag --list 'v*'` lis
 App's exemption is on `creation` and nothing else, and `tag.json`, which exempts nobody, keeps
 every tag from moving, the App's own included.
 
+## The Actions policy, `workflow-lockfile`
+
+Not a ruleset, and not in a file: the API reads an Actions policy and cannot write one, so it is
+set by hand, in Settings → Actions → Policies.
+
+| field | value |
+| --- | --- |
+| name | `workflow-lockfile` |
+| protection | Require lockfile (`require_lockfile`) |
+| target | all workflows (`~ALL`) |
+| status | Active |
+
+A workflow names each action by its release tag, and `.github/workflows/actions.lock` records
+the commit each tag named. A tag can be moved, and the lockfile is what holds a workflow to the
+commit that was reviewed. Written down and not switched on, it would bind only what it records:
+a workflow added later would run whatever its tags point at. The policy refuses to start any
+workflow the lockfile does not record, one that uses no action included. The repository's
+setting that requires an action pinned to a full-length commit stays on beside it, and takes
+the lockfile's commit in place of one written in the workflow.
+
+The refused run ends as a startup failure and names nothing: CI's `gh actions-lock --verify`
+says which workflow or action the lockfile is missing. Read the policy back with:
+
+```bash
+gh api repos/<org>/<repo>/actions/policies
+gh api repos/<org>/<repo>/actions/policies/<id>
+```
+
 ## Why this repository is worth protecting more than most
 
 Every repository that builds a document holds a copy of press from a release. A bad commit

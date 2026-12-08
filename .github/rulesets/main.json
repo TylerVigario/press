@@ -403,6 +403,9 @@
             "context": "Workflows lint"
           },
           {
+            "context": "Every workflow and each action it runs are in actions.lock"
+          },
+          {
             "context": "Markdown lint"
           },
           {
