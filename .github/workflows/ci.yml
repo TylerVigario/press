@@ -45,6 +45,12 @@ name: CI
 #                            job needs, action inputs, and shellcheck on each run:
 #                            block. A workflow's own mistakes surface only when it
 #                            runs, and the release workflow runs rarely.
+#   Every workflow and each action it runs are in actions.lock
+#                            gh actions-lock --verify. A workflow names each action by its
+#                            release tag, and .github/workflows/actions.lock records the commit
+#                            it runs at, the only form press's Actions settings let start. A
+#                            workflow or an action left out of it does not run, and its run
+#                            says nothing of why; this names what the lockfile is missing.
 #   Markdown lint            markdownlint over every tracked *.md but CHANGELOG.md, which
 #                            the release writes. README.md and CLAUDE.md are how press is
 #                            learned, by people and by agents, and a broken fence or table
@@ -93,7 +99,7 @@ jobs:
     timeout-minutes: &timeout 15
     steps:
       - &checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - &toolchain
@@ -106,7 +112,7 @@ jobs:
     timeout-minutes: *timeout
     steps:
       - &history
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@v7.0.1
         with:
           # The history and the tags. The version check reads the tags, and bundle.sh
           # takes its time from the newest commit that is not a release's own: on the
@@ -1215,7 +1221,7 @@ jobs:
     timeout-minutes: *timeout
     steps:
       # Reads the tree and nothing else: no toolchain, no fonts.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
           # git grep reads the index, so the whole tracked tree must be present.
@@ -1268,7 +1274,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: *timeout
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       # just, to dump press.just's recipes as it reads them.
@@ -1300,7 +1306,7 @@ jobs:
       ACTIONLINT_VERSION: "1.7.12"
       ACTIONLINT_SHA256: "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - name: Set up actionlint
@@ -1320,12 +1326,43 @@ jobs:
         # too, not only as YAML.
         run: actionlint
 
+  lockfile:
+    name: Every workflow and each action it runs are in actions.lock
+    runs-on: ubuntu-latest
+    timeout-minutes: *timeout
+    env:
+      # One job uses it, so it is installed here, as actionlint is: the version and its
+      # digest sit together, and a bump changes both. The binary runs on its own, not
+      # through gh, so it is fetched as every other tool is, held to its digest.
+      ACTIONS_LOCK_VERSION: "0.5.1"
+      ACTIONS_LOCK_SHA256: "94009f287cfcc046ff371824824c203a8a44c981ca2dac344052744897c29c3a"
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up gh-actions-lock
+        run: |
+          set -euo pipefail
+          tmp=$(mktemp -d)
+          sh tools/fetch.sh \
+            "https://github.com/github/gh-actions-lock/releases/download/v${ACTIONS_LOCK_VERSION}/linux-amd64" \
+            "$tmp/gh-actions-lock"
+          echo "${ACTIONS_LOCK_SHA256}  $tmp/gh-actions-lock" | sha256sum -c -
+          sudo install -m 0755 "$tmp/gh-actions-lock" /usr/local/bin/gh-actions-lock
+          gh-actions-lock --version
+      - name: gh actions-lock --verify
+        # Writes nothing. It asks GitHub whether each locked commit is still the one its tag
+        # named, so it reads with the job's token, which can read and nothing more.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh-actions-lock --verify
+
   markdown:
     name: Markdown lint
     runs-on: ubuntu-latest
     timeout-minutes: *timeout
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - name: markdownlint-cli2
@@ -1358,7 +1395,7 @@ jobs:
     timeout-minutes: *timeout
     steps:
       # Reads the tree and nothing else.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - name: Parse every tracked JSON file

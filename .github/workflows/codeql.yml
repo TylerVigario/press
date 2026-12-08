@@ -65,13 +65,13 @@ jobs:
       matrix:
         language: [actions, python]
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           # Nothing after checkout uses git credentials; CodeQL is given its token.
           persist-credentials: false
 
       - name: Initialise CodeQL
-        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/init@v4.39.5
         with:
           languages: ${{ matrix.language }}
           # Both extractors read source directly; neither needs a build.
@@ -82,6 +82,6 @@ jobs:
           queries: security-extended
 
       - name: Analyse
-        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/analyze@v4.39.5
         with:
           category: /language:${{ matrix.language }}

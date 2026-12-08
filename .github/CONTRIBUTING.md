@@ -73,6 +73,14 @@ CI also runs shellcheck at `--severity=warning`, over press.just's recipes and e
 action's `run:` steps too; markdownlint, lines at most 100; actionlint; a JSON parse; and a scan
 for soft hyphens, zero-width characters and direction controls in any tracked file.
 
+## Workflows
+
+A workflow names each action by its release tag, and `.github/workflows/actions.lock` records
+the commit each tag named, for every workflow. A change that adds or edits a workflow, or a
+`uses:` in one, runs [`gh actions-lock`](https://github.com/github/gh-actions-lock) in the same
+change, which writes both; the lockfile is never edited by hand. press's Actions settings start
+only what the lockfile records, and CI's `gh actions-lock --verify` names what it is missing.
+
 ## Releases
 
 A maintainer cuts each release with the Release workflow, which takes the version from the
