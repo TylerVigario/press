@@ -1,9 +1,10 @@
-# Dependabot — one ecosystem, because one applies.
+# Dependabot — two ecosystems, the two this repository declares a dependency in.
 #
-# `github-actions` is the whole surface here. This repository has no package.json,
-# no Cargo.toml and no requirements.txt; its one dependency is the fonts committed
-# as files, which Dependabot does not understand. Listing an ecosystem with nothing
-# to update would be a claim without a subject.
+# `github-actions`, for the actions below, and `npm`, for markdownlint-cli2, which CI
+# installs from .github/markdownlint's lockfile. There is no other package.json, no
+# Cargo.toml and no requirements.txt, and the kit's one dependency is the fonts committed
+# as files, which Dependabot does not understand. Listing an ecosystem with nothing to
+# update would be a claim without a subject.
 #
 # What it does watch: the third-party actions in .github/workflows and in
 # .github/actions/typst-toolchain, which are the one thing here that moves without
@@ -13,10 +14,10 @@
 #
 # It does NOT watch the tools CI installs at a hand-pinned version: typst in
 # tools/install-typst.sh, just in the toolchain action, cocogitto in .github/setup-cog.sh,
-# actionlint, gh-actions-lock and markdownlint-cli2 in ci.yml. Each is a version written into a script, an env:
-# block or an npx command, not a dependency declaration, so a bump is a deliberate edit. Where a
-# digest sits beside the version, change both, and CI proves the digest matches before the
-# change can merge. The Pins workflow opens an issue when one falls behind its latest release.
+# actionlint and gh-actions-lock in ci.yml. Each is a version written into a script or an
+# env: block, not a dependency declaration, so a bump is a deliberate edit. Where a digest
+# sits beside the version, change both, and CI proves the digest matches before the change
+# can merge. The Pins workflow opens an issue when one falls behind its latest release.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -44,6 +45,16 @@ updates:
   # whole arrangement is built to avoid.
   - package-ecosystem: github-actions
     directory: /.github/actions/typst-toolchain
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: chore
+
+  # markdownlint-cli2, at the exact version .github/markdownlint/package.json names. An
+  # update rewrites that version and the lockfile beside it, every package it records with
+  # its integrity, in the same pull request.
+  - package-ecosystem: npm
+    directory: /.github/markdownlint
     schedule:
       interval: monthly
     commit-message:

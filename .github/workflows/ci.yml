@@ -1365,13 +1365,16 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
+      - name: Install markdownlint-cli2
+        # The CLI and every package it uses, at the version and integrity
+        # .github/markdownlint's lockfile records, and no install script run. Not the
+        # markdownlint action: only GitHub-owned actions may run here, as press's Actions
+        # settings allow, and the node on the hosted runner is enough. Dependabot proposes a
+        # bump, with the lockfile it rewrites.
+        run: npm ci --ignore-scripts --no-audit --no-fund --prefix .github/markdownlint
       - name: markdownlint-cli2
-        # The CLI through npx at an exact version, not the markdownlint action: only
-        # GitHub-owned actions may run here, as press's Actions settings allow, and the
-        # node on the hosted runner is enough. Rules and ignores are
-        # .markdownlint-cli2.jsonc. Dependabot does not see this pin; a bump is a
-        # deliberate edit.
-        run: npx --yes markdownlint-cli2@0.24.2
+        # Rules and ignores are .markdownlint-cli2.jsonc.
+        run: .github/markdownlint/node_modules/.bin/markdownlint-cli2
 
   contexts:
     name: Every CI job is a required context, by a name GitHub keeps whole
