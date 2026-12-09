@@ -106,7 +106,8 @@ $ProgressPreference='SilentlyContinue'; Invoke-WebRequest https://github.com/Tyl
 
 Under the Restricted execution policy, PowerShell 7 cannot load `Expand-Archive`; the
 installer does not use it. Each release's `SHA256SUMS` lists both archives and both
-installers. **Never stream the zip into `tar`.** A zip is read from its end: piped into `tar`,
+installers, and *Verify a release*, below, checks any of them against the release and where
+it was built. **Never stream the zip into `tar`.** A zip is read from its end: piped into `tar`,
 files are dropped silently and it still exits 0. Pipe the tarball; unpack the zip from a file.
 
 ## Use it
@@ -708,6 +709,79 @@ used from a git submodule at `vendor/press`. A repository moving past it removes
 submodule (`git rm vendor/press`), runs the installer in `third_party/`, and changes each
 import to `/third_party/press/lib.typ`, and any other `vendor/press` path, such as a
 justfile's `import`, all in one commit.
+
+## Verify a release
+
+Two attestations vouch for each file a release carries, and the
+[GitHub CLI](https://cli.github.com/), `gh`, checks both. Run a check where the file is, naming
+its release, such as `v0.11.0`: either installer, either archive and `SHA256SUMS` are each
+checked the same way. A check against GitHub needs `gh` signed in (`gh auth login`); the check
+with no network, at the end, needs neither.
+
+**That the file is the one the release published.** GitHub attests each release as it is
+published, binding its tag to its commit and each file to its digest, and the release can
+change neither after.
+
+```sh
+gh release verify-asset v<version> press.tar.gz --repo TylerVigario/press
+```
+
+A pass prints:
+
+```text
+Calculated digest for press.tar.gz: sha256:<the file's digest>
+Resolved tag v<version> to sha1:<the commit the tag names>
+Loaded attestation from GitHub API
+
+✓ Verification succeeded! press.tar.gz is present in release v<version>
+```
+
+`gh release verify v<version> --repo TylerVigario/press` checks the release whole, and lists
+each file's digest.
+
+**That press's Release workflow built it, run from `main`.** The workflow signs the build's
+provenance for each file it publishes. GitHub keeps a copy, and the release attaches it as
+`provenance.sigstore.json`.
+
+```sh
+gh attestation verify press.tar.gz --repo TylerVigario/press \
+  --signer-workflow TylerVigario/press/.github/workflows/release.yml \
+  --source-ref refs/heads/main
+```
+
+In a terminal, a pass ends:
+
+```text
+✓ Verification succeeded!
+
+The following 1 attestation matched the policy criteria
+
+- Attestation #1
+  - Build repo:..... TylerVigario/press
+  - Build workflow:. .github/workflows/release.yml@refs/heads/main
+  - Signer repo:.... TylerVigario/press
+  - Signer workflow: .github/workflows/release.yml@refs/heads/main
+```
+
+Out of a terminal it prints nothing when it passes: its exit status is the answer, 0 for a
+pass, and 1, with the reason, for anything else.
+
+The provenance names the commit the workflow ran on, which is the parent of the commit the tag
+names. The release builds its files before GitHub records the release's own commit, which adds
+only the version and the changelog; the release's attestation, above, binds the tag to that
+commit. Releases up to 0.10.0 carry no provenance, and the release's attestation alone checks
+them.
+
+**With no network,** check against the attached `provenance.sigstore.json` and a trusted root
+fetched beforehand:
+
+```sh
+gh attestation trusted-root > trusted_root.jsonl     # once, while online
+gh attestation verify press.tar.gz --bundle provenance.sigstore.json \
+  --custom-trusted-root trusted_root.jsonl --repo TylerVigario/press \
+  --signer-workflow TylerVigario/press/.github/workflows/release.yml \
+  --source-ref refs/heads/main
+```
 
 ## Licence
 
