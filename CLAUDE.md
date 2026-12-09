@@ -236,6 +236,12 @@ repository has.
 - **Every release's provenance names `.github/workflows/release.yml` and `main`,** and README's
   *Verify a release* checks a file by both. Renaming either changes that check for every
   release after it, and README must then say which releases take which.
+- **The archives are made with the tools `bundle.sh` names, each by its upstream version,**
+  GNU tar, gzip and Zip as Ubuntu 26.04 carries them, and it refuses any other. The jobs that
+  build the bundle, CI's and the release's, run on `ubuntu-latest`: when GitHub moves the label
+  to an image whose versions differ, they fail there until `bundle.sh` names the new ones. A
+  release made before keeps the versions its tag's `bundle.sh` names, which a rebuild of it
+  needs.
 - **The tools run in Git's `sh` on Windows**, from `cmd.exe`, PowerShell and npm alike. Keep
   them POSIX `sh`, and run them on Windows before claiming they work there.
 
