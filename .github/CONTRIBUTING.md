@@ -44,8 +44,11 @@ Run the checks you touched at both.
   unrelated tidy goes in its own.
 - **The title is a Conventional Commit**, and the pull request squash-merges with it as the
   commit. Its type sets the next version: `feat` moves the minor version, `fix` the patch, and
-  `docs`, `ci`, `refactor` and the rest none. A breaking change moves the major from 1.0.0 on;
-  below it, cocogitto moves the minor, as for a `feat`, so a 0.x release may break.
+  `docs`, `ci`, `refactor` and the rest none. A breaking change moves the major from 1.0.0 on.
+  Below it, cocogitto sizes a commit by its type alone, so a breaking `fix` moves the patch and
+  a breaking `refactor` nothing
+  ([cocogitto/cocogitto#584](https://github.com/cocogitto/cocogitto/issues/584)), and any 0.x
+  release may break.
 - **The description says what changed and what was measured**, and closes the issue it
   fixes: `Closes #123`.
 - **When behaviour changes, change the README with it.** It is the only guide a repository
