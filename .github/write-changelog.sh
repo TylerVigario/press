@@ -18,10 +18,9 @@
 # The release's tag does not exist yet, and set on HEAD — the last change merged — it would
 # date the release by that merge instead (cocogitto/cocogitto#579, met first in
 # greenroom-win). So the tag goes on an empty commit made now, as greenroom-win's goes on
-# the bump commit it makes; the forge's release commit follows within minutes. When HEAD
-# already is that release commit — a new run after a failed publish — the tag goes on it,
-# and the changelog comes out exactly as it was recorded. The commit and the tag exist in
-# this clone only and are gone before this exits; CHANGELOG.md keeps the result.
+# the bump commit it makes; the forge's release commit follows within minutes. The commit
+# and the tag exist in this clone only and are gone before this exits; CHANGELOG.md keeps
+# the result.
 #
 # The release notes, on stdout, are the new version's section without the separator cog
 # closes it with.
@@ -55,13 +54,9 @@ if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
 fi
 # Signing is off for both: they are never pushed, and a machine that signs by default would
 # otherwise stop here asking for a tag message.
-if [ "$(git log -1 --format=%s)" = "release: $tag" ]; then
-    made=tag
-else
-    git -c user.name=press-release -c user.email=noreply@github.com -c commit.gpgSign=false \
-        commit -q --allow-empty --no-verify -m "release: $tag (local, never pushed)"
-    made=commit
-fi
+git -c user.name=press-release -c user.email=noreply@github.com -c commit.gpgSign=false \
+    commit -q --allow-empty --no-verify -m "release: $tag (local, never pushed)"
+made=commit
 git -c tag.gpgSign=false tag "$tag"
 tagged=yes
 cog changelog > "$gen"

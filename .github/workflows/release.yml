@@ -1,8 +1,9 @@
 name: Release
 
 # One manual run releases press: cocogitto derives the next version from the commits
-# since the last tag, the commits are linted, CI runs as the gate, CHANGELOG.md is
-# recorded on main, and the GitHub release is published, which creates the tag.
+# since the last tag, the commits are linted, CI runs as the gate, the GitHub release is
+# published, which creates the tag, and only then are the version and CHANGELOG.md
+# recorded on main.
 #
 # THE VERSION COMES FROM THE COMMITS. cocogitto's default bump rules decide it: a
 # breaking change bumps major from 1.0.0 on, `feat` minor, `fix` patch, and every other
@@ -24,25 +25,32 @@ name: Release
 # freezes it after. press is a set of files a repo imports by path, so no directory is
 # named for a version either.
 #
-# THE ORDER.
-#   decide   derives the version, checks it against the tree, runs cog check over
-#            the commits the changelog is built from, and previews the entry. No
-#            credentials.
+# THE ORDER. Publication is the step that cannot be taken back, so nothing on main says
+# a release exists before it does.
+#   decide   finds a release left half-done, or derives the version, checks it against
+#            the tree, runs cog check over the commits the changelog is built from, and
+#            previews the entry. No credentials.
 #   gate     ci.yml, called: nothing is released that a merge would refuse.
-#   publish  skipped on a dry run. Writes the version into press.toml, writes the
-#            changelog, builds the bundle, mints the App token, asks the forge for the
-#            commit that records the version and the changelog (it does not push one),
-#            then publishes the release on that commit with the bundle attached.
-#            Publishing is what creates the tag, so a failure before it leaves no tag.
+#   publish  skipped on a dry run. Writes the version into press.toml and the
+#            changelog, builds and checks the bundle, and mints the App token. Then it
+#            asks the forge to construct the commit that records them, on the commit
+#            this run built, without moving main (it does not push one); stops, with
+#            nothing published, if main has moved since; publishes the release on that
+#            commit with the bundle attached, which is what creates the tag; and only
+#            then moves main to the commit, by fast-forward.
 #
-# RECOVERING FROM A FAILED PUBLISH. Once the release commit has landed, start a new
-# run; do not re-run the failed one. A re-run checks out the commit the original run
-# started from, main has since moved past it, and the forge refuses the commit
-# (expectedHeadOid). A new run starts from main, finds the release already recorded,
-# and goes on to publish it at the version press.toml records, whatever the commits
-# since would derive. Only auto may do that: an override would move past the recorded
-# version and leave it unreleased, so it is refused until that one is out. Before the
-# commit lands, a re-run is fine.
+# A RELEASE LEFT HALF-DONE IS FINISHED, NEVER INFERRED. A failure before publication
+# leaves no tag and main where it was, with at most an unreferenced commit, or a draft
+# the next run replaces: run again. A failure after it leaves the release published and
+# main a commit short. CI's version check then fails on every pull request, so nothing
+# merges and main stays where that commit can still fast-forward it. Start a new run
+# with auto. decide finds the newest tag off main, and publish moves main to it, with no
+# gate and no build, only if the tag names the release's own commit: made by the App and
+# signed by GitHub, titled `release: v<version>`, its one parent main, changing only
+# CHANGELOG.md and press.toml's version, to the tag's, and published as a release by the
+# App. A tag alone is not that evidence. Only the App may create a v tag, by
+# version-tag.json, and this holds if that ever drifts. Anything else stops the run, and
+# an override is refused until the release is finished.
 #
 # WHY AN APP. main takes no direct push, and recording the release writes main. The
 # one exemption is a GitHub App installed on this repository alone. Its credentials
@@ -98,9 +106,10 @@ jobs:
     # release, for six hours.
     timeout-minutes: 15
     outputs:
-      release: ${{ steps.decide.outputs.release }}
+      mode: ${{ steps.decide.outputs.mode }}
       version: ${{ steps.decide.outputs.version }}
       tag: ${{ steps.decide.outputs.tag }}
+      oid: ${{ steps.decide.outputs.oid }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -111,30 +120,93 @@ jobs:
       - name: Set up cocogitto
         run: sh .github/setup-cog.sh
 
-      # A version no release wrote would read below as an unfinished release, and be published.
+      - name: Find a release left half-done
+        id: half
+        env:
+          REF: ${{ github.ref }}
+          # Read-only: whether the forge signed a commit, and who made a release, are the
+          # forge's to say.
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$*"; exit 1; }
+          [ "$REF" = refs/heads/main ] || fail "releases are cut from main, not $REF"
+          semver='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+          newest=$(git tag --list 'v*' | sed 's/^v//' | { grep -E "$semver" || true; } | sort -V | tail -1)
+          echo "newest=$newest" >> "$GITHUB_OUTPUT"
+          if [ -z "$newest" ] || git merge-base --is-ancestor "v$newest^{commit}" HEAD; then
+            echo "main records every release${newest:+, v$newest the newest}"
+            exit 0
+          fi
+          # The newest tag is off main: a release published and stopped before it moved main.
+          # main moves to it only if every mark of the release's own commit holds.
+          tag=v$newest
+          oid=$(git rev-parse "refs/tags/$tag^{commit}")
+          head=$(git rev-parse HEAD)
+          not() { fail "$tag is off main, on $oid, which is not its release's own commit: $*. Nothing was moved"; }
+          app='335304434+vigario-press-release[bot]@users.noreply.github.com'
+          [ "$(git log -1 --format=%ae "$oid")" = "$app" ] || not "the App did not author it"
+          [ "$(git log -1 --format='%cn <%ce>' "$oid")" = "GitHub <noreply@github.com>" ] \
+            || not "the forge did not commit it"
+          [ "$(gh api "repos/$GITHUB_REPOSITORY/commits/$oid" --jq .commit.verification.verified)" = true ] \
+            || not "the forge did not sign it"
+          [ "$(git log -1 --format=%B "$oid")" = "release: $tag" ] || not "it is not titled release: $tag alone"
+          [ "$(git rev-list --parents -n 1 "$oid" | wc -w)" = 2 ] || not "it has more than one parent"
+          [ "$(git diff --name-only "$oid^" "$oid" | sort | paste -sd ' ')" = "CHANGELOG.md press.toml" ] \
+            || not "it changes more than the changelog and press.toml"
+          [ "$(git show "$oid:press.toml")" = "$(git show "$oid^:press.toml" | sed "s/^version *= *\".*\"\$/version = \"$newest\"/")" ] \
+            || not "its press.toml changes more than the version to $newest"
+          [ "$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq '"\(.draft) \(.author.login)"')" \
+            = "false vigario-press-release[bot]" ] || not "the App did not publish its release"
+          [ "$(git rev-parse "$oid^")" = "$head" ] \
+            || fail "$tag is published on $oid, its release's own commit, but main has moved past its parent, so main cannot take it by fast-forward. Nothing was moved"
+          {
+            echo "tag=$tag"
+            echo "oid=$oid"
+          } >> "$GITHUB_OUTPUT"
+
+      # As in CI: a version no release wrote is refused before one is derived. A release left
+      # half-done fails it, and is finished instead.
       - name: press.toml's version is the one the last release wrote
+        if: steps.half.outputs.tag == ''
         run: sh .github/version-check.sh
 
       - name: Decide
         id: decide
         env:
-          REF: ${{ github.ref }}
           # Through env, never pasted into the script: GitHub holds a choice to its
           # options, and the step checks it anyway.
           BUMP: ${{ inputs.bump }}
+          DRY_RUN: ${{ inputs.dry-run }}
+          NEWEST: ${{ steps.half.outputs.newest }}
+          HALF_TAG: ${{ steps.half.outputs.tag }}
+          HALF_OID: ${{ steps.half.outputs.oid }}
         run: |
           set -euo pipefail
           fail() { echo "::error::$*"; exit 1; }
-          [ "$REF" = refs/heads/main ] || fail "releases are cut from main, not $REF"
           case "$BUMP" in
             auto | patch | minor | major) ;;
             *) printf '::error::bump is auto, patch, minor or major, not %q\n' "$BUMP"; exit 1 ;;
           esac
           semver='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
           tagged() { git rev-parse -q --verify "refs/tags/v$1" >/dev/null; }
-          newest=$(git tag --list 'v*' | sed 's/^v//' | { grep -E "$semver" || true; } | sort -V | tail -1)
-          # version-check.sh, the step before, refuses a press.toml with no version line to rewrite.
-          current=$(sed -n 's/^version *= *"\(.*\)"$/\1/p' press.toml)
+          newest=$NEWEST
+
+          if [ -n "$HALF_TAG" ]; then
+            # Finished at its own number before anything else is released: an override
+            # would derive a version from a main that does not record it.
+            [ "$BUMP" = auto ] \
+              || fail "$HALF_TAG is published and main does not record it yet: run with auto to finish it first; a $BUMP bump now would release past it"
+            {
+              echo "mode=finish"
+              echo "version=${HALF_TAG#v}"
+              echo "tag=$HALF_TAG"
+              echo "oid=$HALF_OID"
+            } >> "$GITHUB_OUTPUT"
+            if [ "$DRY_RUN" = true ]; then moves="A run that is not a dry run moves main to it."; else moves="This run moves main to it."; fi
+            echo "Finishing $HALF_TAG: it is published on $HALF_OID, its release's own commit, and main is that commit's parent. $moves" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
 
           # derive <auto|patch|minor|major> sets next to the version cocogitto gives, or
           # to nothing. It prints the next version, or a sentence when nothing bumps;
@@ -144,46 +216,34 @@ jobs:
             next=$(printf '%s\n' "$out" | { grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true; } | tail -1)
           }
 
-          if [ -n "$newest" ] && [ "$current" != "$newest" ] && ! tagged "$current"; then
-            # Only the release commit writes press.toml's version, so one no tag names
-            # is a release recorded on main whose publish failed. It is finished at its
-            # own number before anything else is released.
-            [ "$(printf '%s\n%s\n' "$newest" "$current" | sort -V | tail -1)" = "$current" ] \
-              || fail "press.toml says $current, behind the newest release v$newest"
-            [ "$BUMP" = auto ] \
-              || fail "main records v$current, which no tag names yet: run with auto to publish it first; a $BUMP bump now would skip it"
-            version=$current
-            echo "Finishing v$version: main records it, and its publish has not happened." | tee -a "$GITHUB_STEP_SUMMARY"
-          else
-            # The commits decide whether there is a release at all; an override only
-            # sizes the step. cocogitto would bump an empty range at a named level.
-            derive auto
-            if [ -z "$next" ]; then
-              printf '%s\n' "$out"
-              echo "release=false" >> "$GITHUB_OUTPUT"
-              echo "Nothing since ${newest:+v}${newest:-the first commit} bumps a version. No release, whatever the bump." | tee -a "$GITHUB_STEP_SUMMARY"
-              exit 0
-            fi
-            if [ "$BUMP" != auto ]; then
-              by_commits=$next
-              derive "$BUMP"
-              [ -n "$next" ] || fail "cocogitto gave no version for a $BUMP bump"
-              echo "The commits say $by_commits; the $BUMP override makes it $next." | tee -a "$GITHUB_STEP_SUMMARY"
-            fi
-            version=${next#v}
+          # The commits decide whether there is a release at all; an override only sizes
+          # the step. cocogitto would bump an empty range at a named level.
+          derive auto
+          if [ -z "$next" ]; then
+            printf '%s\n' "$out"
+            echo "mode=none" >> "$GITHUB_OUTPUT"
+            echo "Nothing since ${newest:+v}${newest:-the first commit} bumps a version. No release, whatever the bump." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
           fi
+          if [ "$BUMP" != auto ]; then
+            by_commits=$next
+            derive "$BUMP"
+            [ -n "$next" ] || fail "cocogitto gave no version for a $BUMP bump"
+            echo "The commits say $by_commits; the $BUMP override makes it $next." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+          version=${next#v}
           [[ "$version" =~ $semver ]] || fail "cocogitto derived something that is not a version: $version"
           ! tagged "$version" || fail "v$version is already released, and a tag here is create-once"
-          echo "releasing $version; newest release so far: ${newest:-none}; press.toml says $current until the release writes $version"
+          echo "releasing $version; newest release so far: ${newest:-none}"
           {
-            echo "release=true"
+            echo "mode=release"
             echo "version=$version"
             echo "tag=v$version"
             echo "newest=$newest"
           } >> "$GITHUB_OUTPUT"
 
       - name: Every commit the changelog is built from follows the convention
-        if: steps.decide.outputs.release == 'true'
+        if: steps.decide.outputs.mode == 'release'
         env:
           NEWEST: ${{ steps.decide.outputs.newest }}
         run: |
@@ -197,7 +257,7 @@ jobs:
           fi
 
       - name: Preview the changelog entry
-        if: steps.decide.outputs.release == 'true'
+        if: steps.decide.outputs.mode == 'release'
         env:
           TAG: ${{ steps.decide.outputs.tag }}
         run: |
@@ -215,7 +275,7 @@ jobs:
 
   gate:
     needs: decide
-    if: needs.decide.outputs.release == 'true'
+    if: needs.decide.outputs.mode == 'release'
     permissions:
       contents: read
     uses: ./.github/workflows/ci.yml
@@ -225,7 +285,12 @@ jobs:
     # showed as literal `${{ ... }}` on every dry run. The tag is in the run summary.
     name: Publish the release
     needs: [decide, gate]
-    if: needs.decide.outputs.release == 'true' && !inputs.dry-run
+    # A run that finishes a release has no gate: the commit it moves main to was gated as
+    # its parent by the run that published it, and adds only the version and the changelog.
+    if: >-
+      !cancelled() && !inputs.dry-run &&
+      ((needs.decide.outputs.mode == 'release' && needs.gate.result == 'success') ||
+       needs.decide.outputs.mode == 'finish')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # The App's secrets live here, readable only by a job running on main.
@@ -240,21 +305,23 @@ jobs:
           persist-credentials: false
 
       - name: Set up cocogitto
+        if: &releasing needs.decide.outputs.mode == 'release'
         run: sh .github/setup-cog.sh
 
       - name: Write the version
+        if: *releasing
         env:
           VERSION: ${{ needs.decide.outputs.version }}
         run: |
           set -euo pipefail
           # The one place a version is written: lib/tokens.typ's press-version and the bundle
-          # read it from here. On a new run after a failed publish it is already written,
-          # and this changes nothing.
+          # read it from here.
           sed -i "s/^version *= *\".*\"$/version = \"$VERSION\"/" press.toml
           [ "$(sed -n 's/^version *= *"\(.*\)"$/\1/p' press.toml)" = "$VERSION" ] \
             || { echo "::error::could not set the version in press.toml"; exit 1; }
 
       - name: Write the changelog and the release notes
+        if: *releasing
         env:
           TAG: ${{ needs.decide.outputs.tag }}
         run: |
@@ -265,19 +332,21 @@ jobs:
           [ -s "$RUNNER_TEMP/notes.md" ] || { echo "::error::the changelog has no entry for $TAG"; exit 1; }
 
       - name: Build the bundle
+        if: *releasing
         run: |
           set -euo pipefail
-          # From this tree, now carrying the new version: the files the release commit
-          # records are the ones written here, so the bundle matches the commit it is
-          # attached to.
+          # From this tree, now carrying the new version: the release commit is checked to
+          # hold exactly this tree, so the bundle matches the commit it is attached to.
           sh .github/bundle.sh "$RUNNER_TEMP/bundle"
 
       # typst, just and poppler, for the checks below, as CI's bundle jobs have them.
       - uses: ./.github/actions/typst-toolchain
+        if: *releasing
         with:
           poppler: "true"
 
       - name: Check the bundle that will be published
+        if: *releasing
         run: |
           set -euo pipefail
           # The gate's CI built and installed a bundle at the last release's version, in
@@ -296,50 +365,67 @@ jobs:
           client-id: ${{ secrets.RELEASE_APP_CLIENT_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
 
-      - name: Ask the forge for the commit that records the release
+      - name: Construct the release commit, without moving main
         id: commit
+        if: *releasing
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           TAG: ${{ needs.decide.outputs.tag }}
-          VERSION: ${{ needs.decide.outputs.version }}
         run: |
           set -euo pipefail
+          fail() { echo "::error::$*"; exit 1; }
+          # Through the git data API: the forge builds the commit and signs it, as the request
+          # names no author, committer or signature. Its parent is the commit this run built,
+          # and nothing points at it yet, so a run that stops here leaves nothing anyone reads.
+          api="repos/$GITHUB_REPOSITORY/git"
           head=$(git rev-parse HEAD)
-          changed=$(git status --porcelain --untracked-files=all -- CHANGELOG.md press.toml | sed 's/^...//')
-          if [ -z "$changed" ]; then
-            # A new run after a failed publish: main already records this release.
-            echo "main already records $TAG"
-            oid=$head
-          else
-            # One addition per changed file, contents base64-encoded so any file
-            # survives. The forge builds and signs the commit; nothing here
-            # supplies an author, a committer or a signature. expectedHeadOid
-            # refuses it if main has moved since the gate passed. The encoding goes
-            # to jq through a file: as an argument it would fail once a file's
-            # base64 passed the 128 KiB a single argument may hold.
-            while IFS= read -r f; do
-              base64 -w0 "$f" > "$RUNNER_TEMP/contents.b64"
-              jq -n --arg path "$f" --rawfile contents "$RUNNER_TEMP/contents.b64" '{path: $path, contents: $contents}'
-            done <<< "$changed" | jq -s '.' > "$RUNNER_TEMP/additions.json"
-            jq -n \
-              --arg repo "$GITHUB_REPOSITORY" \
-              --arg head "$head" \
-              --arg msg "release: $TAG" \
-              --slurpfile additions "$RUNNER_TEMP/additions.json" \
-              '{query: "mutation($input:CreateCommitOnBranchInput!){createCommitOnBranch(input:$input){commit{oid}}}",
-                variables: {input: {
-                  branch: {repositoryNameWithOwner: $repo, branchName: "main"},
-                  expectedHeadOid: $head,
-                  message: {headline: $msg},
-                  fileChanges: {additions: $additions[0]}}}}' \
-              > "$RUNNER_TEMP/mutation.json"
-            oid=$(gh api graphql --input "$RUNNER_TEMP/mutation.json" --jq '.data.createCommitOnBranch.commit.oid')
-            [ -n "$oid" ] || { echo "::error::createCommitOnBranch returned no commit"; exit 1; }
-          fi
-          echo "release commit: $oid"
+          # The tree the bundle was built from: this checkout as it stands, every file git does
+          # not ignore. The forge's tree differs from it if anything but the version and the
+          # changelog changed.
+          git add -A
+          built=$(git write-tree)
+          base=$(gh api "$api/commits/$head" --jq .tree.sha)
+          # Each file goes to the forge base64-encoded, so any file survives, and through a
+          # file, which no file's size can outgrow as it would a single argument.
+          for f in press.toml CHANGELOG.md; do
+            base64 -w0 "$f" > "$RUNNER_TEMP/contents.b64"
+            sha=$(jq -n --rawfile c "$RUNNER_TEMP/contents.b64" '{content: $c, encoding: "base64"}' \
+              | gh api "$api/blobs" --input - --jq .sha)
+            mode=$(git ls-files -s -- "$f" | cut -d' ' -f1)
+            jq -n --arg p "$f" --arg m "$mode" --arg s "$sha" '{path: $p, mode: $m, type: "blob", sha: $s}'
+          done | jq -s --arg b "$base" '{base_tree: $b, tree: .}' > "$RUNNER_TEMP/tree.json"
+          tree=$(gh api "$api/trees" --input "$RUNNER_TEMP/tree.json" --jq .sha)
+          [ "$tree" = "$built" ] || fail "the forge's tree $tree is not the tree the bundle was built from, $built"
+          jq -n --arg m "release: $TAG" --arg t "$tree" --arg p "$head" \
+            '{message: $m, tree: $t, parents: [$p]}' > "$RUNNER_TEMP/commit.json"
+          made=$(gh api "$api/commits" --input "$RUNNER_TEMP/commit.json" --jq '"\(.sha) \(.verification.verified)"')
+          oid=${made% *}
+          [ "${made#* }" = true ] || fail "the forge did not sign the release commit $oid"
+          echo "release commit: $oid, signed by the forge, on $head"
           echo "oid=$oid" >> "$GITHUB_OUTPUT"
 
+      - name: Stop if main has moved
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          MODE: ${{ needs.decide.outputs.mode }}
+          TAG: ${{ needs.decide.outputs.tag }}
+        run: |
+          set -euo pipefail
+          # The release commit's parent is the commit this run checked out. A pull request
+          # merged since has moved main past it: the commit could no longer land, and the
+          # release would be published with nothing on main to record it. So nothing is
+          # published; run again, and it builds from where main now is.
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          [ "$head" != "$GITHUB_SHA" ] || exit 0
+          if [ "$MODE" = finish ]; then
+            echo "::error::main moved to $head during the run, past the parent of $TAG's commit, so main cannot take it by fast-forward. Nothing was moved."
+          else
+            echo "::error::main moved to $head during the run. Nothing was published; run again."
+          fi
+          exit 1
+
       - name: Publish
+        if: *releasing
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           TAG: ${{ needs.decide.outputs.tag }}
@@ -369,3 +455,18 @@ jobs:
           [ "$assets" = "SHA256SUMS install.ps1 install.sh press.tar.gz press.zip" ] \
             || { echo "::error::$TAG carries [$assets], not the bundle"; exit 1; }
           echo "Published $TAG on $OID." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Move main to the release commit
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          TAG: ${{ needs.decide.outputs.tag }}
+          OID: ${{ steps.commit.outputs.oid || needs.decide.outputs.oid }}
+        run: |
+          set -euo pipefail
+          # force=false: a fast-forward or nothing. The App's bypass takes it past main's
+          # pull request and its checks; main-history.json, which exempts nobody, still
+          # holds it to a fast-forward.
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/main" \
+            -f sha="$OID" -F force=false > /dev/null \
+            || { echo "::error::$TAG is published and main did not move to $OID. Start a new run with auto to finish it."; exit 1; }
+          echo "main records $TAG: it is at $OID." >> "$GITHUB_STEP_SUMMARY"
