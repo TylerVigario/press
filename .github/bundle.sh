@@ -12,8 +12,9 @@
 #                            release and refuses any other bytes;
 #   SHA256SUMS               all four.
 #
-# The release attaches all five; CI builds them on every pull request, installs the kit into a
-# scratch repo (.github/bundle-check.sh) and runs the installers (.github/install-check.sh).
+# The release attaches all five, and the provenance it signs over them; CI builds them on
+# every pull request, installs the kit into a scratch repo (.github/bundle-check.sh) and runs
+# the installers (.github/install-check.sh).
 #
 # An ALLOWLIST, not the tree minus exclusions: a file press adds to its own machinery
 # (.github/, CLAUDE.md, the changelog) stays out without anyone remembering to leave it out,
