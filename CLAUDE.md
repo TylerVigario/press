@@ -113,15 +113,17 @@ the file is, with nothing to copy or rename. Only the Release workflow writes `p
 version: `.github/version-check.sh`, in CI and before a release decides, refuses any other.
 
 **Releasing is one run of the Release workflow, dry run first.** It derives the version from
-the commits, gates on CI, writes the version into `press.toml` and `CHANGELOG.md` into a
-`release:` commit by the `vigario-press-release` App, builds the bundle, and publishes the
-GitHub release with `press.tar.gz`, `press.zip`, `install.sh`, `install.ps1` and `SHA256SUMS`
-attached; publishing creates the tag. Never tag by hand. Its `bump` input is `auto`, the
-commits' own step, or `patch`, `minor` or `major` to override the step; with nothing that bumps
-since the last tag there is no release either way. If it fails after the `release:` commit has
-landed, start a new run with `auto` rather than re-running the failed one: a re-run checks out
-the old commit and the forge refuses its commit, and the new run publishes the version that
-commit records. `CHANGELOG.md` is generated except for its
+the commits, gates on CI, writes the version into `press.toml` and `CHANGELOG.md`, and builds
+the bundle from that tree. The forge then constructs the `release:` commit, by the
+`vigario-press-release` App, on the commit the run built, without moving main. The run
+publishes the GitHub release on it with `press.tar.gz`, `press.zip`, `install.sh`,
+`install.ps1` and `SHA256SUMS` attached, which creates the tag, and only then moves main to it
+by fast-forward. Never tag by hand. Its `bump` input is `auto`, the commits' own step, or
+`patch`, `minor` or `major` to override the step; with nothing that bumps since the last tag
+there is no release either way. If main moves during the run, it stops with nothing published.
+If it fails after publishing, CI's version check fails on every pull request until a new run
+with `auto` finishes it: that run moves main to the tag only once it has checked the tag names
+the release's own commit. `CHANGELOG.md` is generated except for its
 hand-written first release, "Initial release.", which `.github/write-changelog.sh` keeps (until
 cocogitto/cocogitto#580 is fixed).
 
