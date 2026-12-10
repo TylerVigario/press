@@ -17,13 +17,23 @@
 # actionlint and gh-actions-lock in ci.yml. Each is a version written into a script or an
 # env: block, not a dependency declaration, so a bump is a deliberate edit. Where a digest
 # sits beside the version, change both, and CI proves the digest matches before the change
-# can merge. The Pins workflow opens an issue when one falls behind its latest release.
+# can merge. The Pins workflow opens an issue when one falls behind its newest release a week
+# old.
+#
+# Every entry holds a new version a week before proposing it, and the npm entry holds a major
+# two: a compromised release is usually found and pulled within days, and a major is the
+# update most likely to need reading. GitHub Actions takes no key but `default-days`, and a key an
+# ecosystem refuses fails the whole file, with Dependabot going on with the last one it
+# accepted, so the Actions entries carry the week alone. A security update is never held:
+# the cooldown applies to version updates only.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7
     commit-message:
       # Conventional Commits, because Lint main checks whatever reaches the branch
       # and a Dependabot subject is not exempt from it.
@@ -47,6 +57,8 @@ updates:
     directory: /.github/actions/typst-toolchain
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: chore
 
@@ -57,5 +69,8 @@ updates:
     directory: /.github/markdownlint
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
     commit-message:
       prefix: chore
