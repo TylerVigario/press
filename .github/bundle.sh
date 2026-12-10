@@ -21,10 +21,11 @@
 # and a file the kit needs is added here on purpose.
 #
 # Reproducible: every file carries one commit's time, names are sorted, owners zeroed and modes
-# set, whatever the umask, so a release's tag always yields the bytes it published, and its sums
-# can be rebuilt and compared. The time is the newest commit's that is not a release's own. The release run
-# builds the bundle before the forge records its `release:` commit, so a rebuild from the tag
-# skips that commit to reach the same time.
+# set, whatever the umask, and the archives are made by the tools, at the versions, named below,
+# so a release's tag always yields the bytes it published, and its sums can be rebuilt and
+# compared. The time is the newest commit's that is not a release's own. The release run builds
+# the bundle before the forge records its `release:` commit, so a rebuild from the tag skips
+# that commit to reach the same time.
 set -eu
 cd "$(dirname "$0")/.."
 # The time comes from the history, so a tree without one, as `git archive` or a release's
@@ -40,6 +41,24 @@ out=${1:?usage: sh .github/bundle.sh <out dir>}
 version=$(sed -n 's/^version *= *"\(.*\)"$/\1/p' press.toml)
 [ -n "$version" ] || { echo "bundle: press.toml has no version line" >&2; exit 1; }
 kit="lib.typ lib press.toml template calibration.typ fonts tools press.just README.md FONTS.md PRINTERS.md printers.csv LICENSE .gitignore .gitattributes"
+
+# The archives' bytes follow the tools that make them as well as the tree, so the tree names
+# each tool by its upstream version and makes them with no other; a distribution's own revision
+# of that version is the same version. A rebuild of a release takes the tools its tag's
+# bundle.sh names. These are Ubuntu 26.04's, which `ubuntu-latest` is now, and the jobs that
+# build the bundle, CI's and the release's, run on `ubuntu-latest`: when GitHub moves the label
+# to an image with other versions, this refuses there until they are named here.
+bad=
+uses() {  # uses <tool> <version> <the version of this system's, empty for none>
+    [ "$3" = "$2" ] && return
+    echo "bundle: the archives are made with $1 $2, and this system's is" \
+         "${3:-not $1, or missing}" >&2
+    bad=1
+}
+uses "GNU tar" 1.35 "$(tar --version 2>/dev/null | sed -n '1s/^tar (GNU tar) //p')"
+uses gzip 1.14 "$(gzip --version 2>/dev/null | sed -n '1s/^gzip //p')"
+uses Zip 3.0 "$(zip -v 2>/dev/null | sed -n 's/^This is Zip \([^ ]*\) .*/\1/p')"
+[ -z "$bad" ] || exit 1
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
