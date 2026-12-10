@@ -1,5 +1,6 @@
 #!/bin/sh
-# pins.sh — compare each tool CI installs at a hand-pinned version with its latest release.
+# pins.sh — compare each tool CI installs at a hand-pinned version with its newest release a
+# week old.
 #
 #   sh .github/pins.sh            print the comparison
 #   sh .github/pins.sh --issues   and keep an issue open for each release a pin is behind
@@ -11,6 +12,11 @@
 # only says when upstream has moved. A tool pinned by hand anywhere else needs a line at the
 # bottom. The toolchain action's OLDEST_ pins are press's floors, old on purpose, and are left
 # out.
+#
+# A release counts once it is a week old, as Dependabot proposes a version and npm installs
+# one: a compromised release is usually found and pulled within days, and the issue this opens
+# is what prompts a bump. The newest of those by version, not by date, so a fix to an older
+# line published since is not taken for the newest; drafts and prereleases are not releases.
 #
 # Needs gh (authenticated: GH_TOKEN in a workflow) and jq. A pin it cannot read, or a release
 # it cannot fetch, fails the run: a tool left out would read as one that is current.
@@ -51,14 +57,15 @@ report() {
 
     if [ "$state" = current ]; then
         for n in $(printf '%s' "$mine" | jq -r '.[] | select(.state == "OPEN") | .number'); do
-            gh issue close "$n" --comment "CI now pins $tool $pinned, its latest release."
+            gh issue close "$n" \
+                --comment "CI now pins $tool $pinned, as new as its newest release a week old."
             echo "  closed #$n"
         done
         return 0
     fi
 
-    body=$(printf 'CI installs %s %s, pinned in `%s`. Its latest release is %s:\n%s\n\n%s\n%s\n' \
-        "$tool" "$pinned" "$file" "$latest" "$url" \
+    body=$(printf 'CI installs %s %s, pinned in `%s`. %s %s:\n%s\n\n%s\n%s\n' \
+        "$tool" "$pinned" "$file" "Its newest release a week old is" "$latest" "$url" \
         "Dependabot cannot see this pin, so nothing else reports it. Opened by the Pins" \
         "workflow, which keeps these numbers current and closes this once the pin catches up.")
     same=$(printf '%s' "$mine" | jq -c --arg t "$title" '[.[] | select(.title == $t)][0] // empty')
@@ -88,12 +95,15 @@ check() {
     pinned=$(sed -n "$3" "$file")
     version "$pinned" || fail "cannot read one $tool version from $file"
     case $4 in
-        gh:*)  r=$(gh api "repos/${4#gh:}/releases/latest" --jq '.tag_name + " " + .html_url')
-               latest=${r%% *} url=${r#* }
-               latest=${latest#v} ;;
+        gh:*)  r=$(gh api "repos/${4#gh:}/releases?per_page=100" --jq '.[]
+                   | select((.draft or .prerelease) | not)
+                   | select((.published_at | fromdateiso8601) <= now - 7 * 86400)
+                   | select(.tag_name | test("^v?[0-9][0-9.]*$"))
+                   | (.tag_name | ltrimstr("v")) + " " + .html_url' | sort -V | tail -n 1)
+               latest=${r%% *} url=${r#* } ;;
         *)     fail "unknown source for $tool: $4" ;;
     esac
-    version "$latest" || fail "cannot read the latest $tool release"
+    version "$latest" || fail "cannot read the newest $tool release a week old"
     if [ "$(printf '%s\n%s\n' "$pinned" "$latest" | sort -V | tail -n 1)" = "$pinned" ]; then
         state=current
     else
@@ -103,7 +113,7 @@ check() {
     if $issues; then report; fi
 }
 
-printf '%-18s %-9s %s\n' tool pinned latest
+printf '%-18s %-9s %s\n' tool pinned week-old
 check typst tools/install-typst.sh 's/^TYPST_VERSION=//p' gh:typst/typst
 check just .github/actions/typst-toolchain/action.yml 's/^ *JUST_VERSION=//p' gh:casey/just
 check cocogitto .github/setup-cog.sh 's/^COG_VERSION=//p' gh:cocogitto/cocogitto
