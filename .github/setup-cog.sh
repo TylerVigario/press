@@ -1,8 +1,13 @@
 #!/bin/sh
-# setup-cog.sh — make a pinned cocogitto usable in any job that runs it.
+# setup-cog.sh — make a pinned cocogitto usable in any job that runs it, or in a clone's hooks.
+#
+#   sh .github/setup-cog.sh          a job's: into /usr/local/bin, and a git identity
+#   sh .github/setup-cog.sh <dir>    a clone's: into <dir>/cocogitto-<version>/, nothing else
 #
 # Setup rather than install, because installing the binary is not sufficient to run
-# it: see the git identity below.
+# it on a runner: see the git identity below. A clone has an identity of its own.
+# .github/setup.sh installs it there with <dir>, where .github/hooks/commit-msg looks for
+# the version pinned here.
 #
 # A file rather than a copy of the same block in every job that needs it. A
 # duplicated install is a duplicated pin: the version and digest would sit in two
@@ -32,6 +37,15 @@ set -eu
 COG_VERSION=7.0.0
 COG_SHA256=e03938ff2c4c86d71c00c0f3284dbbe95c5ca76fe34a51f33e945c23010d59bb
 
+into=${1:-}
+
+# The release's build for Linux on x86_64, which CI runs on, is the one pinned.
+case $(uname -s)/$(uname -m) in
+    Linux/x86_64) ;;
+    *) echo "setup-cog: cocogitto is pinned for Linux on x86_64, and this is" \
+            "$(uname -s) on $(uname -m)" >&2
+       exit 1 ;;
+esac
 target=x86_64-unknown-linux-musl
 url="https://github.com/cocogitto/cocogitto/releases/download/${COG_VERSION}/cocogitto-${COG_VERSION}-${target}.tar.gz"
 
@@ -47,6 +61,12 @@ sh "$(dirname "$0")/../tools/fetch.sh" "$url" "$tmp/cog.tar.gz"
 echo "${COG_SHA256}  ${tmp}/cog.tar.gz" | sha256sum -c -
 
 tar -xzf "$tmp/cog.tar.gz" -C "$tmp"
+if [ -n "$into" ]; then
+    mkdir -p "$into/cocogitto-$COG_VERSION"
+    install -m 0755 "$tmp/${target}/cog" "$into/cocogitto-$COG_VERSION/cog"
+    "$into/cocogitto-$COG_VERSION/cog" --version
+    exit 0
+fi
 sudo install -m 0755 "$tmp/${target}/cog" /usr/local/bin/cog
 
 cog --version

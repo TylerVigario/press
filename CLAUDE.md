@@ -74,6 +74,9 @@ as a package's.
 **Every change is a pull request.** `main` takes no direct pushes, and a pull request merges
 only once its checks ran against the current main. Pull requests squash-merge with the title
 as the commit, so the title must be a conventional commit; the type decides the next version.
+`sh .github/setup.sh` sets a clone up: git runs `.github/hooks`, whose `commit-msg` checks each
+message as the title check does, with the cocogitto `setup-cog.sh` pins, which setup installs in
+the clone's git directory.
 
 **CI** runs each assertion as a job of its own, named for what it asserts, and
 `.github/rulesets/main.json` requires each by that name; `.github/contexts.sh` fails when the
@@ -86,7 +89,7 @@ measures; does all of that again at the oldest typst and just press accepts; bui
 bundle and installs it in a scratch repository to scaffold, build and audit there with no just,
 checks every typst digest the kit pins, and runs both installers against the bundle served
 locally (install, update, refusals, and install.ps1's TLS setting); and runs shellcheck,
-over `press.just`'s recipes and every composite action's `run:` steps too, markdownlint
+over `press.just`'s recipes, every composite action's `run:` steps and the hooks too, markdownlint
 (lines ≤ 100), actionlint, `gh actions-lock --verify`, a JSON parse, an
 invisible-character scan and CodeQL. A false finding fixed gets a `pass-*` case. A layout fix
 gets a `.github/<name>.sh` and its `.typ`, run by a job on press's typst and one on the oldest,
