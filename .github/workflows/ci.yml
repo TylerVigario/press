@@ -1290,6 +1290,8 @@ jobs:
           # width of whatever was added last.
           find . -path ./.git -prune -o -name '*.sh' -print0 \
             | xargs -0 --no-run-if-empty shellcheck --severity=warning
+          # And the hooks, which git finds by names that carry no .sh.
+          shellcheck --severity=warning .github/hooks/*
           # And the shell outside a *.sh file: press.just's recipes, and the run: steps of every
           # composite action under .github/actions, which actionlint does not read.
           out=$(mktemp -d)

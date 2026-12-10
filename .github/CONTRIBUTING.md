@@ -6,6 +6,15 @@ already fallen into, and is worth reading before a change of any size.
 
 ## Set up
 
+Run `sh .github/setup.sh` once in a clone, and again when cocogitto's pin in
+`.github/setup-cog.sh` moves. It points git at `.github/hooks` for every worktree of the clone.
+Its `commit-msg` hook checks each message as CI checks a pull request's title, with cocogitto at
+the version CI pins, which setup installs in the clone's git directory. The hooks are not a gate,
+and `--no-verify` skips them. cocogitto is pinned for Linux on x86_64, as CI runs; on any other
+system setup says so, and the hook says each message went unchecked.
+
+The rest you install yourself:
+
 - **typst** 0.14.0 or newer. CI builds with the version `tools/install-typst.sh` pins, and
   `sh tools/install-typst.sh <dir>` installs it on Linux.
 - **The audit's tools**: poppler (`pdffonts`, `pdftotext`, `pdftoppm`), Python 3, and a grep
@@ -72,9 +81,10 @@ A fix to how a page is laid out comes with a check that fails without the fix:
 
 ## Lints
 
-CI also runs shellcheck at `--severity=warning`, over press.just's recipes and every composite
-action's `run:` steps too; markdownlint, lines at most 100; actionlint; a JSON parse; and a scan
-for soft hyphens, zero-width characters and direction controls in any tracked file.
+CI also runs shellcheck at `--severity=warning`, over press.just's recipes, every composite
+action's `run:` steps and `.github/hooks` too; markdownlint, lines at most 100; actionlint; a
+JSON parse; and a scan for soft hyphens, zero-width characters and direction controls in any
+tracked file.
 
 ## Workflows
 
