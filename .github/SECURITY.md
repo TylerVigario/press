@@ -17,7 +17,16 @@ Say which press it is, the `version` in your copy's `press.toml`, which typst
 
 Do not open a public issue or pull request for a vulnerability.
 
+Expect an acknowledgement within a few days. press is a one-maintainer project run alongside
+other work, so a fix may take longer than an acknowledgement; you will be told which is
+happening.
+
 ## Which versions are fixed
 
 A fix goes into the next release. A repository holds its own copy of press, so it takes the
 fix by running the installer again, which moves its copy to the newest release.
+
+## Where a fix is announced
+
+In a security advisory on this repository, published with the release that carries the fix.
+The fix is also in that release's changelog.
