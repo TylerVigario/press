@@ -9,11 +9,11 @@
 #
 # Run by CI on press's typst and on the oldest toolchain, with poppler and a Python. press reads
 # the printers.csv beside its lib.typ, so each case is set in a copy of press with a printers.csv
-# of its own: press's, its header alone (none); three printers at normal quality and two in
-# economy mode, one printed twice in each, earlier after later, quoted in one row and not the
-# other, and twice on one date, one quoted for the comma in its name, and the economy bands
-# unlike the normal ones (recorded); or two at normal quality, written as a spreadsheet may
-# write them, with CRLF line endings and one row's every word quoted (even).
+# of its own: its header alone, recording no printer (none); three printers at normal quality
+# and two in economy mode, one printed twice in each, earlier after later, quoted in one row and
+# not the other, and twice on one date, one quoted for the comma in its name, and the economy
+# bands unlike the normal ones (recorded); or two at normal quality, written as a spreadsheet
+# may write them, with CRLF line endings and one row's every word quoted (even).
 # .github/printers.typ asserts what each gives, or makes the call a case is named for.
 set -eu
 cd "$(dirname "$0")/.."
@@ -33,7 +33,7 @@ head=$(sed -n 1p printers.csv)
 # set <none|recorded|even|row>: the copy's printers.csv; row, the recorded ones and one more.
 set_csv() {
     case $1 in
-        none) cp printers.csv "$tree/printers.csv" ;;
+        none) printf '%s\n' "$head" > "$tree/printers.csv" ;;
         even) printf '%s\r\n' "$head" \
                   '"Alpha A1","normal","2026-12-01","0.11.0",4,17,6,6,6,1.2,0.5,0.6,0.5,0.5' \
                   '"Beta, B2",normal,2026-11-02,0.10.0,3,12,5,5,7,1.1,0.4,0.5,0.6,0.4' \

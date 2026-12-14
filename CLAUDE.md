@@ -184,7 +184,9 @@ repository has.
   head says; a new one goes into `part-values.typ`, and `part-values.sh` fails on one that
   changes nothing the part draws. Text needs neither: `_calibrate`, which every template applies
   through `_house`, sets each of press's inks the calibration darkens, wherever the text is, and
-  a smart quote and an equation with it; it holds code typst highlights, in
+  an equation with it, but not a smart quote on white: a rule that sets one costs it the kerning
+  beside it (typst/typst#5353), so it keeps press's own ink there, and takes the darkened one
+  only in a part on a tint, where its text must hold 4.5:1. It holds code typst highlights, in
   typst's colours and not press's, to the calibration's ink through `_floored`. `floors.sh` sets
   every part in every template and fails on a colour or a line the floors should have changed; a
   new part goes into `floors.typ`. A part that fills with one of press's tints sets what it holds

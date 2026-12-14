@@ -1,8 +1,10 @@
 #!/bin/sh
 # floors.sh — a template set for a calibration draws press's inks, tints and rules no fainter
 # than its floors: given floors above press's own, no ink or tint of press's that they darken
-# prints as it was, a document's own text in one of press's inks included, and no rule prints
-# thinner than its floor; given press's own calibration, each template lays out as given none.
+# prints as it was, a document's own text in one of press's inks included, but for a curled quote
+# on white, which keeps press's own ink there (typst/typst#5353), so floors.typ sets none; no rule
+# prints thinner than its floor; and given press's own calibration, each template lays out as
+# given none.
 #
 #   sh .github/floors.sh
 #

@@ -8,10 +8,19 @@
 #let floors = (ink: 9, fill: 1.3,
   rule: (rule-hair: 1.5pt, rule-mid: 1.5pt, slate: 1.5pt, ink: 1.5pt))
 
-// calibrated() hands back press's own presets for press's own calibration, and for floors above
-// them, each ink and tint darkened to its floor, its hue kept, and each rule its floor.
+// calibrated() hands back, for press's own calibration, each ink and tint as tokens.typ writes it
+// where it clears that calibration's floor, and darkened to the floor where it does not; and for
+// floors above them all, each ink and tint darkened to its floor, its hue kept, and each rule its
+// floor.
 #let own = calibrated(calibration)
-#for (name, colour) in _inks + _tints { assert(own.at(name) == colour, message: name) }
+#for (names, floor, near) in ((_inks, calibration.ink, 0.01), (_tints, calibration.fill, 0.001)) {
+  for (name, colour) in names {
+    if _contrast(colour) >= floor { assert(own.at(name) == colour, message: name) } else {
+      assert(_contrast(own.at(name)) >= floor - near, message: name + " reaches "
+        + str(_contrast(own.at(name))) + ", not press's own floor, " + str(floor) + ":1")
+    }
+  }
+}
 #let set-for = calibrated(floors)
 #for (name, colour) in _inks {
   let k = _contrast(set-for.at(name))
@@ -47,9 +56,11 @@
 #let template = (base: base, brief: brief, letter: letter, recipe: recipe, resume: resume).at(name)
 #show: template.with(..args, ..given)
 
+// Its text on white holds no curled quote: a template leaves one in press's own ink there, as
+// _set-inks says (typst/typst#5353), so the floors check finds it as it was.
 = A section
 
-#eyebrow[An eyebrow] #text(fill: ink-faint)[A document's own text in ink-faint.]
+#eyebrow[An eyebrow] #text(fill: ink-faint)[Text the document sets itself in ink-faint.]
 #unsourced[An open item], #unsourced(kind: "missing")[not recorded] and
 #unsourced(kind: "estimate")[\$18.00]. A source #src("one"), and a #link("https://example.org")[link].
 
@@ -84,8 +95,8 @@ echo code
   #show heading.where(level: 1): heading-band
   #show heading.where(level: 2): heading-label
   #section(color: warn)[
-    = A band of the document's own
-    == A label of the document's own
+    = A band the document draws itself
+    == A label the document draws itself
   ]
 ]
 
