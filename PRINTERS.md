@@ -10,7 +10,8 @@ paper they came from, and a repository calibrating its own printer has others to
 press's own calibration is the median, number by number, of the printers recorded here at normal
 quality, each by its latest printing, and a document takes any one of them, or the median of
 those printed in economy mode, through `printer()`, as README's *Printing* says. One printer is
-recorded so far, the Canon MF663Cdw at normal quality, so press's calibration is its numbers.
+recorded so far, the Canon MF663Cdw, at normal quality and in economy mode, so press's calibration
+is its numbers at normal quality, and `printer(mode: "economy")` its numbers in economy mode.
 
 ## Recording a printer
 
