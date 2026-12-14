@@ -9,9 +9,8 @@ paper they came from, and a repository calibrating its own printer has others to
 
 press's own calibration is the median, number by number, of the printers recorded here at normal
 quality, each by its latest printing, and a document takes any one of them, or the median of
-those printed in economy mode, through `printer()`, as README's *Printing* says. No printer is
-recorded yet, so press's calibration is still what press used before it had a sheet: a band of
-0.48in at every edge, its own lightest ink and palest tint, and the thinnest rules it draws.
+those printed in economy mode, through `printer()`, as README's *Printing* says. One printer is
+recorded so far, the Canon MF663Cdw at normal quality, so press's calibration is its numbers.
 
 ## Recording a printer
 

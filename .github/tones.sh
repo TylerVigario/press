@@ -7,8 +7,8 @@
 # Run by CI on press's typst and on the oldest toolchain, with poppler and a Python.
 # .github/tones.typ sets a boxed chip, or a callout with a label, in one tone, alone on a page.
 # Each page is read as SVG, where every fill and stroke names its colour: the page must draw the
-# tone's colour and its tint as tokens.typ writes them, and every colour it draws, the label's
-# among them, must be at least 4.5:1 on the tint, the palest.
+# tone's colour and its tint as press's own calibration sets them, which tones.typ records, and
+# every colour it draws, the label's among them, must be at least 4.5:1 on the tint, the palest.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -19,14 +19,17 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 py=${PRESS_PYTHON:-python3}
 
-# Each tone, its colour and its tint, as six hex digits: parts.typ's tones, by tokens.typ's colours.
-"$py" - lib/parts.typ lib/tokens.typ > "$tmp/tones" <<'PY'
-import re, sys
-parts, tokens = (open(f).read() for f in sys.argv[1:])
+# Each tone, its colour and its tint, as six hex digits: parts.typ's tones, in the colours press's
+# own calibration sets them in.
+typst query --root . --font-path fonts --ignore-system-fonts --input part=chip --input tone=note \
+    .github/tones.typ '<presets>' --field value --one 2>/dev/null > "$tmp/presets"
+"$py" - lib/parts.typ "$tmp/presets" > "$tmp/tones" <<'PY'
+import json, re, sys
+parts = open(sys.argv[1]).read()
+presets = json.load(open(sys.argv[2]))
 table = re.search(r'#let tones = \((.*?)\n\)', parts, re.S).group(1)
-hexes = dict(re.findall(r'#let ([a-z-]+) = rgb\("#(\w{6})"\)', tokens))
 for tone, colour, tint in re.findall(r'([a-z]+): \(([a-z-]+), ([a-z-]+)\)', table):
-    print(tone, hexes[colour].lower(), hexes[tint].lower())
+    print(tone, presets[colour].lstrip('#').lower(), presets[tint].lstrip('#').lower())
 PY
 [ "$(wc -l < "$tmp/tones")" -ge 4 ] || fail "found $(wc -l < "$tmp/tones") tones in parts.typ, where it has note, ok, warn and bad"
 
