@@ -56,9 +56,11 @@
 #let template = (base: base, brief: brief, letter: letter, recipe: recipe, resume: resume).at(name)
 #show: template.with(..args, ..given)
 
+// Its text on white holds no curled quote: a template leaves one in press's own ink there, as
+// _set-inks says (typst/typst#5353), so the floors check finds it as it was.
 = A section
 
-#eyebrow[An eyebrow] #text(fill: ink-faint)[A document's own text in ink-faint.]
+#eyebrow[An eyebrow] #text(fill: ink-faint)[Text the document sets itself in ink-faint.]
 #unsourced[An open item], #unsourced(kind: "missing")[not recorded] and
 #unsourced(kind: "estimate")[\$18.00]. A source #src("one"), and a #link("https://example.org")[link].
 
@@ -93,8 +95,8 @@ echo code
   #show heading.where(level: 1): heading-band
   #show heading.where(level: 2): heading-label
   #section(color: warn)[
-    = A band of the document's own
-    == A label of the document's own
+    = A band the document draws itself
+    == A label the document draws itself
   ]
 ]
 

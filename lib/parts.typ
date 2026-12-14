@@ -257,9 +257,13 @@
 
 // Text in each colour of `pairs`, a list of (colour, colour), set in the colour it is paired with,
 // wherever the text is, so a document's own text in one of press's inks, `text(fill: ink-faint)`,
-// is set as press's is; so is what stands in such text without being a text of its own, a curled
-// quote or an equation.
-#let _set-inks(pairs, body) = {
+// is set as press's is; so is an equation in such text, which stands in it without being a text
+// of its own, and, given `quotes`, a curled quote. A rule that sets a quote typst curls reads its
+// context, and typst shapes the text either side of it apart, so the quote loses the kerning beside
+// it, wherever it is and whatever its colour (typst/typst#5353). A template sets text on white
+// without it, a quote in a darkened ink keeping press's own; a part on a tint sets its text with
+// it, where that text must hold 4.5:1. Once typst kerns across such a rule, every quote takes it.
+#let _set-inks(pairs, body, quotes: true) = {
   if pairs.len() == 0 { return body }
   let shade(fill) = {
     let found = pairs.find(((from, _)) => fill == from)
@@ -269,7 +273,7 @@
     let fill = shade(text.fill)
     if fill == text.fill { it } else { text(fill: fill, it) }
   }
-  show smartquote: in-shade
+  show smartquote: it => if quotes { in-shade(it) } else { it }
   show math.equation: in-shade
   pairs.fold(body, (it, (from, to)) => { show text.where(fill: from): set text(fill: to); it })
 }
@@ -279,14 +283,16 @@
 // tint as the calibration sets it, the body floor tokens.typ gives, darkened from press's own, its
 // hue kept, until it reaches it. A calibration that darkens a tint so darkens what is set on it,
 // and there alone: the same ink on white stays as the calibration sets it. Given as _set-inks's
-// pairs, press's own colour and the calibration's each paired with the colour on the tint. With
-// press's own calibration they are ok and warn on bad-tint, 4.48:1 and 4.39:1, a document's own
-// text in them in a bad chip or callout; a tone's own colour on its tint needs none. _on gives one
-// colour as the pairs set it, for what a part draws on the tint that is not text. A part a
-// document gives a fill of its own holds its text to 4.5:1 on that fill as on press's tints.
-// _tint-floor is that floor, or none where there is none to hold: no fill, one that is not a
-// colour, or one so dark that black reads under 4.5:1 on it, where the colour of the text on it is
-// the document's.
+// pairs, press's own colour and the calibration's each paired with the colour on the tint, and
+// press's own with the calibration's where that already reaches it, so a curled quote, which a
+// template leaves in press's own ink on white, takes the calibration's on a tint. An ink of 5.30:1,
+// press's before it recorded a printer, leaves ok and warn under it on bad-tint, 4.48:1 and 4.39:1,
+// a document's own text in them in a bad chip or callout; a tone's own colour on its tint needs
+// none. _on gives one colour as the pairs set it, for what a part draws on the tint that is not
+// text. A part a document gives a fill of its own holds its text to 4.5:1 on that fill as on
+// press's tints. _tint-floor is that floor, or none where there is none to hold: no fill, one that
+// is not a colour, or one so dark that black reads under 4.5:1 on it, where the colour of the text
+// on it is the document's.
 #let _tint-floor(presets, tint) = {
   if type(tint) != color { return none }
   let floor = 4.5 * _contrast(_cal-in(presets, tint))
@@ -302,7 +308,7 @@
       let on = _darken-to(own, floor)
       pairs.push((own, on))
       if given != own { pairs.push((given, on)) }
-    }
+    } else if given != own { pairs.push((own, given)) }
   }
   pairs
 }
@@ -384,9 +390,9 @@
 // A template's calibration, applied to all it sets: its bands recorded for the audit, the
 // calibration for press's functions, and each of press's inks it darkens set in that ink as the
 // calibration darkens it. An ink is set where its text is, so a document's own text in one of
-// press's inks, `text(fill: ink-faint)`, is darkened with press's; so is what stands in such text
-// without being a text of its own, a curled quote or an equation. Code typst highlights is held to
-// the calibration's ink, as _floored holds it.
+// press's inks, `text(fill: ink-faint)`, is darkened with press's, and an equation in it; a curled
+// quote in it keeps press's own ink, and its kerning, as _set-inks says. Code typst highlights is
+// held to the calibration's ink, as _floored holds it.
 #let _calibrate(given, body) = {
   let presets = calibrated(given)
   let changed = _inks.pairs().filter(((name, own)) => presets.at(name) != own)
@@ -394,7 +400,7 @@
   // typst's own footnote rule, black and 0.5pt, drawn as press draws a rule in that colour.
   set footnote.entry(separator: line(length: 30% + 0pt, stroke: _stroke-in(presets, 0.5pt, black)))
   _set-inks(changed.map(((name, own)) => (own, presets.at(name))),
-    _floored(_calibration(given).ink, body))
+    _floored(_calibration(given).ink, body), quotes: false)
 }
 
 // A template's rule for each paragraph: the one signature() keeps on its page is set in a block
