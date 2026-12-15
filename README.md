@@ -500,7 +500,7 @@ does not take stops the build, naming it, as typst stops for any function: `lett
 […])` is refused, where `letterhead([…])` prints the contact line.
 
 A part takes each value it draws with as an argument, press's own its default, so a document draws
-one otherwise without copying it: `callout.with(stroke: (left: 2pt))`, or `stamp.with(style:
+one otherwise without copying it: `callout.with(stroke: (left: 2pt))`, or `colophon.with(style:
 "normal")`. Each is named for the typst parameter it sets, `fill`, `stroke`, `inset`, `radius`,
 `size`, `weight`, `tracking` or `style`, and `color` for the part's accent. `gap` is the space
 between its pieces, `part-gap`, which typst sets as a paragraph's spacing or a block's, and
