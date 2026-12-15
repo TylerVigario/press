@@ -686,10 +686,11 @@ the printer's is written into its: `let p = printer("Make Model")`, then
 `(..p, edges: p.edges + (bottom: 17mm))`.
 
 A repository whose documents print on one printer writes its numbers once, in a file of its own
-that its documents, or its shared template, import after press:
+that its documents, or its shared template, import after press, named `_*.typ` so `all` takes it
+for a part and does not build it:
 
 ```typ
-#import "/docs/printer.typ": calibration   // which holds: #let calibration = (ink: 6)
+#import "/docs/_printer.typ": calibration   // which holds: #let calibration = (ink: 6)
 #show: brief.with(title: [Rack power], author: "Your name", calibration: calibration)
 ```
 
