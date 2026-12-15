@@ -907,11 +907,13 @@
 // `sources()` gives, or one given twice, in one list or in two, is a compile error naming it.
 // The list prints at `size`, `across` columns `gutter` apart, a source to a line: its number,
 // its title and its address, printed without `https://` so it reads and types from paper, while
-// its link holds it whole. An address of `none` prints the title alone.
+// its link holds it whole. An address of `none` prints the title alone. `label` heads the list,
+// set as a panel's label is, `gap` above the list, and stays on the page with the list's first line;
+// `caps: false` keeps its case.
 //
 //   Most of the county's wells were tested in the spring #src("wells", "survey").
 //
-//   #sources(
+//   #sources(label: [Sources],
 //     ("wells", [Sam Example, Well testing in the county, 2025], "https://example.org/wells/2025"),
 //     ("survey", [County Water District, Groundwater survey, 2026], none),
 //   )
@@ -927,7 +929,8 @@
   text(size: size, fill: fill)[[#ns.map(str).join(", ")]]
 }
 
-#let sources(..entries, size: sz.micro, across: 2, gutter: 10pt) = {
+#let sources(..entries, label: none, color: slate, caps: true, label-size: sz.fine,
+  gap: part-gap, size: sz.micro, across: 2, gutter: 10pt) = {
   let entries = _positional("sources", entries)
   for e in entries {
     assert(type(e) == array and e.len() == 3 and type(e.at(0)) == str,
@@ -944,6 +947,12 @@
         + " is given twice")
     }
     let before = if keys.len() > 0 { given.position(g => g == keys.first()) } else { 0 }
+    // The label is a sticky block, which typst keeps with the list's first line, so a page never
+    // ends on it alone. It is set at its own size, so the gap under it is measured in that size.
+    if label != none {
+      text(size: label-size, block(sticky: true, below: gap,
+        eyebrow(label, color: color, caps: caps, size: label-size)))
+    }
     set text(size: size)
     let lines = for (i, (_, title, url)) in entries.enumerate() {
       [#(before + i + 1). #title#if url != none [

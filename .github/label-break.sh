@@ -1,6 +1,6 @@
 #!/bin/sh
-# label-break.sh — a callout's, a panel's or a unit's label never ends a page apart from what it
-# heads.
+# label-break.sh — a callout's, a panel's, a unit's or a list of sources' label never ends a page
+# apart from what it heads.
 #
 #   sh .github/label-break.sh
 #
@@ -44,7 +44,7 @@ page_of() {
     fail "\"$2\" is on no page"
 }
 for part in "callout:CALLOUTLABEL:Calloutbodybegins" "panel:PANELLABEL:Panelbodybegins" \
-            "unit:UNITLABEL:Unitleadbegins"; do
+            "unit:UNITLABEL:Unitleadbegins" "sources:SOURCESLABEL:Sourceslistbegins"; do
     name=${part%%:*} rest=${part#*:}
     label=$(page_of "$tmp/unstuck.pdf" "${rest%%:*}")
     under=$(page_of "$tmp/unstuck.pdf" "${rest#*:}")
@@ -54,4 +54,5 @@ for part in "callout:CALLOUTLABEL:Calloutbodybegins" "panel:PANELLABEL:Panelbody
     under=$(page_of "$tmp/probe.pdf" "${rest#*:}")
     [ "$label" = "$under" ] || fail "the $name's label ends page $label, and what it heads starts page $under"
 done
-echo "label-break: a callout's, a panel's and a unit's label stay on the page with what they head"
+echo "label-break: a callout's, a panel's, a unit's and a list of sources' label stay on the page" \
+    "with what they head"

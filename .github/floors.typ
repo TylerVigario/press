@@ -100,6 +100,6 @@ echo code
   ]
 ]
 
-#sources(("one", [A source], "https://example.org/one"))
+#sources(label: [Sources], ("one", [A source], "https://example.org/one"))
 #signature(closing: [Sincerely,], dated: false)
 #colophon[A colophon.]
