@@ -18,8 +18,8 @@ trap 'rm -rf "$tmp"' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-gap=$(sed -n 's/^#let _sides-gap = \([0-9.]*\)pt$/\1/p' lib/parts.typ)
-[ -n "$gap" ] || fail "lib/parts.typ sets no _sides-gap in points"
+gap=$(sed -n 's/^#let sides-gap = \([0-9.]*\)pt$/\1/p' lib/tokens.typ)
+[ -n "$gap" ] || fail "lib/tokens.typ sets no sides-gap in points"
 typst compile --root . --font-path fonts --ignore-system-fonts .github/continued-gap.typ \
     "$tmp/letter.pdf"
 pdftotext -bbox "$tmp/letter.pdf" "$tmp/letter.html"

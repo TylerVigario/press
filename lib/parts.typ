@@ -6,14 +6,16 @@
 // A part takes each value it draws with as an argument, press's value its default, as checkbox()
 // does, so a document changes one with `callout.with(stroke: (left: 2pt))` and no rule of typst's
 // needs to reach inside it. Each is named for the typst parameter it sets, `fill`, `stroke`,
-// `inset`, `radius`, `size`, `weight`, `tracking` or `style`, and `color` for the part's accent;
-// where a part draws several pieces, the piece's name goes first, `label-size`, as typst's own
-// `body-indent`. In a part drawn as a box, `fill` is the box's and its text's colour a piece's,
-// `body-fill`; in a part that is only text, `fill` is the text's, as `text(fill:)` is. `auto`
-// follows the part's tone or its `color`. A fill is drawn through _cal and what the part sets on
-// it through _on-tint, and a stroke through _stroked, where one given a width alone takes the
-// colour the part draws that line in: so a calibration reaches each of press's colours a document
-// passes, and a colour of its own is drawn as it gives it.
+// `inset`, `radius`, `size`, `weight`, `tracking` or `style`, and `color` for the part's accent.
+// `gap` is the space between its pieces, part-gap, which typst sets as a paragraph's spacing or a
+// block's, and `gutter` the space between its two sides, sides-gap, as sheet(gutter:) is between
+// its columns. Where a part draws several pieces, the piece's name goes first, `label-size`, as
+// typst's own `body-indent`. In a part drawn as a box, `fill` is the box's and its text's colour
+// a piece's, `body-fill`; in a part that is only text, `fill` is the text's, as `text(fill:)` is.
+// `auto` follows the part's tone or its `color`. A fill is drawn through _cal and what the part
+// sets on it through _on-tint, and a stroke through _stroked, where one given a width alone takes
+// the colour the part draws that line in: so a calibration reaches each of press's colours a
+// document passes, and a colour of its own is drawn as it gives it.
 
 // `caps` is opt-out because upper() CORRUPTS case-carrying strings, and silently:
 // "pH" becomes "PH", "iOS" becomes "IOS", and "µS" becomes "ΜS" — micro-sign
@@ -41,11 +43,6 @@
 // The colour of a heading where it stands, which a template's heading rules read in context.
 #let _section-color() = _section-colors.get().at(-1, default: slate)
 
-// The gap between a part's pieces: its label, title or lead and its body. Each part sets it for
-// itself, so a part keeps the layout it was drawn for whatever gap a template sets between a
-// document's paragraphs; the body's own paragraphs and lists keep the document's, as _body sets.
-#let _part-gap = 0.55em
-
 // What a part that takes any number of arguments, `..`, was given by position: its content. An
 // argument given by name that the part does not take stops the build, naming it, where `..` would
 // take it and the part print nothing of it: letterhead(contact: …) leaving out the contact line,
@@ -58,11 +55,11 @@
 }
 
 // A part's body, its paragraphs and lists spaced as the document spaces them: `spacing` is the
-// document's paragraph spacing, read before the part sets its own. The part's own gap stays around
-// the body, so a body of one paragraph sits as it did, and the part's other pieces with it. The
-// body is as wide as the part: typst aligns a thing within the block it is in, so a flow in a body
-// only as wide as its widest line would centre on that line, not on the part.
-#let _body(spacing, body) = block(width: 100%, spacing: _part-gap, {
+// document's paragraph spacing, read before the part sets its own. The part's own gap, `gap`,
+// stays around the body, so a body of one paragraph sits as it did, and the part's other pieces
+// with it. The body is as wide as the part: typst aligns a thing within the block it is in, so a
+// flow in a body only as wide as its widest line would centre on that line, not on the part.
+#let _body(spacing, gap, body) = block(width: 100%, spacing: gap, {
   set par(spacing: spacing)
   body
 })
@@ -411,10 +408,6 @@
   else { it }
 }
 
-// The space between the two sides of a header, a footer or a legend, so neither runs into the
-// other.
-#let _sides-gap = 9pt
-
 // A document's header: its title on the left, `meta` on the right, and a rule beneath. The title
 // is the one the document names itself with, set document(title:) or a template's title, so it
 // is named once, as footer() names it. A title that fits on one line keeps it, and `meta` wraps
@@ -423,22 +416,22 @@
 //
 //   #header(meta: [Site A · October 2026])
 #let header(meta: none, color: slate, face: face-display, size: sz.title, weight: 700, fill: ink,
-  meta-size: sz.fine, meta-fill: ink-soft, rule-stroke: 2pt) = context block(width: 100%, {
+  meta-size: sz.fine, meta-fill: ink-soft, rule-stroke: 2pt, gap: part-gap,
+  gutter: sides-gap) = context block(width: 100%, {
   // Its rule sits under the title by the part's own gap, whatever a template sets between
   // paragraphs.
-  set par(spacing: _part-gap)
+  set par(spacing: gap)
   // Tells footer() and the document's start the title's marks are counted here.
   [#metadata(none)<press-header>]
   if not _titled() { _marks(document.title).join() }
   layout(region => {
     let title = text(font: face, size: size, weight: weight, fill: fill, _unmarked(document.title))
     let note = text(size: meta-size, fill: meta-fill, meta)
-    let gap = _sides-gap
-    let half = (region.width - gap) / 2
+    let half = (region.width - gutter) / 2
     grid(
-      columns: if measure(title).width + gap < region.width { (auto, 1fr) }
+      columns: if measure(title).width + gutter < region.width { (auto, 1fr) }
         else if measure(note).width <= half { (1fr, auto) } else { (1fr, 1fr) },
-      column-gutter: gap,
+      column-gutter: gutter,
       align: (left + bottom, right + bottom),
       title, note,
     )
@@ -575,7 +568,7 @@
 // grey printout as a chip's does; `shape` changes it, as chip(shape:) does. `caps: false` keeps
 // its label's case.
 #let callout(body, tone: "note", label: none, size: sz.body, shape: auto, caps: true, fill: auto,
-  stroke: auto, inset: (x: 10pt, y: 8pt), label-size: sz.fine, color: auto) = {
+  stroke: auto, inset: (x: 10pt, y: 8pt), label-size: sz.fine, color: auto, gap: part-gap) = {
   let pair = tones.at(tone)
   let fill = if fill == auto { pair.at(1) } else { fill }
   let stroke = if stroke == auto { (left: 3pt) } else { stroke }
@@ -588,10 +581,10 @@
       width: 100%, fill: _cal-in(presets, fill), stroke: _stroked-in(presets, stroke, color),
       inset: inset, _on-tint(presets, fill)[
         #let spacing = par.spacing
-        #set par(spacing: _part-gap)
+        #set par(spacing: gap)
         #if label != none [#text(size: label-size, block(sticky: true,
           [#mark#eyebrow(label, color: color, caps: caps, size: label-size)])) #v(3pt)]
-        #text(size: size, _body(spacing, [#if label == none { mark }#body]))
+        #text(size: size, _body(spacing, gap, [#if label == none { mark }#body]))
       ],
     )
   }
@@ -600,15 +593,15 @@
 // Bordered panel — for grids where a tint would shout. Its label is kept with the body, as a
 // callout's is, and `caps: false` keeps its case.
 #let panel(body, label: none, color: slate, caps: true, fill: none, stroke: 0.6pt + rule-mid,
-  inset: 10pt, radius: 1pt, label-size: sz.fine) = context {
+  inset: 10pt, radius: 1pt, label-size: sz.fine, gap: part-gap) = context {
   let presets = _presets()
   block(width: 100%, fill: _cal-in(presets, fill), stroke: _stroked-in(presets, stroke, rule-mid),
     inset: inset, radius: radius, _on-tint(presets, fill)[
     #let spacing = par.spacing
-    #set par(spacing: _part-gap)
+    #set par(spacing: gap)
     #if label != none [#text(size: label-size, block(sticky: true,
       eyebrow(label, color: color, caps: caps, size: label-size))) #v(4pt)]
-    #_body(spacing, body)
+    #_body(spacing, gap, body)
   ])
 }
 
@@ -823,15 +816,15 @@
 // Numbered entry: marker, title, explanation. Kept whole where it fits on a page, and let break
 // where it is taller than one; `breakable` is as code()'s.
 #let item(n, title, body, color: slate, size: sz.body, breakable: auto, weight: 700,
-  body-indent: 5pt, below: 6pt) = context _fit("item",
+  body-indent: 5pt, below: 6pt, gap: part-gap) = context _fit("item",
   breakable, b => block(width: 100%, breakable: b, inset: (bottom: below))[
   #let spacing = par.spacing
-  #set par(spacing: _part-gap)
+  #set par(spacing: gap)
   #text(size: size, weight: weight, fill: color)[#n]
   #h(body-indent)
   #text(size: size, weight: weight)[#title]
   #v(2pt)
-  #text(size: size, _body(spacing, body))
+  #text(size: size, _body(spacing, gap, body))
 ])
 
 // Numbered steps, as one list: each step's number, its title beside it, and its body under the
@@ -845,7 +838,7 @@
 //   #steps(([Shut the water off], [Turn the valve at the street a quarter turn.]),
 //     ([Open the box], [Lift the lid with the hook end of the key.], warn))
 #let steps(..given, color: slate, size: sz.body, start: 1, breakable: auto, weight: 700,
-  body-indent: 5pt + 0.25em, spacing: 0.8em + 6pt) = {
+  body-indent: 5pt + 0.25em, spacing: 0.8em + 6pt, gap: part-gap) = {
   let given = _positional("steps", given)
   assert(given.len() > 0 and given.all(s => type(s) == array and s.len() in (2, 3)),
     message: "steps() takes its steps as (title, body), or (title, body, color), one or more")
@@ -854,10 +847,10 @@
     numbering: n => text(size: size, weight: weight, fill: colors.at(n - start))[#n],
     ..given.map(s => context _fit("steps", breakable, b => block(width: 100%, breakable: b)[
       #let spacing = par.spacing
-      #set par(spacing: _part-gap)
+      #set par(spacing: gap)
       #text(size: size, weight: weight, s.at(0))
       #v(2pt)
-      #text(size: size, _body(spacing, s.at(1)))
+      #text(size: size, _body(spacing, gap, s.at(1)))
     ])))
 }
 
@@ -875,10 +868,10 @@
 // they were read, what it was made from, how it is kept. Not the build's stamp, which updated()
 // prints: a colophon says what the document's writer knows of it.
 #let colophon(body, size: sz.micro, fill: ink-faint, style: "italic",
-  rule-stroke: 0.5pt + rule-hair) = {
+  rule-stroke: 0.5pt + rule-hair, gap: part-gap) = {
   // The hairline is a sticky block, which typst keeps with the words after it, so a page never
   // ends on the rule alone. The gap under it is the part's own, as inside every other part.
-  block(sticky: true, below: _part-gap, {
+  block(sticky: true, below: gap, {
     v(4pt)
     context line(length: 100%, stroke: _stroked(rule-stroke, rule-hair))
     v(2pt)
@@ -895,15 +888,15 @@
 //
 //   #addendum([2026-10-15 21:11], label: [Retold])[What was told the second time.]
 #let addendum(date, body, label: [Later], color: ink-faint, caps: true, stroke: auto,
-  inset: (left: 0.8em), body-fill: ink-soft) = context block(
+  inset: (left: 0.8em), body-fill: ink-soft, gap: part-gap) = context block(
   width: 100%, above: 0.9em, inset: inset,
   stroke: _stroked(if stroke == auto { (left: 0.6pt) } else { stroke }, color),
 )[
   #let spacing = par.spacing
-  #set par(spacing: _part-gap)
+  #set par(spacing: gap)
   #block(sticky: true, below: 0.75em, context eyebrow([#label · #date], color: color, caps: caps,
     size: calc.min(sz.fine, text.size)))
-  #text(fill: body-fill, _body(spacing, body))
+  #text(fill: body-fill, _body(spacing, gap, body))
 ]
 
 // The sources a document cites by number, and the numbered list of them where they close it. A
@@ -1069,7 +1062,8 @@
 // on the first page with a footer; the pages after print it without its marks.
 //
 //   #set page(..card, footer: footer(status: [draft]))
-#let footer(status: none, edition: updated(), size: sz.micro, fill: ink-faint) = context {
+#let footer(status: none, edition: updated(), size: sz.micro, fill: ink-faint,
+  gutter: sides-gap) = context {
   set text(size: size, fill: _cal(fill))
   // Tells the document's start, and the footers after this one, the title's marks are counted.
   [#metadata(none)<press-footer>]
@@ -1078,7 +1072,7 @@
   if first and query(<press-header>).len() == 0 and not _titled() {
     _marks(document.title).join()
   }
-  grid(columns: (1fr, auto), column-gutter: _sides-gap,
+  grid(columns: (1fr, auto), column-gutter: gutter,
     align(left)[#_unmarked(document.title)#if status != none [ · #if first { status } else { _unmarked(status) }]],
     align(right)[#if edition != none [#edition · ]#counter(page).display("1 / 1", both: true)])
 }

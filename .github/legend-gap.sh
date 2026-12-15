@@ -21,8 +21,8 @@ trap 'rm -rf "$tmp"' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-gap=$(sed -n 's/^#let _sides-gap = \([0-9.]*\)pt$/\1/p' lib/parts.typ)
-[ -n "$gap" ] || fail "lib/parts.typ sets no _sides-gap in points"
+gap=$(sed -n 's/^#let sides-gap = \([0-9.]*\)pt$/\1/p' lib/tokens.typ)
+[ -n "$gap" ] || fail "lib/tokens.typ sets no sides-gap in points"
 
 # build <push>: the legend with its note's last word pushed that far; prints the space between
 # the note and the chip, in points, then "one" or "wrapped".

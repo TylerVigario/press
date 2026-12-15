@@ -91,6 +91,16 @@
   lead: 12.5pt, head: 14.5pt, title: 21pt, hero: 28pt,
 )
 
+// The gap between a part's pieces: its label, title or lead and its body. Each part sets it for
+// itself, its `gap`, so a part keeps the layout it was drawn for whatever gap a template sets
+// between a document's paragraphs; the body's own paragraphs and lists keep the document's. A
+// document's own part sets its pieces apart by it, `set par(spacing: part-gap)`, as press's do.
+#let part-gap = 0.55em
+
+// The space between the two sides of a header, a footer or a legend, so neither runs into the
+// other: each part's `gutter`.
+#let sides-gap = 9pt
+
 // Page geometry presets. A template takes one as its `preset`, `brief.with(preset: reading)`, and
 // a document that lays out its own page spreads one, `#set page(..card)`, so the page is visibly
 // set where it is composed. Both set a line 6.4in long, which averages about 88 characters at
