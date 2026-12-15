@@ -8,6 +8,19 @@ verbatim. 0.1.0 at the bottom is hand-written and reads "Initial release." becau
 release has no changes to list — there is nothing it changed from.
 
 - - -
+## [v0.12.0](https://github.com/TylerVigario/press/compare/v0.11.0..v0.12.0) - 2026-12-15
+#### Features
+- a list of sources takes a label, which stays on the page with the list (#490) - ([475182d](https://github.com/TylerVigario/press/commit/475182d48c6f2154753b83a26d359abbf940487c)) - Tyler Vigario, Claude Opus 5.5
+- part-gap and sides-gap are public, and each part takes its gap or gutter as an argument (#487) - ([a60878e](https://github.com/TylerVigario/press/commit/a60878e8bf250499d33e81771e07f00740d66d54)) - Tyler Vigario, Claude Opus 5.5
+- the Canon MF663Cdw is recorded in economy mode (#484) - ([a5d5586](https://github.com/TylerVigario/press/commit/a5d5586c73ef954d71fd8b7f5b8c5c128238e2a1)) - Tyler Vigario, Claude Opus 5.5
+- press's calibration is measured, on a Canon MF663Cdw at normal quality (#481) - ([073c1b3](https://github.com/TylerVigario/press/commit/073c1b3de56e6ccfc200504cf281b691220e2cb5)) - Tyler Vigario, Claude Opus 5.5
+#### Bug Fixes
+- the Canon MF663Cdw's rules are read at arm's length, at 0.5pt (#483) - ([8296731](https://github.com/TylerVigario/press/commit/829673102856302edaaa898c466ce41820196876)) - Tyler Vigario, Claude Opus 5.5
+#### Documentation
+- README's example of a part's argument is colophon's style, not stamp()'s (#488) - ([fb73342](https://github.com/TylerVigario/press/commit/fb733425487e57cc849c4ae1f2810c827c6480ff)) - Tyler Vigario, Claude Opus 5.5
+
+- - -
+
 ## [v0.11.0](https://github.com/TylerVigario/press/compare/v0.10.0..v0.11.0) - 2026-12-11
 #### Features
 - ok draws a square, bad an octagon and note none, as on safety signs, and every template takes shapes (#453) - ([9369fb1](https://github.com/TylerVigario/press/commit/9369fb1b4901bc1eb8cc713d7d76c29f32c662c2)) - Tyler Vigario, Claude Opus 5.5
