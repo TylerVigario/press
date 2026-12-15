@@ -7,14 +7,17 @@
 # value given two ways, as a sheet's padding given by axis and given by side, press's where it
 # leaves one out, is drawn the same; and each glyph a part sets on a fill of the document's own
 # reads 4.5:1 on it. A link a document's own link-note draws, under a template that installs
-# link-note too, is drawn once, as the template alone draws it.
+# link-note too, is drawn once, as the template alone draws it. A template given a value it sets
+# its head with draws its head otherwise than with its defaults.
 #
 #   sh .github/part-values.sh
 #
 # Run by CI on press's typst and on the oldest toolchain, with a Python. .github/part-values.typ
 # sets each case on a page of its own, under press's own calibration, an ink of 6, a fill of 1.5
 # and rules of 1pt, and records what each page draws; each page is read as typst writes it as
-# SVG, where each glyph's fill and each shape's fill, stroke and width name what it draws.
+# SVG, where each glyph's fill and each shape's fill, stroke and width name what it draws, and
+# two pages are compared by what each draws where. .github/part-values-templates.typ sets each
+# template's head with its defaults and with each value given.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -25,16 +28,64 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 py=${PRESS_PYTHON:-python3}
 
+mkdir "$tmp/templates"
+for given in brief:none brief:gap brief:gutter recipe:none recipe:gap; do
+    typst compile --root . --font-path fonts --ignore-system-fonts --format svg \
+        --input template="${given%:*}" --input arg="${given#*:}" \
+        .github/part-values-templates.typ "$tmp/templates/${given%:*}-${given#*:}-{p}.svg"
+done
+
 for cal in own ink-6 fill-1.5 rule-1; do
     mkdir "$tmp/$cal"
     typst compile --root . --font-path fonts --ignore-system-fonts --format svg \
         --input calibration="$cal" .github/part-values.typ "$tmp/$cal/{0p}.svg"
     typst query --root . --font-path fonts --ignore-system-fonts --input calibration="$cal" \
         .github/part-values.typ "<part-value>" --field value 2>/dev/null > "$tmp/$cal.json"
-    verdict=$("$py" - "$tmp/$cal" "$tmp/$cal.json" <<'SVG'
+    # shellcheck disable=SC2046 # the templates' pages, given once, with press's own calibration
+    verdict=$("$py" - "$tmp/$cal" "$tmp/$cal.json" $([ "$cal" != own ] || echo "$tmp/templates") \
+        <<'SVG'
 import glob, json, os, re, sys
-pages, records = sys.argv[1:]
+import xml.etree.ElementTree as ET
+pages, records = sys.argv[1:3]
+templates = sys.argv[3] if len(sys.argv) > 3 else None
 svg = {int(os.path.basename(n)[:-4]): open(n).read() for n in glob.glob(pages + "/*.svg")}
+# What a page draws and where, in the order it draws it: each glyph, shape and link with its
+# attributes and where it lands on the page. typst sets a frame it shares with another page in a
+# group of its own, and one it does not inline in its parent's, so two pages that draw the same
+# can differ as text; they are compared by this instead.
+def times(a, b):
+    return (a[0] * b[0] + a[2] * b[1], a[1] * b[0] + a[3] * b[1], a[0] * b[2] + a[2] * b[3],
+            a[1] * b[2] + a[3] * b[3], a[0] * b[4] + a[2] * b[5] + a[4],
+            a[1] * b[4] + a[3] * b[5] + a[5])
+def transform(t):
+    m = (1, 0, 0, 1, 0, 0)
+    for op, args in re.findall(r"([a-z]+)\(([^)]*)\)", t or ""):
+        v = [float(n) for n in args.replace(",", " ").split()]
+        if op == "translate":
+            m = times(m, (1, 0, 0, 1, v[0], v[1] if len(v) > 1 else 0))
+        elif op == "matrix":
+            m = times(m, tuple(v))
+        else:
+            sys.exit("part-values.sh reads no SVG transform %s(), which typst wrote" % op)
+    return m
+def drawing(text):
+    out = []
+    def walk(el, m):
+        tag = el.tag.rsplit("}", 1)[-1]
+        if tag in ("defs", "symbol", "linearGradient", "radialGradient", "clipPath"):
+            return
+        m = times(m, transform(el.get("transform")))
+        if tag in ("use", "path", "rect", "image"):
+            at = times(m, (1, 0, 0, 1, float(el.get("x", 0)), float(el.get("y", 0))))
+            attrs = sorted((k, v) for k, v in el.attrib.items() if k not in ("transform", "x", "y"))
+            out.append((tag, tuple(attrs), tuple(round(v, 3) for v in at)))
+        elif tag == "a":
+            out.append((tag, tuple(sorted(el.attrib.items()))))
+        for child in el:
+            walk(child, m)
+    walk(ET.fromstring(text), (1, 0, 0, 1, 0, 0))
+    return out
+def flat(page): return drawing(svg[page])
 def lin(v): return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
 def lum(h): return sum(w * lin(int(h[i:i + 2], 16) / 255)
                        for w, i in zip((0.2126, 0.7152, 0.0722), (0, 2, 4)))
@@ -89,7 +140,7 @@ for r in records:
 for (part, arg), v in cases.items():
     name = "%s(%s:)" % (part, arg)
     default, given = v["default"]["page"], v["given"]["page"]
-    if svg[default] == svg[given]:
+    if flat(default) == flat(given):
         no("%s draws the same as %s's defaults" % (name, part))
     mag = v["given"]["colour"]
     if any(mag in drawn(default)[k] for k in ("text", "fill", "stroke")):
@@ -120,7 +171,7 @@ for r in records:
                 no("%s sets text in #%s at %.2f:1 on its fill, #%s, under 4.5:1"
                    % (name, c, on(c, r["fill"]), r["fill"]))
 once = {r["variant"]: r["page"] for r in records if r["kind"] == "once"}
-if len(once) != 2 or svg[once["template"]] != svg[once["document"]]:
+if len(once) != 2 or flat(once["template"]) != flat(once["document"]):
     no("a link a document's own link-note draws, under a template that installs link-note, is "
        "drawn otherwise than the template alone draws it")
 same = {}
@@ -130,11 +181,24 @@ for r in records:
 if not same:
     no("no part was given a value two ways")
 for pair, v in same.items():
-    if svg[v["one"]] != svg[v["other"]]:
+    if flat(v["one"]) != flat(v["other"]):
         no("%s draw otherwise, given the same value" % pair)
+# A template's head, given a value it sets it with, against its defaults: each page 1, named
+# <template>-<value>-1.svg, and <template>-none-1.svg for the defaults.
+heads = 0
+if templates:
+    head = {os.path.basename(n)[:-6]: open(n).read() for n in glob.glob(templates + "/*-1.svg")}
+    for name, text in sorted(head.items()):
+        template, arg = name.split("-", 1)
+        if arg != "none":
+            heads += 1
+            if drawing(text) == drawing(head[template + "-none"]):
+                no("%s(%s:) draws its head the same as %s's defaults" % (template, arg, template))
+    if heads == 0:
+        no("no template was given a value")
 checked = sum(1 for r in records if r["kind"] in ("colour", "width", "on-fill"))
 changed = sum(1 for r in records if r["kind"] == "colour" and r["was"])
-print("ok %d %d %d" % (len(cases), checked, changed))
+print("ok %d %d %d %d" % (len(cases), checked, changed, heads))
 SVG
 )
     case $verdict in
@@ -151,4 +215,5 @@ SVG
     esac
     echo "part-values: given $cal, $3 pages of press's colours, lines and fills, drawn as it sets"
     [ "$cal" != own ] || echo "part-values: $2 cases, a part given one argument, draw what it gives"
+    [ "$cal" != own ] || echo "part-values: $5 cases, a template given one value for its head, draw it"
 done

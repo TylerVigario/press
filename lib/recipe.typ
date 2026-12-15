@@ -21,7 +21,8 @@
 // inks, tints and rules: tokens.typ's `calibration` says how. `shapes` is the shape each state
 // draws: `shapes: (ok: "circle")` changes ok's, and parts.typ's `shapes` gives press's. `lang` is
 // the card's language, `"es"` for Spanish: left out, it is the document's own, typst's English
-// unless it sets another.
+// unless it sets another. `gap`, part-gap, is the gap inside the head, between the header and the
+// introduction.
 //
 //   #show: recipe.with(title: [Black beans], yield: [serves 8], method: [stovetop],
 //     time: [about 40 min], intro: [A pot of beans for the week.])
@@ -29,7 +30,7 @@
   title: none, author: (), yield: none, method: none, time: none, intro: none, header: header,
   footer: footer(), preset: card, calibration: calibration, shapes: shapes, lang: auto, caps: true,
   depth: [Nothing past this point is needed to cook. Page 1 is the whole job.],
-  body,
+  gap: part-gap, body,
 ) = {
   let writer = _author(author)
   set page(.._page(preset, calibration), numbering: "1", footer: footer)
@@ -70,7 +71,7 @@
   // The head, its header and intro, is one part, with the part's own gaps inside.
   if header != none or intro != none {
     block(width: 100%, {
-      set par(spacing: _part-gap)
+      set par(spacing: gap)
       if header != none { header(meta: (yield, method, time).filter(x => x != none).join([ · ])) }
       if intro != none {
         if header != none { v(3pt) }

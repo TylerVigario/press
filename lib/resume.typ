@@ -18,11 +18,11 @@
 // under the role, for organisations that carry a place. `flush: true` sets the dates at the
 // right of the line instead, on a role's last line, where a parser that reads a page's text in
 // the order it is written still reads them in order. A page never ends on a role: the entry
-// stays with what follows it.
+// stays with what follows it, which it sets `gap`, part-gap, below it.
 //
 //   #entry([Network technician], [Valley Broadband], [2021 – present])
-#let entry(role, org, dates, stacked: false, flush: false) = block(width: 100%, above: 1em,
-  below: _part-gap, sticky: true, {
+#let entry(role, org, dates, stacked: false, flush: false, gap: part-gap) = block(width: 100%,
+  above: 1em, below: gap, sticky: true, {
   if flush {
     // The dates, pushed right. Joined to an empty box, so dates that do not fit on the line go to
     // the next one whole and still at the right: a line drops space that starts it, not a box.

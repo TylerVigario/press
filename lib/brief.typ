@@ -10,7 +10,8 @@
 // and the page. `meta` sits at the right of the header; `legend` is the line under it that
 // says what its colours mean: none, or the note and then the chips for the states its pages
 // carry, legend: ([Colour is state.], chip([SETTLED], "ok"), chip([DECIDE], "bad")), the note
-// kept apart from the chips however long it is.
+// kept apart from the chips by `gutter`, sides-gap, however long it is. `gap`, part-gap, is the
+// gap inside the head, between the header and the legend.
 // `header` is the header, which brief calls with `meta`: header.with(color: …) draws it with any
 // of header()'s arguments, and none leaves it out.
 // `footer` is the footer: none leaves it out, footer(status: [draft]) gives it a status, and
@@ -39,7 +40,7 @@
   title: none, author: (), meta: none, legend: none, header: header, footer: footer(),
   preset: card, calibration: calibration, shapes: shapes, lang: auto, caps: true,
   depth: [Nothing past this point is needed: what comes before it is the whole job.],
-  body,
+  gap: part-gap, gutter: sides-gap, body,
 ) = {
   let writer = _author(author)
   set page(.._page(preset, calibration), numbering: "1", footer: footer)
@@ -83,14 +84,14 @@
   // The head, its header and legend, is one part, with the part's own gaps inside.
   if header != none or legend != none {
     block(width: 100%, {
-      set par(spacing: _part-gap)
+      set par(spacing: gap)
       if header != none {
         header(meta: meta)
         v(4pt)
       }
       if legend != none {
         let (note, ..chips) = legend
-        grid(columns: (1fr, auto), column-gutter: _sides-gap,
+        grid(columns: (1fr, auto), column-gutter: gutter,
           align: (left + horizon, right + horizon),
           text(size: sz.micro, fill: ink-faint, note),
           chips.join([ #h(3pt) ]))

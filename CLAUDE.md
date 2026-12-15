@@ -39,7 +39,7 @@ needs it, built for both media, and offered to every document from the next rele
 | | what |
 |---|---|
 | `lib.typ` | the one file a document imports, which imports every file in `lib/` |
-| `lib/` | `tokens.typ` (colours, faces, sizes, presets, the calibration and `printer()`, the version), `parts.typ`, `composition.typ`, and a file for each template, with the parts only it uses: `letter.typ` holds the letter's, `resume.typ` the résumé's `entry` |
+| `lib/` | `tokens.typ` (colours, faces, sizes, gaps, presets, the calibration and `printer()`, the version), `parts.typ`, `composition.typ`, and a file for each template, with the parts only it uses: `letter.typ` holds the letter's, `resume.typ` the résumé's `entry` |
 | `press.toml` | `version`, the version last released, and `typst`, the oldest typst press works with |
 | `template/` | the starters `tools/new.sh` copies, `main.typ` (applying `brief`), `letter.typ` (applying `letter`), `recipe.typ` (applying `recipe`) and `resume.typ` (applying `resume`); each imports `../lib.typ` so it compiles in place |
 | `calibration.typ` | the print calibration sheet; imports `lib.typ` |
@@ -181,8 +181,9 @@ repository has.
   document's calibration sets it, and `_stroke` a line at least as wide as its floor. A stroke a
   part takes as an argument goes through `_stroked`, which draws any stroke typst takes as
   `_stroke` draws press's. Each value a part draws with is an argument, named as `lib/parts.typ`'s
-  head says; a new one goes into `part-values.typ`, and `part-values.sh` fails on one that
-  changes nothing the part draws. Text needs neither: `_calibrate`, which every template applies
+  head says; a new one goes into `part-values.typ`, one a template sets its head with into
+  `part-values-templates.typ`, and `part-values.sh` fails on one that changes nothing the part
+  draws. Text needs neither: `_calibrate`, which every template applies
   through `_house`, sets each of press's inks the calibration darkens, wherever the text is, and
   an equation with it, but not a smart quote on white: a rule that sets one costs it the kerning
   beside it (typst/typst#5353), so it keeps press's own ink there, and takes the darkened one

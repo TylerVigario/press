@@ -50,28 +50,38 @@
   },
   sheet: a => sheet((1fr, auto), ([Item], [Count]), [Bolts], [1,200], [Nuts], [800], blank: 1,
     ..a),
+  sheet-paragraphs: a => sheet((1fr,), ([Note],), [One.#parbreak()Two.], ..a),
+  signature: a => signature(name: [Pat Example], closing: [Yours,], signed: false, ..a),
+  entry: a => [#entry([Role], [Organisation], [2021 – present], ..a) What the role did.],
+  // Page two of a letter whose pages are numbered from the first.
+  continued: a => { counter(page).update(2); continued(..a) },
 )
 // (part, argument, value, where #e4007c is drawn): each argument a part takes for what it draws.
 #let cases = (
   ("eyebrow", "weight", 400, ()), ("eyebrow", "tracking", 0pt, ()),
   ("header", "weight", 400, ()), ("header", "fill", mag, ("text",)),
   ("header", "meta-size", 14pt, ()), ("header", "meta-fill", mag, ("text",)),
-  ("header", "rule-stroke", 1pt + mag, ("stroke",)),
+  ("header", "rule-stroke", 1pt + mag, ("stroke",)), ("header", "gap", 2em, ()),
+  ("header", "gutter", 5in, ()),
   ("callout", "fill", mag, ("fill",)), ("callout", "stroke", (left: 1pt + mag), ("stroke",)),
   ("callout", "inset", 2pt, ()), ("callout", "label-size", 14pt, ()),
-  ("callout", "color", mag, ("text", "stroke")),
+  ("callout", "color", mag, ("text", "stroke")), ("callout", "gap", 2em, ()),
   ("callout-ok", "color", mag, ("text", "fill", "stroke")),
   ("panel", "fill", mag, ("fill",)), ("panel", "stroke", 1pt + mag, ("stroke",)),
   ("panel", "inset", 2pt, ()), ("panel", "radius", 5pt, ()), ("panel", "label-size", 14pt, ()),
+  ("panel", "gap", 2em, ()),
   ("unit", "fill", mag, ("fill",)), ("unit", "stroke", (left: 1pt + mag), ("stroke",)),
   ("unit", "inset", 2pt, ()), ("unit", "size", 14pt, ()),
   ("unit", "color", mag, ("text", "fill", "stroke")), ("unit", "lead-weight", 400, ()),
+  ("unit", "gap", 2em, ()),
   ("code", "fill", mag, ("fill",)), ("code", "stroke", 1pt + mag, ("stroke",)),
   ("code", "inset", 2pt, ()), ("code", "radius", 5pt, ()),
   ("item", "weight", 400, ()), ("item", "body-indent", 20pt, ()), ("item", "below", 20pt, ()),
+  ("item", "gap", 2em, ()),
   ("steps", "weight", 400, ()), ("steps", "body-indent", 20pt, ()), ("steps", "spacing", 20pt, ()),
+  ("steps", "gap", 2em, ()),
   ("addendum", "stroke", (left: 2pt + mag), ("stroke",)), ("addendum", "inset", (left: 2em), ()),
-  ("addendum", "body-fill", mag, ("text",)),
+  ("addendum", "body-fill", mag, ("text",)), ("addendum", "gap", 2em, ()),
   ("flow", "stroke", 1pt + mag, ("stroke",)), ("flow", "inset", 2pt, ()),
   ("flow", "radius", 5pt, ()), ("flow", "size", 14pt, ()), ("flow", "arrow-fill", mag, ("text",)),
   ("chip", "fill", mag, ("fill",)), ("chip", "stroke", 1pt + mag, ("stroke",)),
@@ -81,12 +91,12 @@
   ("chip-unboxed", "color", mag, ("text", "fill")),
   ("decision", "size", 14pt, ()), ("decision", "weight", 400, ()),
   ("decision", "badge-inset", 6pt, ()), ("decision", "note-fill", mag, ("text",)),
-  ("decision", "below", 20pt, ()),
+  ("decision", "below", 20pt, ()), ("decision", "gap", 2em, ()),
   ("colophon", "size", 14pt, ()), ("colophon", "fill", mag, ("text",)),
   ("colophon", "style", "normal", ()),
-  ("colophon", "rule-stroke", 1pt + mag, ("stroke",)),
+  ("colophon", "rule-stroke", 1pt + mag, ("stroke",)), ("colophon", "gap", 2em, ()),
   ("src", "size", 14pt, ()), ("src", "fill", mag, ("text",)),
-  ("footer", "size", 14pt, ()), ("footer", "fill", mag, ("text",)),
+  ("footer", "size", 14pt, ()), ("footer", "fill", mag, ("text",)), ("footer", "gutter", 5in, ()),
   ("writein", "label-size", 14pt, ()), ("writein", "label-fill", mag, ("text",)),
   ("writein", "stroke", 1pt + mag, ("stroke",)),
   ("link-note", "fill", mag, ("text", "stroke")), ("link-note", "stroke", 1pt + mag, ("stroke",)),
@@ -101,7 +111,8 @@
   ("sheet", "stroke", 1pt + mag, ("stroke",)), ("sheet", "inset", 2pt, ()),
   ("sheet", "head-fill", mag, ("fill",)), ("sheet", "stripe-fill", mag, ("fill",)),
   ("sheet", "head-weight", 400, ()), ("sheet", "blank-height", 16mm, ()),
-  ("sheet", "blank-stroke", 1pt + mag, ("stroke",)),
+  ("sheet", "blank-stroke", 1pt + mag, ("stroke",)), ("sheet-paragraphs", "gap", 2em, ()),
+  ("signature", "gap", 2em, ()), ("entry", "gap", 2em, ()), ("continued", "gutter", 3in, ()),
 )
 // A page of one part, given its arguments, its record beside it: the footer in the page's footer,
 // and every page numbered 1 of 1, its footnotes from 1, so two pages differ only where the part
@@ -112,7 +123,7 @@
     (page: here().page()) + record)<part-value>]#if part != "footer" {
     within(parts.at(part)(a)) }])
 
-#show: base.with(title: [Part values], calibration: given)
+#show: base.with(title: [Part values], author: "press", calibration: given)
 #page(height: auto, sources(("k", [A source], "https://example.org")))
 #if sys.inputs.at("calibration", default: "own") == "own" {
   for (part, arg, value, where) in cases {

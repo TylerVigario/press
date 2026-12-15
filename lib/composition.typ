@@ -16,7 +16,8 @@
 // as code()'s. One that breaks keeps its label with the lead, as a callout does. Its tone's shape
 // goes before its label, as a callout's does, and `shape` changes it.
 #let unit(label, tone, lead, body, caps: true, breakable: auto, shape: auto, fill: paper-tint,
-  stroke: auto, inset: (x: 8pt, y: 6.5pt), size: sz.fine, color: auto, lead-weight: 700) = {
+  stroke: auto, inset: (x: 8pt, y: 6.5pt), size: sz.fine, color: auto, lead-weight: 700,
+  gap: part-gap) = {
   let pair = tones.at(tone)
   let stroke = if stroke == auto { (left: 2.5pt) } else { stroke }
   let color = if color == auto { pair.at(0) } else { color }
@@ -27,13 +28,13 @@
           stroke: _stroked-in(presets, stroke, color), fill: _cal-in(presets, fill),
           inset: inset, _on-tint(presets, fill)[
       #let spacing = par.spacing
-      #set par(spacing: _part-gap)
+      #set par(spacing: gap)
       #text(size: size, block(sticky: true,
         [#_shaped("unit", tone, shape, pairs: pairs, color: color)#eyebrow(label, color: color,
           caps: caps, size: size)]))
       #v(2.5pt)
       #text(size: size, weight: lead-weight)[#lead]
-      #if body != none [ #v(2.5pt) #text(size: size, _body(spacing, body)) ]
+      #if body != none [ #v(2.5pt) #text(size: size, _body(spacing, gap, body)) ]
     ]))
   }
 }
@@ -72,17 +73,18 @@
 // answer. Kept whole where it fits on a page, and let break where it is taller than one;
 // `breakable` is as code()'s.
 #let decision(n, q, note, color: bad, breakable: auto, size: sz.fine, weight: 700,
-  badge-inset: (x: 4.5pt, y: 3pt), note-fill: ink-soft, below: 5.5pt) = context _fit("decision",
+  badge-inset: (x: 4.5pt, y: 3pt), note-fill: ink-soft, below: 5.5pt,
+  gap: part-gap) = context _fit("decision",
   breakable, b => block(width: 100%, breakable: b, inset: (bottom: below))[
   #let spacing = par.spacing
-  #set par(spacing: _part-gap)
+  #set par(spacing: gap)
   #grid(columns: (auto, 1fr), gutter: 6pt, align: (left + top, left + top),
     box(fill: _cal(color), radius: 50%, inset: badge-inset,
       text(size: size, weight: weight, fill: white)[#n]),
     [
       #text(size: size, weight: weight)[#q]
       #v(1.5pt)
-      #text(size: size, fill: note-fill, _body(spacing, note))
+      #text(size: size, fill: note-fill, _body(spacing, gap, note))
     ])
 ])
 
@@ -153,7 +155,7 @@
 
 #let sheet(cols, head, size: sz.micro, blank: 0, across: 1, gutter: 9pt, breakable: auto,
   stroke: none, blank-stroke: 0.4pt + rule-hair, inset: (x: 5pt, y: 4pt), head-fill: slate-tint,
-  stripe-fill: paper-tint, head-weight: 700, blank-height: _pen, ..rows) = {
+  stripe-fill: paper-tint, head-weight: 700, blank-height: _pen, gap: part-gap, ..rows) = {
   assert(type(across) == int and across >= 1,
     message: "sheet(across:) takes a number of columns, 1 or more; got " + repr(across))
   assert(breakable in (auto, true, false),
@@ -178,7 +180,7 @@
   // A cell's code is set at the sheet's size, as its words are.
   let at-size(c, ..style) = {
     show raw: set text(size: size)
-    set par(spacing: _part-gap)
+    set par(spacing: gap)
     text(size: size, ..style, c)
   }
   let is-a(c, ..kinds) = type(c) == content and kinds.pos().contains(c.func())
@@ -472,7 +474,8 @@
 //   #signature(name: [Pat Example])
 //   #signature(name: [Sam Example], dated: false)
 #let signature(
-  name: auto, closing: none, signed: true, dated: true, width: 2.6in, words: (date: [Date]),
+  name: auto, closing: none, signed: true, dated: true, width: 2.6in, gap: part-gap,
+  words: (date: [Date]),
 ) = block(breakable: false, context {
   // An unknown arrangement fails rather than falling through to one that looks deliberate.
   assert(dated in (true, false, "below"),
@@ -491,7 +494,7 @@
     if query(between.after(last).before(here())).len() == 0 { last }
   }
   [#metadata(kept)<press-signature>]
-  set par(spacing: _part-gap)
+  set par(spacing: gap)
   if closing != none { closing }
   if not signed {
     if closing != none { parbreak() }
