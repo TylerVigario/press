@@ -5,7 +5,10 @@ parts, a template, and tools that stamp and audit what you build. It serves anyt
 one-page information sheet to a conversation piece, a manual or a book, and one PDF serves both
 the screen and the printer. Anyone can use it, under the AGPL (see [Licence](#licence)).
 
-This README ships in every release. Working on press itself? Its repository's
+This README ships in every release, so a copy of press holds the one for its own release. The
+one on press's repository page is main's, which can describe what no release holds yet:
+[the newest release](https://github.com/TylerVigario/press/releases/latest) links to its tag,
+whose README is that release's. Working on press itself? Its repository's
 [`CLAUDE.md`](https://github.com/TylerVigario/press/blob/main/CLAUDE.md) covers that.
 
 ## Why this exists
