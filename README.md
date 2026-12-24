@@ -142,7 +142,7 @@ press's tools are plain `sh` scripts, called the same way from any runner:
 | `sh third_party/press/tools/watch.sh docs/guide/main.typ` | recompiles on every save to `print/<same path>.watch.pdf`, a preview beside the stamped PDF; takes `--input` too |
 | `sh third_party/press/tools/clean.sh` | deletes `print/`; `.press-stamps` stays, so an unchanged page keeps its stamp |
 | `sh third_party/press/tools/stamp.sh <doc> <pdf> <flags>` | builds, stamping the PDF with when its content last changed and keeping the old time when nothing on the page changed; makes the output directory; then audits it, where the audit's tools are installed |
-| `sh third_party/press/tools/check.sh <doc> <pdf> third_party/press <flags>` | the audit alone, which refuses to run without its tools: typst warnings, fonts that are not vendored, characters no face draws, ink too near the edge, text off the paper, text printed on text, code that wraps, a PDF with no title |
+| `sh third_party/press/tools/check.sh <doc> <pdf> third_party/press <flags>` | the audit alone, which refuses to run without its tools: typst warnings, fonts neither press nor the repository holds, characters no face draws, ink too near the edge, text off the paper, text printed on text, code that wraps, a PDF with no title |
 | `sh third_party/press/tools/install-typst.sh <dir>` | installs the typst press is built and audited with into `<dir>`, pinned by version and digest, on Linux x86_64 or aarch64: for a repository's CI (see In CI below) |
 | `sh third_party/press/tools/fetch.sh <url> <file>` | downloads a file, trying again where the server or the network failed, though not on a missing file, and says on stderr how each try went: the host that answered each hop, its status and the IDs it gave the request, and how long the last try took. `install-typst.sh` downloads typst with it |
 
@@ -228,7 +228,8 @@ time and an unchanged page stays unchanged wherever, and by whatever, it is buil
 the stamp prints in UTC, never the building machine's own zone. `PRESS_TZ` names another zone for
 a build, over the file, and a tool's `--tz` for a run, over both: `build.sh --tz UTC`. The file
 takes `name = "value"` lines and `#` comments, and a build fails on a line it cannot read or a
-name it does not know, rather than printing in UTC unnoticed.
+name it does not know, rather than leaving a setting unread. Its one other setting is `fonts`,
+below.
 
 A build with **`SOURCE_DATE_EPOCH`** set, as a reproducible build sets it, takes it for the
 current time, as [its specification](https://reproducible-builds.org/specs/source-date-epoch/)
@@ -246,6 +247,35 @@ sh third_party/press/tools/build.sh --input version=1.4.0 docs/guide/main.typ
 The audit compiles the document with the same inputs. Another value is another build, never a
 `cached` one, and the page is stamped anew only where it prints differently, as a page that prints
 its version does at each release. A key that starts with `press-` is press's own, and is refused.
+
+**A repository brings its own fonts**, a display face for its titles or a script press's faces do
+not carry, in a folder it keeps them in and names in `.press.toml`:
+
+```toml
+fonts = "fonts"
+```
+
+Every build then gives typst that folder beside press's fonts, and the audit takes each face in it
+as vendored and still fails any other. A document names the face where it is to be used, with one of
+press's stacks after it for the characters it lacks:
+
+```typst
+#show: brief.with(
+  title: [Guide],
+  author: "Sam Example",
+  header: header.with(face: ("Libre Franklin", ..face-display)),
+)
+#show heading: set text(font: ("Libre Franklin", ..face-display))
+```
+
+The folder's path is from the repository's root, and a build fails on one that is not there or is
+outside the repository, whose fonts would make a page differ from one machine to the next. Keep it
+out of press's folder, which an update replaces, and commit each font's licence with it. typst reads
+`.ttf`, `.otf`, `.ttc` and `.otc` files, and no web font. Give each weight a file of its own: a
+variable font, one file for every weight, is drawn by typst 0.15, but 0.14 warns that it cannot,
+and the audit fails the warning. Where a face there goes by the name of one of press's, press's is
+drawn. Plain typst takes the folder as a second `--font-path fonts`, or in the environment as
+`TYPST_FONT_PATHS=third_party/press/fonts:fonts`, with a `;` between the two on Windows.
 
 ### From your runner
 
@@ -639,8 +669,8 @@ navy among them, the colour of the text on it is the document's.
 `slate`, `slate-tint`, `steel`, `ok`/`warn`/`bad` each with a `-tint`, and a safety message's
 `safety-red`, `safety-orange`, `safety-yellow` and `safety-blue`, ANSI Z535.1's as near as a screen
 shows them. Faces `face-text`, `face-display` and `face-sans` (Noto Sans), `face-mono` (Noto Sans
-Mono) and `face-math` (Noto Sans Math) — use these, never font names as strings. Sizes `sz.micro`
-8.6 · `fine` 9.4
+Mono) and `face-math` (Noto Sans Math) — use these, never the names of press's fonts as strings; a
+face the repository brings goes by its family's name. Sizes `sz.micro` 8.6 · `fine` 9.4
 · `small` 10.2 · `body` 11 · `lead` 12.5 · `head` 14.5 · `title` 21 · `hero` 28. Gaps
 `part-gap`, 0.55em, between a part's pieces, and `sides-gap`, 9pt, between the two sides of a
 header, a footer or a legend: a document's own part sets its pieces apart as press's do, with
@@ -662,7 +692,8 @@ When the vocabulary does not fit, build it in the document.
   **Read [`FONTS.md`](FONTS.md) before using any symbol, weight or style.**
 - **Some symbols are in no vendored face.** Noto's faces draw `✓ ✗ ▸ ⚠ ☐ ⛔ 📋` and many more,
   but `⚓ ♻ ⚙` render from typst's DejaVuSansMono and `⎋` from its NewCMMath, and **a character
-  no face draws, such as `🔧` or `漢`, prints as an empty box**. Build a probe and audit it.
+  no face draws, such as `🔧` or `漢`, prints as an empty box**. Build a probe and audit it. A face
+  that draws one can go in the repository's own fonts.
 - **`unit`, `callout`, `panel`, `safety-message`, `addendum`, `eyebrow`, and brief's, recipe's and
   résumé's headings uppercase their labels.** "pH" becomes "PH", "µS" becomes "ΜS" (a capital Mu). Pass
   `caps: false` to the part, or to the template for its headings, whenever case means something.
