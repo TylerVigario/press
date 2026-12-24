@@ -1060,10 +1060,51 @@
   if s == none { w.unstamped } else { [#w.updated #s] }
 }
 
+// The counts of a document's pages, one for each time their numbering starts again, so a page in
+// one says the total of its own: the page a count's first footer is on and its number, and the
+// same of its last. Each page's footer adds its page, and a number that does not climb from the
+// page before starts another count.
+#let _counts = state("press-counts", ())
+#let _count-page() = {
+  let (number, page) = (counter(page).get().first(), here().page())
+  _counts.update(counts => {
+    let last = counts.at(-1, default: none)
+    if last != none and last.last-page == page { return counts }
+    if last != none and number > last.last {
+      return counts.slice(0, -1) + (last + (last: number, last-page: page),)
+    }
+    counts + ((first: number, first-page: page, last: number, last-page: page),)
+  })
+}
+
+// The page's number in a footer, as the page's own `numbering` sets it, as typst's own footer
+// does: "i" prints ii, "1 / 1" and "1 of 1" print the total after it, and a function is given
+// both. A page with no numbering prints as "1 / 1" does. The total is typst's for the last count,
+// and for one before it the number of its last page, which may have no footer: the pages between
+// its last footer and the next count's first page are its own, that page taken for page 1 where
+// the next count's first footer comes after it.
+#let _page-number() = {
+  let shown = if page.numbering == none { "1 / 1" } else { page.numbering }
+  let (number, here-page) = (counter(page).get().first(), here().page())
+  // A pattern of one number, given two, repeats it for the second: "i" would set 2 of 5 as iiv.
+  // With another added after a mark, two numbers reach the mark only where the pattern has one.
+  if type(shown) == str and "\u{0}" in numbering(shown + "\u{0}1", 1, 1) {
+    return numbering(shown, number)
+  }
+  let counts = _counts.final()
+  let own = counts.position(c => c.first-page <= here-page and here-page <= c.last-page)
+  let total = if own == none or own == counts.len() - 1 { counter(page).final().first() } else {
+    let (count, next) = (counts.at(own), counts.at(own + 1))
+    count.last + calc.max(0, next.first-page - calc.max(1, next.first) - count.last-page)
+  }
+  numbering(shown, number, total)
+}
+
 // A page's footer, so a page parted from the rest still says what it is and which edition: the
-// document's title, and its status where it has one, on the left; updated() and the page of the
-// total on the right, as far from them as header() keeps its meta from its title, however long
-// the title. The title is the one the document names itself with, set document(title:)
+// document's title, and its status where it has one, on the left; updated() and the page's number
+// on the right, as far from them as header() keeps its meta from its title, however long the
+// title. The number is set as the page's own `numbering` sets it, "1 / 1" for the page of the
+// total, and the total is its own count's, where the numbering starts again. The title is the one the document names itself with, set document(title:)
 // or a template's title, as header() names it. `edition` is what it says of the edition: none
 // leaves it out, and updated(words: …) says it in other words. A title marked with unsourced()
 // counts once: typst's title() with the document's own title counts it, or header(), or with
@@ -1076,6 +1117,8 @@
   set text(size: size, fill: _cal(fill))
   // Tells the document's start, and the footers after this one, the title's marks are counted.
   [#metadata(none)<press-footer>]
+  // Ahead of the footer's text: within a line it would part the line's text in two.
+  _count-page()
   let footers = query(<press-footer>)
   let first = footers.len() > 0 and footers.first().location().page() == here().page()
   if first and query(<press-header>).len() == 0 and not _titled() {
@@ -1083,7 +1126,7 @@
   }
   grid(columns: (1fr, auto), column-gutter: gutter,
     align(left)[#_unmarked(document.title)#if status != none [ · #if first { status } else { _unmarked(status) }]],
-    align(right)[#if edition != none [#edition · ]#counter(page).display("1 / 1", both: true)])
+    align(right)[#if edition != none [#edition · ]#_page-number()])
 }
 
 

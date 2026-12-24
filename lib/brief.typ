@@ -15,8 +15,9 @@
 // `header` is the header, which brief calls with `meta`: header.with(color: …) draws it with any
 // of header()'s arguments, and none leaves it out.
 // `footer` is the footer: none leaves it out, footer(status: [draft]) gives it a status, and
-// footer(edition: …) other words. It is passed here because a set page rule after the header
-// would start a new page.
+// footer(edition: …) other words. `numbering` is its pages', typst's own, which the footer prints:
+// "1 / 1" is the page of the total, "1 of 1" says it in words, and "i" is the number alone. Both
+// are passed here because a set page rule after the header would start a new page.
 // `preset` is the page, and `calibration` is the printer's numbers, which set its margins, inks,
 // tints and rules: tokens.typ's `calibration` says how. `shapes` is the shape each state draws:
 // `shapes: (ok: "circle")` changes ok's, and parts.typ's `shapes` gives press's. `lang` is the
@@ -38,12 +39,12 @@
 //   = Reference — skip unless you need it <depth>
 #let brief(
   title: none, author: (), meta: none, legend: none, header: header, footer: footer(),
-  preset: card, calibration: calibration, shapes: shapes, lang: auto, caps: true,
-  depth: [Nothing past this point is needed: what comes before it is the whole job.],
+  numbering: "1 / 1", preset: card, calibration: calibration, shapes: shapes, lang: auto,
+  caps: true, depth: [Nothing past this point is needed: what comes before it is the whole job.],
   gap: part-gap, gutter: sides-gap, body,
 ) = {
   let writer = _author(author)
-  set page(.._page(preset, calibration), numbering: "1", footer: footer)
+  set page(.._page(preset, calibration), numbering: numbering, footer: footer)
   // press's rules for all a template sets, the same in each: its title and author, the
   // calibration, the shape each state draws, and how it sets code, equations, quotes, links and
   // the paragraph before a signature. _house, in parts.typ, says how.
