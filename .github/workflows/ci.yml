@@ -390,6 +390,15 @@ jobs:
       - *toolchain-poppler
       - run: sh .github/footer-gap.sh
 
+  page-number:
+    name: A footer prints a page's own numbering and the total of its own count
+    runs-on: ubuntu-latest
+    timeout-minutes: *timeout
+    steps:
+      - *checkout
+      - *toolchain-poppler
+      - run: sh .github/page-number.sh
+
   legend-gap:
     name: A brief's legend keeps its note apart from its chips, however long the note
     runs-on: ubuntu-latest
@@ -998,6 +1007,15 @@ jobs:
       - *checkout
       - *toolchain-oldest
       - run: sh .github/footer-gap.sh
+
+  oldest-page-number:
+    name: A footer prints a page's own numbering and the total of its own count, on the oldest toolchain
+    runs-on: ubuntu-latest
+    timeout-minutes: *timeout
+    steps:
+      - *checkout
+      - *toolchain-oldest
+      - run: sh .github/page-number.sh
 
   oldest-legend-gap:
     name: A brief's legend keeps its note apart from its chips, however long the note, on the oldest toolchain

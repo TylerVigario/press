@@ -17,23 +17,24 @@
 // `caps: false` keeps the headings' case, which upper() would change. `header` is the header,
 // which recipe calls with the yield, method and time as its `meta`: header.with(color: …) draws it
 // with any of header()'s arguments, and none leaves it out. `footer` is the footer: none leaves it
-// out. `preset` is the page, and `calibration` is the printer's numbers, which set its margins,
-// inks, tints and rules: tokens.typ's `calibration` says how. `shapes` is the shape each state
-// draws: `shapes: (ok: "circle")` changes ok's, and parts.typ's `shapes` gives press's. `lang` is
-// the card's language, `"es"` for Spanish: left out, it is the document's own, typst's English
-// unless it sets another. `gap`, part-gap, is the gap inside the head, between the header and the
-// introduction.
+// out. `numbering` is its pages', typst's own, which the footer prints, as in a brief. `preset` is
+// the page, and `calibration` is the printer's numbers, which set its margins, inks, tints and
+// rules: tokens.typ's `calibration` says how. `shapes` is the shape each state draws: `shapes: (ok:
+// "circle")` changes ok's, and parts.typ's `shapes` gives press's. `lang` is the card's language,
+// `"es"` for Spanish: left out, it is the document's own, typst's English unless it sets another.
+// `gap`, part-gap, is the gap inside the head, between the header and the introduction.
 //
 //   #show: recipe.with(title: [Black beans], yield: [serves 8], method: [stovetop],
 //     time: [about 40 min], intro: [A pot of beans for the week.])
 #let recipe(
   title: none, author: (), yield: none, method: none, time: none, intro: none, header: header,
-  footer: footer(), preset: card, calibration: calibration, shapes: shapes, lang: auto, caps: true,
+  footer: footer(), numbering: "1 / 1", preset: card, calibration: calibration, shapes: shapes,
+  lang: auto, caps: true,
   depth: [Nothing past this point is needed to cook. Page 1 is the whole job.],
   gap: part-gap, body,
 ) = {
   let writer = _author(author)
-  set page(.._page(preset, calibration), numbering: "1", footer: footer)
+  set page(.._page(preset, calibration), numbering: numbering, footer: footer)
   // press's rules for all a template sets, the same in each: its title and author, the
   // calibration, the shape each state draws, and how it sets code, equations, quotes, links and
   // the paragraph before a signature. _house, in parts.typ, says how.
