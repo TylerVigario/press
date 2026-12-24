@@ -426,6 +426,15 @@ jobs:
       - *toolchain-poppler
       - run: sh .github/legend-gap.sh
 
+  letter-header:
+    name: A letter's page-two header keeps 0.5in from the edge, whatever the name
+    runs-on: ubuntu-latest
+    timeout-minutes: *timeout
+    steps:
+      - *checkout
+      - *toolchain-poppler
+      - run: sh .github/letter-header.sh
+
   continued-gap:
     name: A letter's page-two header keeps its writer, date and page apart
     runs-on: ubuntu-latest
@@ -1088,6 +1097,15 @@ jobs:
       - *checkout
       - *toolchain-oldest
       - run: sh .github/legend-gap.sh
+
+  oldest-letter-header:
+    name: A letter's page-two header keeps 0.5in from the edge, whatever the name, on the oldest toolchain
+    runs-on: ubuntu-latest
+    timeout-minutes: *timeout
+    steps:
+      - *checkout
+      - *toolchain-oldest
+      - run: sh .github/letter-header.sh
 
   oldest-continued-gap:
     name: A letter's page-two header keeps its writer, date and page apart, on the oldest toolchain

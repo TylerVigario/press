@@ -170,15 +170,18 @@
   )
 }
 
-// A preset with room for running-head(): a top margin of 0.8in where the preset's own is less, and
-// the head 9pt above the body where the preset does not say, so the head stays 0.5in from the
-// paper's edge, as every preset keeps its ink.
-#let _headed(preset) = {
+// A preset with room for a head of one line, running-head() or a letter's continued(): a top margin
+// of 0.8in where the preset's own is less, and the head above the body by `ascent` where the preset
+// does not say, so the head stays 0.5in from the paper's edge, as every preset keeps its ink.
+// `ascent` is given the top margin, or none where the preset does not give it as a plain length.
+#let _headed(preset, ascent: top => 9pt) = {
   let m = preset.at("margin", default: auto)
   let given = if type(m) == dictionary { m } else { (rest: m) }
   let top = given.at("top", default: given.at("y", default: given.at("rest", default: auto)))
-  let short = type(top) == length and top.em == 0 and top < 0.8in
-  (header-ascent: 9pt, ..preset, ..if short { (margin: (..given, top: 0.8in)) })
+  let plain = type(top) == length and top.em == 0
+  let short = plain and top < 0.8in
+  let room = if short { 0.8in } else if plain { top }
+  (header-ascent: ascent(room), ..preset, ..if short { (margin: (..given, top: room)) })
 }
 
 // A preset set for a calibration: each margin widened by as much as the calibration's band at

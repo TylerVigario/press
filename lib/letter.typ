@@ -63,9 +63,15 @@
 
 // A header for page two onward: the writer, the date and the page number, so a page parted
 // from the first still says whose letter it is, each kept apart from the next by `gutter`,
-// sides-gap, however long the writer's name. Page one is left to the letterhead. In a
-// document of several letters, each letter's first page is the one its letterhead is on, left
-// to it, and its pages are numbered from there; with no letterhead, from the document's first.
+// sides-gap, however long the writer's name. The date is centred, and where the name is too long
+// to stand beside it there on one line, the date stands beside the page number instead, since a
+// header prints nearer the paper's edge by each line it wraps to. Page one is left to the
+// letterhead. In a document of several letters, each letter's first page is the one its
+// letterhead is on, left to it, and its pages are numbered from there; with no letterhead, from
+// the document's first.
+//
+// It prints 0.5in or more from the edge on a page with room for it, as reading has; letter()
+// makes the room on any.
 //
 //   #set page(..reading, header: continued())
 #let continued(gutter: sides-gap, words: (page: [Page])) = context {
@@ -78,8 +84,14 @@
     set text(size: sz.fine, fill: _cal(ink-soft))
     let dates = query(<press-dateline>).filter(m => m.location().page() <= here-page)
     let date = if dates.len() > 0 { dates.last().value }
-    grid(columns: (1fr, auto, 1fr), column-gutter: gutter, align: (left, center, right),
-      _writer(), if date != none { date }, [#w.page #n])
+    let (writer, number) = (_writer(), [#w.page #n])
+    layout(region => {
+      let side = (region.width - measure(date).width - 2 * gutter) / 2
+      let (columns, align) = if measure(writer).width <= side {
+        ((1fr, auto, 1fr), (start, center, end))
+      } else { ((1fr, auto, auto), start) }
+      grid(columns: columns, column-gutter: gutter, align: align, writer, date, number)
+    })
   }
 }
 
@@ -89,10 +101,12 @@
 // and, where it has them, enclosures(). `face` sets the letter, letterhead included, in the
 // face of a résumé it goes with, and `centred` centres the letterhead to match a centred head.
 // `header` is the header for page two onward: none leaves it out, and continued(words: …)
-// gives it other words. `contact` is a list of items, or one item alone. `preset` is the page,
-// reading by default: `preset: (..reading, paper: "a4")` sets the letter on A4. `calibration` is
-// the printer's numbers, which set its margins, inks, tints and rules: tokens.typ's
-// `calibration` says how. `shapes` is the shape each state draws: `shapes: (ok: "circle")` changes
+// gives it other words. The page has room for one line of it, 0.5in or more from the paper's
+// edge: a top margin under 0.8in, as card's is, is 0.8in where there is a header. `contact` is a
+// list of items, or one item alone. `preset` is the page, reading by default:
+// `preset: (..reading, paper: "a4")` sets the letter on A4. `calibration` is the printer's
+// numbers, which set its margins, inks, tints and rules: tokens.typ's `calibration` says how.
+// `shapes` is the shape each state draws: `shapes: (ok: "circle")` changes
 // ok's, and parts.typ's `shapes` gives press's. `lang` is the letter's language, `"es"` for
 // Spanish: left out, it is the document's own, typst's English unless it sets another.
 //
@@ -103,6 +117,10 @@
   header: continued(), preset: reading, calibration: calibration, shapes: shapes, lang: auto, body,
 ) = {
   let writer = _author(author)
+  // The header is above the body by 30% of the top margin, typst's own, or by as much less as keeps
+  // its foot 0.63in from the paper's edge, and so a line's capitals, accents and all, 0.5in.
+  let ascent(top) = if top == none { 30% } else { calc.min(0.3 * top, top - 0.63in) }
+  let preset = if header == none { preset } else { _headed(preset, ascent: ascent) }
   set page(.._page(preset, calibration), header: header)
   // press's rules for all a template sets, the same in each: its title and author, the
   // calibration, the shape each state draws, and how it sets code, equations, quotes, links and
