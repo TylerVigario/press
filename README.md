@@ -44,7 +44,8 @@ prints true, so every part is made for both:
 - **Commands are short and unwrapped,** so they copy cleanly from the screen and can be typed
   from paper.
 - **Pages keep all ink clear of the printer's band at every edge,** 0.5in unless a calibration
-  says otherwise, so printing at actual size never clips; on screen it is simply margin.
+  says otherwise, so printing at actual size never clips; on screen it is simply margin. Set for
+  a print shop, a page's colour runs past the cut instead.
 - **Self-contained.** If a fact is needed to act, it is in the document. A runbook kept beside
   the machine it describes is read exactly when that machine is down.
 
@@ -187,6 +188,12 @@ A form filled in is a `form()` page for each page of it, its answers placed with
 is a scan already. The point is an answer's own top-left, where its capitals begin, so an answer
 meant to stand on a blank's line goes above the line by its capitals' height, about seven
 tenths of its text size.
+
+**A page with bleed**, which a print shop cuts from a larger sheet, is measured from its cut. A
+colour or a picture that runs through the bleed, to the sheet's own edge, passes. Anything else is
+a finding where it is nearer the cut than the calibration's `edges`: text, on that colour or off
+it, a rule, and a colour that stops at the cut or short of the bleed, since a cut that wanders
+takes the one off or shows the paper beside the other.
 
 **A finding a document keeps on purpose** — a sent record that will not be restyled — is
 accepted in the document's own file, naming the pass and why; a file it imports or includes
@@ -336,14 +343,14 @@ that needs an option is built by calling the tool.
 
 - **typst 0.15 or newer.** An older one is refused with a message naming both versions.
 - **`sh`** for the tools. On Windows it comes with Git for Windows.
-- **The audit** needs poppler (`pdffonts`, `pdftotext`, `pdftoppm`, `pdftocairo`), a Python,
-  and a grep with PCRE (GNU grep; on macOS, `brew install grep`); a build without them is not
-  audited, though it still counts the open items and estimates, and fails while a form's
+- **The audit** needs poppler (`pdffonts`, `pdftotext`, `pdftoppm`, `pdftocairo`, `pdfinfo`), a
+  Python, and a grep with PCRE (GNU grep; on macOS, `brew install grep`); a build without them is
+  not audited, though it still counts the open items and estimates, and fails while a form's
   measuring grid is on or a line of a code block wraps, which need only typst.
   Where `PATH` finds the wrong one, name it: `PRESS_PDFTOTEXT`, `PRESS_PDFFONTS`,
-  `PRESS_PDFTOPPM`, `PRESS_PDFTOCAIRO`, `PRESS_PYTHON`, `PRESS_GREP` (`ggrep` on macOS). The
-  audit refuses a `pdftotext` that is not poppler's, and finds `pdftocairo` beside the one
-  `PRESS_PDFTOTEXT` names.
+  `PRESS_PDFTOPPM`, `PRESS_PDFTOCAIRO`, `PRESS_PDFINFO`, `PRESS_PYTHON`, `PRESS_GREP` (`ggrep`
+  on macOS). The audit refuses a `pdftotext` that is not poppler's, and finds `pdftocairo` and
+  `pdfinfo` beside the one `PRESS_PDFTOTEXT` names.
 - **just 1.55 or newer**, only to use `press.just`.
 
 ### On Windows
@@ -359,9 +366,9 @@ that needs an option is built by calling the tool.
   one wins, and the audit refuses it: builds say "not audited: pdftotext is not poppler's". No
   `PATH` order fixes this. Set `PRESS_PDFTOTEXT` in your user environment, with forward slashes,
   to `pdftotext.exe` in poppler's `Library/bin` (under
-  `%LOCALAPPDATA%/Microsoft/WinGet/Packages/`). The audit finds `pdftocairo` beside it. Git
-  bundles no `pdffonts` or `pdftoppm`; `PRESS_PDFFONTS` and `PRESS_PDFTOPPM` pin those the same
-  way if you want all three fixed.
+  `%LOCALAPPDATA%/Microsoft/WinGet/Packages/`). The audit finds `pdftocairo` and
+  `pdfinfo` beside it. Git bundles no `pdffonts` or `pdftoppm`; `PRESS_PDFFONTS` and
+  `PRESS_PDFTOPPM` pin those the same way if you want all three fixed.
 - **Set them again after `winget upgrade` updates poppler.** The folder they name carries
   poppler's version, `poppler-25.07.0`, and winget keeps no link to poppler that survives an
   upgrade, so an upgrade leaves them naming a folder that is gone. Builds still succeed, now
@@ -594,9 +601,9 @@ same words in another language are its `words`, every one given: `safety-message
 (danger: [Gefahr], warning: [Warnung], caution: [Vorsicht], notice: [Hinweis]))`.
 
 The parts that take any number of items, `letterhead`, `re`, `enclosures`, `units`, `sheet`,
-`steps`, `flow`, `src` and `sources`, take them by position. An argument given by name that a part
-does not take stops the build, naming it, as typst stops for any function: `letterhead(contact:
-[…])` is refused, where `letterhead([…])` prints the contact line.
+`steps`, `flow`, `banner`, `src` and `sources`, take them by position. An argument given by name
+that a part does not take stops the build, naming it, as typst stops for any function:
+`letterhead(contact: […])` is refused, where `letterhead([…])` prints the contact line.
 
 A part takes each value it draws with as an argument, press's own its default, so a document draws
 one otherwise without copying it: `callout.with(stroke: (left: 2pt))`, or `colophon.with(style:
@@ -635,6 +642,7 @@ navy among them, the colour of the text on it is the document's.
 | `callout(body, tone: "note", label: none, size:, shape: auto, caps: true, fill: auto, stroke: auto, inset: (x: 10pt, y: 8pt), label-size: sz.fine, color: auto, gap: part-gap)` | Aside that must not be missed. Its tone's shape goes before its label, or before its body where it has none; `shape` takes another, or none. |
 | `safety-message(signal, body, symbol: auto, caps: true, size: sz.body, color: auto, fill: white, stroke: 1pt, inset: (x: 8pt, y: 7pt), label-fill: auto, label-size: 1.5em, label-weight: 700, label-style: auto, label-tracking: 0.6pt, label-inset: (x: 8pt, y: 5pt), breakable: auto, words: (danger: [Danger], warning: [Warning], caution: [Caution], notice: [Notice]))` | What a hazard can do and how to avoid it, under its signal word: `signal` is `"danger"`, `"warning"`, `"caution"` or `"notice"`, as *Vocabulary* gives them. `color` is the word's panel and the border; the word is `label-size`, 1.5 times the message's. `symbol` is the safety alert symbol before every word but notice's, `none`, or content of the document's own. Kept whole or broken as `code`'s block is, its word never parted from its message. |
 | `panel(body, label: none, color: slate, caps: true, fill: none, stroke: 0.6pt + rule-mid, inset: 10pt, radius: 1pt, label-size: sz.fine, gap: part-gap)` | Boxed block, no tone semantics. |
+| `banner(..body, height: auto, fill: slate, body-fill: white, inset: 14pt, align: horizon, below: 1.5em)` | A band of colour that opens a page, a cover's or a chapter's: `banner(height: 2.5in)[#text(size: sz.hero, weight: 700)[Operator manual]]`. Its colour runs to the paper's edge as the printer allows: through the bleed on a page that has one, and to the band the printer cannot print, the calibration's `edges`, on a page that has none. Its words stand in the text column, in the same place either way. `height` is the band's, from the paper's edge, taller where its words need it; `inset` the space between the words and the band's foot, and `align` where they stand in it. With no words it is a strip of colour, which `#place(top, banner(height: 0.3in))` draws in the top margin and moves nothing. Lower on a page it is a band from side to side. It is drawn over the page's header, so a page it opens is given none, `header: none`; over two columns, `#place(top, scope: "parent", float: true, banner(…))`. |
 | `code(body, breakable: auto, fill: paper-tint, stroke: 0.6pt + rule-mid, inset: (x: 7pt, y: 6pt), radius: 1.5pt)` | Code-block treatment; the document installs it as a show rule, and under a template, which installs it, a rule of the document's own draws it otherwise: `#show raw.where(block: true): code.with(fill: none)`. A line too long for its block wraps, and the audit fails on it. A block is kept whole where it fits on a page, and one that does not fit starts the next; a block taller than a page breaks across pages. `breakable: true` lets it break at any page turn, and `false` keeps it whole, so that one taller than a page runs off its foot. |
 | `link-note(it, fill: slate, stroke: 0.5pt, offset: 1.6pt, note: true)` | Show rule for links: coloured and underlined, address footnoted for paper; in a page's header or footer, which typst sets no footnote from, the address in parentheses after the text. `stroke` is the underline, in the link's colour unless it names its own, and `none` draws none; `offset` is its distance below the text; `note: false` prints the link alone. Under a template, which installs it, a rule of the document's own draws links otherwise: `#show link: link-note.with(note: false)`. |
 | `item(n, title, body, color:, size:, breakable: auto, weight: 700, body-indent: 5pt, below: 6pt, gap: part-gap)` | One numbered entry: its number, its title and its body. Kept whole or broken as `code`'s block is. For a run of steps, `steps`. |
@@ -677,8 +685,8 @@ header, a footer or a legend: a document's own part sets its pieces apart as pre
 `card`, as many lines as a page holds, and `reading`, wide margins for a document read at length,
 each with a line of about 88 characters at `sz.body`, spread with `#set page(..card)`, and
 `calibration`, the printer's numbers they are set for, which every template takes by default;
-`printer()` gives each printer press records, and `calibrated(calibration)` hands back every
-preset set for a printer's own.
+`print-shop`, a shop's, whose pages bleed; `printer()` gives each printer press records, and
+`calibrated(calibration)` hands back every preset set for a printer's own.
 When the vocabulary does not fit, build it in the document.
 
 ### Traps
@@ -744,6 +752,7 @@ set by its own numbers, the calibration sheet's readings, given to a template as
 | key | the reading | what it sets |
 |---|---|---|
 | `edges: (top:, bottom:, left:, right:)` | 2 and 3: the band it cannot print at each edge, the larger of front and back | each margin, widened by as much as the band exceeds 0.48in, so the page's ink, its header and footer included, clears it; and the audit's floor at that edge |
+| `bleed:` | none, as a printer that prints on the paper itself has none: 0pt | the page's bleed, how far past the cut a print shop prints it; *A sheet a print shop cuts*, below |
 | `ink:` | 4: the lightest grey that reads, as its contrast, `6` for 6:1 | each of press's inks lighter than it, and each colour typst highlights code in, darkened to it, its hue kept; with no printer recorded, press's is warn's, 5.30:1 |
 | `fill:` | 5: the palest grey that prints an even fill | each of press's tints and safety colours paler than it, darkened to it; with no printer recorded, press's is paper-tint's, 1.07:1 |
 | `rule: (rule-hair:, rule-mid:, slate:, ink:)` | 6: the thinnest rule that prints unbroken in each colour | each line a part draws, at least as wide as the floor of the darkest of those colours no darker than its own; with no printer recorded, press's are the thinnest it draws, 0.4pt in rule-hair and 0.5pt in the others |
@@ -799,6 +808,35 @@ Every template takes a calibration, `base` among them, the template for a docume
 its own page. A page rule that spreads a preset itself, `#set page(..calibrated(calibration).card)`,
 is widened for the bands, but the audit holds it to press's own; a document that lays out its own
 page for a printer of its own takes `base`, which records them.
+
+**A sheet a print shop cuts.** Colour that runs to the paper's edge is printed past it, on a larger
+sheet, and the sheet is cut down through it. A document sent to a shop is set for one as for any
+printer: `print-shop` is a calibration whose `bleed` is 0.125in and whose `edges` keep all that
+does not bleed 0.25in inside the cut, the widest distance found among shops that ask for that
+bleed. The PDF's sheet is then the paper and its bleed, and its TrimBox is the cut, which the shop's
+software reads. A shop that asks for another bleed is `(..print-shop, bleed: 3mm)`, and one that
+asks for more room inside the cut is given its own `edges`.
+
+`banner()` runs its colour through that bleed, and on an office printer stops it at the printer's
+band, so one source makes both copies, and one with colour to the edge of a screen, which has no
+band to clear:
+
+```typ
+#let copy = sys.inputs.at("printer", default: "office")
+#let printers = (
+  office: calibration,
+  shop: print-shop,
+  screen: (edges: (top: 0pt, bottom: 0pt, left: 0pt, right: 0pt)),
+)
+#show: brief.with(title: [Operator manual], author: "Your name", header: none,
+  calibration: printers.at(copy))
+#banner(height: 2.5in)[#text(size: sz.hero, weight: 700)[Operator manual]]
+```
+
+`build.sh --input printer=shop` builds the shop's copy. Colour a document draws to the edge itself
+runs past the cut by `page.bleed`, read in context, and stops at the band where that is 0pt. A
+preset given a `bleed` of its own keeps it, as a book bound at one edge wants:
+`preset: (..card, bleed: (inside: 0pt, rest: 0.125in))`.
 
 `calibration.typ` measures a printer by numbers, each of its scales numbered by its value: the
 band it cannot print at each edge of each side of a sheet, whether it prints at actual size, and

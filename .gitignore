@@ -1,8 +1,8 @@
 # Rendered output — regenerate with typst
 print/
 
-# Python bytecode, written beside tools/*.py if one is ever imported rather than run
-# (running a script, as check does, writes none)
+# Python bytecode, written beside tools/*.py if one is imported by anything but press's own
+# passes, which write none
 __pycache__/
 
 # The stand-in scan .github/audit-cases.sh compiles for its scan cases, and removes after

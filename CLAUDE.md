@@ -44,7 +44,7 @@ needs it, built for both media, and offered to every document from the next rele
 | `template/` | the starters `tools/new.sh` copies, `main.typ` (applying `brief`), `letter.typ` (applying `letter`), `recipe.typ` (applying `recipe`) and `resume.typ` (applying `resume`); each imports `../lib.typ` so it compiles in place |
 | `calibration.typ` | the print calibration sheet; imports `lib.typ` |
 | `fonts/` | the vendored faces, and `fonts/licenses/` with each one's licence text |
-| `tools/` | what every runner calls, just among them: `new.sh`, `build.sh`, `all.sh`, `watch.sh`, `clean.sh`; beneath them `stamp.sh`, `check.sh`, `report.sh`, and the audit's two Python passes, and `inputs.sh`, which `build.sh`, `all.sh` and `watch.sh` read their `--input` options with; `settings.sh`, which `stamp.sh`, `check.sh` and `watch.sh` read a repository's `.press.toml` with, its zone and its folder of fonts; and `install-typst.sh`, which a repository's CI installs typst with, downloading through `fetch.sh`, which press's CI downloads its tools with too |
+| `tools/` | what every runner calls, just among them: `new.sh`, `build.sh`, `all.sh`, `watch.sh`, `clean.sh`; beneath them `stamp.sh`, `check.sh`, `report.sh`, and the audit's two Python passes, `ink-margin.py` and `line-overlap.py`, with `drawn.py`, which both read what a page draws with, and `inputs.sh`, which `build.sh`, `all.sh` and `watch.sh` read their `--input` options with; `settings.sh`, which `stamp.sh`, `check.sh` and `watch.sh` read a repository's `.press.toml` with, its zone and its folder of fonts; and `install-typst.sh`, which a repository's CI installs typst with, downloading through `fetch.sh`, which press's CI downloads its tools with too |
 | `press.just` | recipes for repositories that use just |
 | `README.md`, `FONTS.md`, `PRINTERS.md`, `LICENSE` | the consumer guide, the font account, how a printer is recorded for press, the AGPL |
 | `printers.csv` | the printers press's calibration is measured on, a row for each printing of the calibration sheet, which `lib/tokens.typ` reads |
@@ -200,6 +200,18 @@ repository has.
   the document's own sources mention `calibration`; `printers.sh` fails when the two disagree.
   Change both together. The band every preset clears is `_band`, 0.48in, and not press's own: a
   template widens a margin by as much as its calibration's band exceeds it, press's own among them.
+- **A page with bleed is measured from its cut, by what it draws and not by its pixels.** A
+  calibration's `bleed` is the page's own, which `_page` sets, and a preset's own wins over it;
+  its `edges` are then how far inside the cut the audit keeps all that does not bleed.
+  `ink-margin.py` reads each thing on such a page from `drawn.py`, pdftocairo's SVG as shapes,
+  images and glyphs, and passes a shape or an image that reaches the sheet's own edge. pdftocairo
+  shrinks a page to a whole number of points unless it is told `-noshrink -nocenter`, and then
+  drops what is off the first page's sheet, so pages are read in runs of one size. A new kind of
+  SVG element or a new typst's way of drawing one goes into `drawn.py`, and `bleed.sh` holds a
+  case for each kind there is.
+- **`banner()` is as tall wherever it stands.** What it draws above its words is `outset`, drawn
+  outside its block: a block whose height depends on the page it lands on moves to another page
+  and changes again, and typst gives up without settling it. `banner.sh` fails on any warning.
 - **The build record keys on everything typst does not list.** `stamp.sh`'s `key()` holds the
   fonts in each font path, typst's version, press's tools, the flags, a document's inputs among
   them, the zone and typst's environment; typst's `--deps` lists the rest. A new thing a build

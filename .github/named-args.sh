@@ -5,9 +5,9 @@
 #   sh .github/named-args.sh
 #
 # Run by CI on press's typst and on the oldest toolchain. .github/named-args.typ gives each of
-# letterhead, re, enclosures, units, sheet, steps, flow, src and sources an argument named
+# letterhead, re, enclosures, units, sheet, steps, flow, banner, src and sources an argument named
 # `extra`, and letterhead `contact` and `phone`, as letter() names them: each compile must fail
-# with the part's name and the argument's. Given only what they take, all nine must compile.
+# with the part's name and the argument's. Given only what they take, all ten must compile.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -24,8 +24,8 @@ compile() {
 }
 
 out=$(compile none) \
-    || { printf '%s\n' "$out" >&2; fail "the nine parts, given what they take, do not compile"; }
-for part in letterhead re enclosures units sheet steps flow src sources; do
+    || { printf '%s\n' "$out" >&2; fail "the ten parts, given what they take, do not compile"; }
+for part in letterhead re enclosures units sheet steps flow banner src sources; do
     if out=$(compile "$part"); then fail "$part() given an argument named extra compiles"; fi
     case $out in
         *"$part() takes no argument named \"extra\""*) echo "named-args: $part() stops on extra" ;;

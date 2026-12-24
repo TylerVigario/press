@@ -462,6 +462,24 @@ jobs:
       - *toolchain-poppler
       - run: sh .github/repo-fonts.sh
 
+  bleed:
+    name: A page with bleed is audited from its cut, and colour through it passes
+    runs-on: ubuntu-latest
+    timeout-minutes: *timeout
+    steps:
+      - *checkout
+      - *toolchain-poppler
+      - run: sh .github/bleed.sh
+
+  banner:
+    name: A banner runs through the bleed, or stops at the printer's band
+    runs-on: ubuntu-latest
+    timeout-minutes: *timeout
+    steps:
+      - *checkout
+      - *toolchain-poppler
+      - run: sh .github/banner.sh
+
   source-date:
     name: A build takes SOURCE_DATE_EPOCH for the current time, and no stamp is later
     runs-on: ubuntu-latest
@@ -1106,6 +1124,24 @@ jobs:
       - *checkout
       - *toolchain-oldest
       - run: sh .github/repo-fonts.sh
+
+  oldest-bleed:
+    name: A page with bleed is audited from its cut, and colour through it passes, on the oldest toolchain
+    runs-on: ubuntu-latest
+    timeout-minutes: *timeout
+    steps:
+      - *checkout
+      - *toolchain-oldest
+      - run: sh .github/bleed.sh
+
+  oldest-banner:
+    name: A banner runs through the bleed, or stops at the printer's band, on the oldest toolchain
+    runs-on: ubuntu-latest
+    timeout-minutes: *timeout
+    steps:
+      - *checkout
+      - *toolchain-oldest
+      - run: sh .github/banner.sh
 
   oldest-source-date:
     name: A build takes SOURCE_DATE_EPOCH for the current time, and no stamp is later, on the oldest toolchain

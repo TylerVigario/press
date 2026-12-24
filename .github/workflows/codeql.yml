@@ -6,8 +6,9 @@ name: CodeQL
 #             case is commit-convention.yml, which reads the pull request title,
 #             whatever its author typed, and must only ever hand it to a shell
 #             through env.
-#   python    tools/ink-margin.py and tools/line-overlap.py, which run on every
-#             consumer's machine against the PDFs their documents build to.
+#   python    tools/ink-margin.py and tools/line-overlap.py, and tools/drawn.py,
+#             which both read a page with: they run on every consumer's machine
+#             against the PDFs their documents build to.
 #
 # WHAT THIS DOES NOT SEE. Stated first, because a comment claiming a check exists is
 # what stops anyone checking by hand.

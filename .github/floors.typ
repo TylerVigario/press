@@ -76,6 +76,7 @@
 #item(1, [An item], [Its body.])
 #steps(([A step], [Its body.]), ([A step in warn], [Its body.], warn))
 #panel(label: [A panel])[Its body.]
+#banner[A band across the page.]
 #flow([a], [b], [c])
 #addendum([2026-01-01], [A later note.])
 #running-head(meta: [Its meta])
