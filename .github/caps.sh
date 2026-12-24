@@ -4,8 +4,8 @@
 #   sh .github/caps.sh
 #
 # Run by CI on press's typst and on the oldest toolchain, with poppler. .github/caps.typ sets a
-# unit, a callout, a panel, an addendum, an eyebrow and a template's two headings, each labelled
-# "pH" and its name, under brief, recipe and resume. With caps: false each label prints as written;
+# unit, a callout, a panel, an addendum, an eyebrow, a safety message and a template's two headings,
+# each labelled "pH" and its name, under brief, recipe and resume. With caps: false each label prints as written;
 # by default each prints in capitals. pdftotext reads a tracked label's letters with spaces
 # between some of them, so the text is read with its spaces taken out.
 set -eu
@@ -17,7 +17,7 @@ trap 'rm -rf "$tmp"' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-labels="heading subheading unit callout panel addendum eyebrow"
+labels="heading subheading unit callout panel addendum eyebrow safety"
 for template in brief recipe resume; do
     for caps in false true; do
         typst compile --root . --font-path fonts --ignore-system-fonts --input "template=$template" \

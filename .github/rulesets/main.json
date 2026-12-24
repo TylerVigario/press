@@ -145,6 +145,9 @@
             "context": "A running head names the section each page opens in"
           },
           {
+            "context": "A safety message sets its signal word in the panel ANSI Z535.4 gives it"
+          },
+          {
             "context": "A brief's legend keeps its note apart from its chips, however long the note"
           },
           {
@@ -338,6 +341,9 @@
           },
           {
             "context": "A running head names the section each page opens in, on the oldest toolchain"
+          },
+          {
+            "context": "A safety message sets its signal word in the panel ANSI Z535.4 gives it, on the oldest toolchain"
           },
           {
             "context": "A brief's legend keeps its note apart from its chips, however long the note, on the oldest toolchain"

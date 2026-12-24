@@ -7,8 +7,8 @@
 # Run by CI on press's typst and on the oldest toolchain, with poppler. typst aligns a thing within
 # the block it is in, and a block given no width is only as wide as its widest line, so a flow under
 # a short line would sit at the part's left edge. In the body of each part a document writes one
-# in, callout(), panel(), unit(), item(), decision() and addendum(), .github/part-align.typ sets a
-# short line, a flow and a line aligned right. The line aligned right must end within a part's
+# in, callout(), panel(), safety-message(), unit(), item(), decision() and addendum(),
+# .github/part-align.typ sets a short line, a flow and a line aligned right. The line aligned right must end within a part's
 # inset of the column's right edge, read from a line aligned right outside any part; and the flow
 # must be centred between the body's left edge, where the short line starts, and that end.
 set -eu
@@ -25,8 +25,9 @@ typst compile --root . --font-path fonts --ignore-system-fonts .github/part-alig
 pdftotext -bbox "$tmp/probe.pdf" "$tmp/boxes.html"
 column=$(word_box "$tmp/boxes.html" Columnend | awk '{ print $3 }')
 [ -n "$column" ] || fail "the line aligned right outside any part is missing"
-for part in Callout Panel Unit Item Decision Addendum; do
+for part in Callout Panel Safety Unit Item Decision Addendum; do
     name=$(printf '%s' "$part" | tr '[:upper:]' '[:lower:]')
+    [ "$name" != safety ] || name=safety-message
     left=$(word_box "$tmp/boxes.html" "${part}left" | awk '{ print $1 }')
     mid=$(word_box "$tmp/boxes.html" "${part}mid" | awk '{ print ($1 + $3) / 2 }')
     end=$(word_box "$tmp/boxes.html" "${part}end" | awk '{ print $3 }')

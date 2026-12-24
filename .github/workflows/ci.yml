@@ -408,6 +408,15 @@ jobs:
       - *toolchain-poppler
       - run: sh .github/running-head.sh
 
+  safety-message:
+    name: A safety message sets its signal word in the panel ANSI Z535.4 gives it
+    runs-on: ubuntu-latest
+    timeout-minutes: *timeout
+    steps:
+      - *checkout
+      - *toolchain-poppler
+      - run: sh .github/safety-message.sh
+
   legend-gap:
     name: A brief's legend keeps its note apart from its chips, however long the note
     runs-on: ubuntu-latest
@@ -1034,6 +1043,15 @@ jobs:
       - *checkout
       - *toolchain-oldest
       - run: sh .github/running-head.sh
+
+  oldest-safety-message:
+    name: A safety message sets its signal word in the panel ANSI Z535.4 gives it, on the oldest toolchain
+    runs-on: ubuntu-latest
+    timeout-minutes: *timeout
+    steps:
+      - *checkout
+      - *toolchain-oldest
+      - run: sh .github/safety-message.sh
 
   oldest-legend-gap:
     name: A brief's legend keeps its note apart from its chips, however long the note, on the oldest toolchain

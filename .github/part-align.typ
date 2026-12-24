@@ -18,6 +18,7 @@
 ]
 #callout(label: [Calloutlabel], body("Callout"))
 #panel(label: [Panellabel], body("Panel"))
+#safety-message("notice", body("Safety"))
 #unit([Unitlabel], "note", [Unitlead holds.], body("Unit"))
 #item(1, [Itemtitle], body("Item"))
 #decision(1, [Decisionquestion], body("Decision"))
