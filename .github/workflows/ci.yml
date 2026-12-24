@@ -399,6 +399,15 @@ jobs:
       - *toolchain-poppler
       - run: sh .github/page-number.sh
 
+  running-head:
+    name: A running head names the section each page opens in
+    runs-on: ubuntu-latest
+    timeout-minutes: *timeout
+    steps:
+      - *checkout
+      - *toolchain-poppler
+      - run: sh .github/running-head.sh
+
   legend-gap:
     name: A brief's legend keeps its note apart from its chips, however long the note
     runs-on: ubuntu-latest
@@ -1016,6 +1025,15 @@ jobs:
       - *checkout
       - *toolchain-oldest
       - run: sh .github/page-number.sh
+
+  oldest-running-head:
+    name: A running head names the section each page opens in, on the oldest toolchain
+    runs-on: ubuntu-latest
+    timeout-minutes: *timeout
+    steps:
+      - *checkout
+      - *toolchain-oldest
+      - run: sh .github/running-head.sh
 
   oldest-legend-gap:
     name: A brief's legend keeps its note apart from its chips, however long the note, on the oldest toolchain

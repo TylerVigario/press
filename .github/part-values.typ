@@ -26,6 +26,11 @@
 #let parts = (
   eyebrow: a => eyebrow([Label], ..a),
   header: a => header(meta: [Meta], ..a),
+  // The section it names is the last to start before it.
+  running-head: a => [
+    = A section of some length
+    #running-head(meta: [Meta], ..a)
+  ],
   callout: a => callout(label: [Label], ..a)[Body],
   callout-ok: a => callout(label: [Label], tone: "ok", ..a)[Body],
   panel: a => panel(label: [Label], ..a)[Body],
@@ -63,6 +68,11 @@
   ("header", "meta-size", 14pt, ()), ("header", "meta-fill", mag, ("text",)),
   ("header", "rule-stroke", 1pt + mag, ("stroke",)), ("header", "gap", 2em, ()),
   ("header", "gutter", 5in, ()),
+  ("running-head", "size", 14pt, ()), ("running-head", "weight", 400, ()),
+  ("running-head", "fill", mag, ("text",)), ("running-head", "color", mag, ("stroke",)),
+  ("running-head", "meta-size", 14pt, ()), ("running-head", "meta-fill", mag, ("text",)),
+  ("running-head", "rule-stroke", 1pt + mag, ("stroke",)), ("running-head", "gap", 2em, ()),
+  ("running-head", "gutter", 5in, ()),
   ("callout", "fill", mag, ("fill",)), ("callout", "stroke", (left: 1pt + mag), ("stroke",)),
   ("callout", "inset", 2pt, ()), ("callout", "label-size", 14pt, ()),
   ("callout", "color", mag, ("text", "stroke")), ("callout", "gap", 2em, ()),
@@ -140,6 +150,8 @@
   ("colophon", (fill: warn), "text", warn),
   ("footer", (fill: warn), "text", warn),
   ("header", (meta-fill: warn), "text", warn),
+  ("running-head", (fill: warn), "text", warn),
+  ("running-head", (meta-fill: warn), "text", warn),
   ("link-note", (fill: warn), "text", warn),
   ("link-note", (fill: warn), "stroke", warn),
   ("heading-band", (fill: warn), "fill", warn),
@@ -150,6 +162,7 @@
   ("panel", (fill: ok-tint), "fill", ok-tint),
   ("panel", (stroke: 0.6pt + warn), "stroke", warn),
   ("header", (rule-stroke: 1pt), "stroke", slate),
+  ("running-head", (rule-stroke: 1pt), "stroke", slate),
   ("callout", (stroke: (left: 1pt)), "stroke", slate),
   ("heading-label", (rule-stroke: 1pt), "stroke", rule-hair),
   ("sheet", (stroke: 1pt), "stroke", rule-hair),
@@ -184,6 +197,7 @@
   ("panel", (stroke: 0.1pt + rule-mid), "rule-mid"),
   ("colophon", (rule-stroke: 0.1pt + rule-hair), "rule-hair"),
   ("writein", (stroke: 0.1pt + ink), "ink"),
+  ("running-head", (rule-stroke: 0.1pt), "slate"),
   ("heading-label", (rule-stroke: 0.1pt + rule-hair), "rule-hair"),
   ("sheet", (stroke: 0.1pt + rule-hair), "rule-hair"),
   ("sheet", (blank-stroke: 0.1pt + rule-hair), "rule-hair"),

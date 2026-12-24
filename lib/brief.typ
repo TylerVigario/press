@@ -16,8 +16,11 @@
 // of header()'s arguments, and none leaves it out.
 // `footer` is the footer: none leaves it out, footer(status: [draft]) gives it a status, and
 // footer(edition: …) other words. `numbering` is its pages', typst's own, which the footer prints:
-// "1 / 1" is the page of the total, "1 of 1" says it in words, and "i" is the number alone. Both
-// are passed here because a set page rule after the header would start a new page.
+// "1 / 1" is the page of the total, "1 of 1" says it in words, and "i" is the number alone.
+// `running` is the head of each page after the first, running-head(), which says which section the
+// page opens in, for a document read or opened anywhere: brief widens the top margin where the
+// preset has no room for it, and none, the default, prints none. Each is passed here because a set
+// page rule after the header would start a new page.
 // `preset` is the page, and `calibration` is the printer's numbers, which set its margins, inks,
 // tints and rules: tokens.typ's `calibration` says how. `shapes` is the shape each state draws:
 // `shapes: (ok: "circle")` changes ok's, and parts.typ's `shapes` gives press's. `lang` is the
@@ -39,12 +42,16 @@
 //   = Reference — skip unless you need it <depth>
 #let brief(
   title: none, author: (), meta: none, legend: none, header: header, footer: footer(),
-  numbering: "1 / 1", preset: card, calibration: calibration, shapes: shapes, lang: auto,
-  caps: true, depth: [Nothing past this point is needed: what comes before it is the whole job.],
+  numbering: "1 / 1", running: none, preset: card, calibration: calibration, shapes: shapes,
+  lang: auto, caps: true,
+  depth: [Nothing past this point is needed: what comes before it is the whole job.],
   gap: part-gap, gutter: sides-gap, body,
 ) = {
   let writer = _author(author)
-  set page(.._page(preset, calibration), numbering: numbering, footer: footer)
+  assert(type(running) != function,
+    message: "brief(running:) takes running-head(…), called, or none; got a function")
+  set page(.._page(if running == none { preset } else { _headed(preset) }, calibration),
+    numbering: numbering, footer: footer, ..if running != none { (header: running) })
   // press's rules for all a template sets, the same in each: its title and author, the
   // calibration, the shape each state draws, and how it sets code, equations, quotes, links and
   // the paragraph before a signature. _house, in parts.typ, says how.
