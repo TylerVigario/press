@@ -697,7 +697,8 @@
 // The safety alert symbol: an equilateral triangle in `fill`, the letters' colour, round an
 // exclamation mark in `mark`, the panel's. It is drawn and not a character, so its mark is the
 // panel's colour whatever is behind it. It stands on the letters' baseline and is taller than
-// they are, as Z535.4's 6.3 has it, its corners rounded by `c`.
+// they are, as Z535.4's 6.3 has it, its corners rounded by `c`. Its pieces are placed from the left,
+// where place() would set them from the right in a script read that way, and part them.
 #let _alert(fill, mark) = context {
   let h = 1.25 * measure(text(top-edge: "cap-height", bottom-edge: "baseline")[X]).height
   let c = 0.12 * h
@@ -706,20 +707,20 @@
   let tall = h + c * calc.sqrt(3) / 4
   let half = tall / calc.sqrt(3)
   let (up, foot) = (c * calc.sqrt(3) / 2, c / 3)
-  let (left, top) = (-foot, h - tall)
+  let (x, y) = (-foot, h - tall)
   box(width: 2 * (half - foot), height: h, {
-    place(curve(fill: fill, stroke: none,
-      curve.move((left + c, h)),
-      curve.quad((left, h), (left + c / 2, h - up)),
-      curve.line((left + half - c / 2, top + up)),
-      curve.quad((left + half, top), (left + half + c / 2, top + up)),
-      curve.line((left + 2 * half - c / 2, h - up)),
-      curve.quad((left + 2 * half, h), (left + 2 * half - c, h)),
+    place(top + left, curve(fill: fill, stroke: none,
+      curve.move((x + c, h)),
+      curve.quad((x, h), (x + c / 2, h - up)),
+      curve.line((x + half - c / 2, y + up)),
+      curve.quad((x + half, y), (x + half + c / 2, y + up)),
+      curve.line((x + 2 * half - c / 2, h - up)),
+      curve.quad((x + 2 * half, h), (x + 2 * half - c, h)),
       curve.close()))
-    let (mid, w) = (left + half, 0.14 * h)
-    place(polygon(fill: mark, stroke: none, (mid - w / 2, 0.32 * h), (mid + w / 2, 0.32 * h),
-      (mid + 0.3 * w, 0.68 * h), (mid - 0.3 * w, 0.68 * h)))
-    place(dx: mid - w / 2, dy: 0.75 * h, circle(radius: w / 2, fill: mark, stroke: none))
+    let (mid, w) = (x + half, 0.14 * h)
+    place(top + left, polygon(fill: mark, stroke: none, (mid - w / 2, 0.32 * h),
+      (mid + w / 2, 0.32 * h), (mid + 0.3 * w, 0.68 * h), (mid - 0.3 * w, 0.68 * h)))
+    place(top + left, dx: mid - w / 2, dy: 0.75 * h, circle(radius: w / 2, fill: mark, stroke: none))
   })
 }
 
@@ -754,8 +755,8 @@
         set text(size: size)
         block(width: 100%, fill: panel, inset: label-inset, below: 0pt, sticky: true,
           _on-tint(presets, color, text(size: label-size, weight: label-weight, style: style,
-            tracking: label-tracking, fill: letters)[#if mark != none [#mark#h(0.4em)]#if caps {
-              upper(word) } else { word }]))
+            fill: letters)[#if mark != none [#mark#h(0.4em)]#eyebrow(word, color: letters,
+              caps: caps, size: 1em, weight: label-weight, tracking: label-tracking)]))
         block(width: 100%, inset: inset, above: 0pt, _on-tint(presets, fill, body))
       }))
   }

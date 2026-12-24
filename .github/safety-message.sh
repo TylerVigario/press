@@ -103,9 +103,13 @@ for page, (signal, colour, letters, italic, alert) in enumerate(PAGES, 1):
     def at_px(x, y):
         i = 3 * ((y - skip) * w + x)
         return list(px[i:i + 3])
-    right = max(b[2] for b, _ in line)
-    # Halfway along the panel, past its word, is the panel's own colour.
-    x_clear = int((right + 20) * k)
+    # The panel's text, from its first edge to its last: in a script read from the right the symbol
+    # is the last thing on it, over the message's end, and the panel is clear at its left.
+    rtl = case == "rtl"
+    lo = min([message[0]] + [b[0] for b, _ in line])
+    hi = max([message[2]] + [b[2] for b, _ in line])
+    # Past the text is the panel's own colour.
+    x_clear = int((lo - 20 if rtl else hi + 20) * k)
     middle = int((min(b[1] for b, _ in line) + max(b[3] for b, _ in line)) / 2 * k)
     panel = at_px(x_clear, middle)
     if case == "fill":
@@ -121,10 +125,9 @@ for page, (signal, colour, letters, italic, alert) in enumerate(PAGES, 1):
     while off(at_px(x_clear, foot + 1), panel) <= 1: foot += 1
 
     # Everything drawn on the panel, column by column: letters in one colour and nothing else.
-    left = int(message[0] * k)
     marks = {}
     for y in range(top, foot + 1):
-        for x in range(left - 4, int((right + 2) * k)):
+        for x in range(int(lo * k) - 4, int((hi + 2) * k)):
             c = at_px(x, y)
             if off(c, panel) > 1: marks.setdefault(x, []).append((y, c))
     odd = [c for col in marks.values() for _, c in col if off(c, letters) > 1]
@@ -136,6 +139,7 @@ for page, (signal, colour, letters, italic, alert) in enumerate(PAGES, 1):
         if last is None or x > last + 1: groups.append([])
         groups[-1].append(x)
         last = x
+    if rtl: groups.reverse()
     def span(g): return (min(marks[x][0][0] for x in g), max(marks[x][-1][0] for x in g))
 
     # The letters, by poppler's font for the word, and their height, a capital's.
@@ -145,6 +149,7 @@ for page, (signal, colour, letters, italic, alert) in enumerate(PAGES, 1):
     if style != italic: die(at + "sets its word %s" % ("upright" if italic else "in italic"))
     capital = span(groups[-1])
     cap = capital[1] - capital[0] + 1
+    left = int(message[0] * k)
     # The message's M: the first run of rows under the panel with ink at the message's left.
     dark = [y for y in range(foot + 2, foot + 400)
             if any(lum(at_px(x, y)) < .2 for x in range(left, left + int(6 * k)))]
@@ -163,7 +168,12 @@ for page, (signal, colour, letters, italic, alert) in enumerate(PAGES, 1):
     if triangle != (alert and case not in ("bare", "symbol")):
         die(at + ("draws a triangle before its word" if triangle else "draws no alert symbol"))
     if triangle:
-        if len(rows[1]) == widths[1]: die(at + "draws its alert symbol with no mark in it")
+        # The mark's stroke, halfway down, and its dot, below: each a gap in the middle of its row.
+        for part, r in (("stroke", rows[1]), ("dot", rows[2])):
+            gap = [x for x in range(r[0], r[-1]) if x not in r]
+            if not gap: die(at + "draws its alert symbol's mark with no " + part)
+            if abs(gap[0] + gap[-1] - first[0] - first[-1]) > 4:
+                die(at + "draws its alert symbol's mark off its middle, its %s" % part)
         if abs(y1 - capital[1]) > 2: die(at + "draws its alert symbol off its letters' line")
         if tall < cap: die(at + "draws its alert symbol shorter than its letters")
 PY
@@ -175,7 +185,7 @@ for template in base brief letter recipe resume; do
     build words "$template" || { cat "$tmp/err" >&2; fail "the words do not build under $template"; }
     judge words "$template"
 done
-for case in own-words fill bare symbol; do
+for case in own-words fill rtl bare symbol; do
     build "$case" base || { cat "$tmp/err" >&2; fail "$case does not build"; }
     judge "$case" base
 done

@@ -547,9 +547,10 @@ unless a document gives it, and note, no state at all, draws none. Every templat
 its chips, units, callouts and sections' headings, and every other state keeps press's. A part's
 own `shape` changes its own alone.
 
-A hazard's level is not a state, so it has a part of its own. `safety-message("warning")[Gas may be
-present in any manhole.]` sets the message under its signal word, in the panel ANSI Z535.4-2011
-gives the word, so a reader who knows it from a label on a machine reads the same thing here:
+A hazard's level is not a state, so it has a part of its own. `safety-message("warning")[Unplug the
+saw before you change its blade.]` sets the message under its signal word, in the panel ANSI
+Z535.4-2011 gives the word, so a reader who knows it from a label on a machine reads the same thing
+here:
 
 | signal | what it means | its panel |
 |---|---|---|
