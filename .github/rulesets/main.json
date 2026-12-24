@@ -163,6 +163,12 @@
             "context": "A repository's own fonts reach every build and pass its audit"
           },
           {
+            "context": "A page with bleed is audited from its cut, and colour through it passes"
+          },
+          {
+            "context": "A banner runs through the bleed, or stops at the printer's band"
+          },
+          {
             "context": "A callout's, panel's or unit's label stays on the page with what it heads"
           },
           {
@@ -362,6 +368,12 @@
           },
           {
             "context": "A repository's own fonts reach every build and pass its audit, on the oldest toolchain"
+          },
+          {
+            "context": "A page with bleed is audited from its cut, and colour through it passes, on the oldest toolchain"
+          },
+          {
+            "context": "A banner runs through the bleed, or stops at the printer's band, on the oldest toolchain"
           },
           {
             "context": "A callout's, panel's or unit's label stays on the page with what it heads, on the oldest toolchain"

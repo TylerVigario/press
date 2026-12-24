@@ -34,6 +34,7 @@
   callout: a => callout(label: [Label], ..a)[Body],
   callout-ok: a => callout(label: [Label], tone: "ok", ..a)[Body],
   panel: a => panel(label: [Label], ..a)[Body],
+  banner: a => [#banner(..(height: 3in) + a)[Body] After it.],
   safety-message: a => safety-message("warning", ..a)[Body],
   unit: a => unit([Label], "ok", [Lead], [Body], ..a),
   code: a => code-with(..a),
@@ -81,6 +82,9 @@
   ("panel", "fill", mag, ("fill",)), ("panel", "stroke", 1pt + mag, ("stroke",)),
   ("panel", "inset", 2pt, ()), ("panel", "radius", 5pt, ()), ("panel", "label-size", 14pt, ()),
   ("panel", "gap", 2em, ()),
+  ("banner", "height", 4in, ()), ("banner", "fill", mag, ("fill",)),
+  ("banner", "body-fill", mag, ("text",)), ("banner", "inset", 40pt, ()),
+  ("banner", "align", bottom, ()), ("banner", "below", 40pt, ()),
   ("safety-message", "symbol", none, ()), ("safety-message", "size", 14pt, ()),
   ("safety-message", "color", mag, ("fill", "stroke")), ("safety-message", "fill", mag, ("fill",)),
   ("safety-message", "stroke", 2pt + mag, ("stroke",)), ("safety-message", "inset", 2pt, ()),
@@ -164,6 +168,7 @@
   ("link-note", (fill: warn), "stroke", warn),
   ("heading-band", (fill: warn), "fill", warn),
   ("heading-label", (fill: warn), "text", warn),
+  ("banner", (fill: warn), "fill", warn),
   ("code", (fill: slate-tint), "fill", slate-tint),
   ("sheet", (head-fill: warn-tint), "fill", warn-tint),
   ("sheet", (stripe-fill: ok-tint), "fill", ok-tint),
@@ -249,6 +254,7 @@
 #for (part, made) in (
   ("callout", callout(fill: grey, tone: "ok", label: [Label], inks)),
   ("panel", panel(fill: grey, label: [Label], inks)),
+  ("banner", banner(fill: grey, body-fill: ink, inks)),
   ("unit", unit([Label], "warn", [Lead], inks, fill: grey)),
   // Its panel is not its fill, so its word is one that black sets, which reads on both.
   ("safety-message", safety-message("warning", fill: grey, inks)),

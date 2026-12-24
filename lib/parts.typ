@@ -128,7 +128,7 @@
 // and fill are contrasts on white, from 1 to 21, 6 for 6:1.
 #let _calibration(given) = {
   assert(type(given) == dictionary, message: "calibration takes a dictionary, (edges: (…), "
-    + "ink: …, fill: …, rule: (…)); got " + repr(given))
+    + "bleed: …, ink: …, fill: …, rule: (…)); got " + repr(given))
   for key in given.keys() {
     assert(key in calibration, message: "calibration takes " + calibration.keys().join(", ")
       + "; got " + key)
@@ -158,8 +158,12 @@
     assert(type(band) == length and band.em == 0 and band >= 0pt, message: "calibration's " + edge
       + " edge takes an absolute length, the band the printer cannot print; got " + repr(band))
   }
+  let bleed = given.at("bleed", default: calibration.bleed)
+  assert(type(bleed) == length and bleed.em == 0 and bleed >= 0pt, message: "calibration's bleed "
+    + "takes an absolute length, how far past the cut the page is printed; got " + repr(bleed))
   (
     edges: calibration.edges + edges,
+    bleed: bleed,
     ink: float(given.at("ink", default: calibration.ink)),
     fill: float(given.at("fill", default: calibration.fill)),
     rule: calibration.rule + rule,
@@ -180,9 +184,11 @@
 // A preset set for a calibration: each margin widened by as much as the calibration's band at
 // that edge exceeds 0.48in, _band, which every preset's ink, its header and footer included,
 // already clears. A header and a footer keep their distance from the body, so each moves with
-// its margin and clears the band too. A band no wider than 0.48in changes nothing.
+// its margin and clears the band too. A band no wider than 0.48in changes nothing. The page bleeds
+// by the calibration's bleed, unless the preset gives a bleed of its own.
 #let _page(preset, given) = {
-  let edges = _calibration(given).edges
+  let (edges, bleed) = _calibration(given)
+  let preset = if bleed > 0pt { (bleed: bleed, ..preset) } else { preset }
   let more = (:)
   for (edge, band) in edges { more.insert(edge, calc.max(0pt, band - _band)) }
   if more.values().all(m => m == 0pt) { return preset }
@@ -630,6 +636,87 @@
       eyebrow(label, color: color, caps: caps, size: label-size))) #v(4pt)]
     #_body(spacing, gap, body)
   ])
+}
+
+// What a page gives at one of its edges, its margin or its bleed, as a length: typst gives one for
+// every edge or a dictionary of them, the inside edge the bound one, which is the left of an odd
+// page and the right of an even one, or the other way about where the page is bound on the right,
+// as typst binds a language written right to left. auto stays auto. Called in context.
+#let _rtl = ("ar", "dv", "fa", "he", "ks", "pa", "ps", "sd", "ug", "ur", "yi")
+#let _at-edge(given, edge, page-number) = {
+  if type(given) == dictionary {
+    let bound-right = if page.binding != auto { page.binding == right } else if text.dir != auto {
+      text.dir == rtl
+    } else { text.lang in _rtl }
+    let inside = if calc.odd(page-number) != bound-right { "left" } else { "right" }
+    given = given.at(edge, default: given.at(if edge == inside { "inside" } else { "outside" },
+      default: 0pt))
+  }
+  if given == auto { return auto }
+  let given = given + 0% + 0pt
+  let of = if edge in ("left", "right") { page.width } else { page.height }
+  given.length.to-absolute() + if of == auto { 0pt } else { given.ratio * of }
+}
+
+// A band of colour that opens a page, a cover's or a chapter's, `body` on it in the text column.
+// Its colour runs to the paper's edge as the printer the page is set for allows: where the page
+// bleeds, through the bleed, so a cut that wanders shows no paper beside it; where it does not, to
+// the band the printer cannot print, the calibration's, so no printer clips it. The words stand in
+// the same place either way. Lower on a page it is a band across it, from side to side. It is drawn
+// over the page's header, so a page it opens is given none.
+//
+//   #banner(height: 2.5in)[#text(size: sz.hero, weight: 700)[Operator manual]]
+//
+// `height` is the band's, from the paper's edge where it opens the page; words that need more make
+// it taller, and auto is as tall as its words. `inset` is the space between the words and the
+// band's foot, and its head where it does not open the page. `align` is where the words stand in a
+// band taller than they are, and `below` the space after it. With no words, a height less than the
+// top margin draws a strip in it, and `#place(top, banner(height: 0.3in))` one that moves nothing.
+#let banner(..body, height: auto, fill: slate, body-fill: white, inset: 14pt, align: horizon,
+  below: 1.5em) = context {
+  let body = _positional("banner", body).join()
+  for (name, given) in (height: height, inset: inset) {
+    assert(type(given) == length or (name == "height" and given == auto), message: "banner("
+      + name + ":) takes a length; got " + repr(given))
+  }
+  assert(type(page.width) == length, message: "banner() runs to the paper's edges, so its page "
+    + "takes a width; got " + repr(page.width))
+  let margin(edge) = {
+    let given = _at-edge(page.margin, edge, 1)
+    if given != auto { given } else {
+      2.5 / 21 * if page.height == auto { page.width } else { calc.min(page.width, page.height) }
+    }
+  }
+  let head = margin("top")
+  let height = if height == auto { 0pt } else { height.to-absolute() }
+  let presets = _presets()
+  let edges = _calibration(_calibration-state.final()).edges
+  let words = block(width: 100%, inset: (bottom: inset),
+    _on-tint(presets, fill, text(fill: body-fill, body)))
+  // How tall the band is below the head of its words, in a column so wide.
+  let tall(width) = calc.max(0pt, height - head,
+    if body == none { 0pt } else { measure(words, width: width).height })
+  // The band above the head of its words is drawn outside the block, over the margin where it opens
+  // a page, and over the space above it, `over`, where it does not. So the block is as tall either
+  // way, and typst finds the page it stands on without the page changing its height.
+  let over = calc.max(if body == none { 0pt } else { inset.to-absolute() },
+    height - tall(page.width - margin("left") - margin("right")))
+  // Kept whole, so it is drawn for the page it moves to.
+  block(width: 100%, breakable: false, above: over + below, below: below,
+    layout(region => context {
+      let at = here().position()
+      let opens = at.y <= head + 0.5pt
+      // How far the colour runs past the words' column at an edge, `room` away.
+      let out(edge, room) = {
+        let bleed = _at-edge(page.bleed, edge, at.page)
+        if bleed > 0pt { room + bleed } else { calc.max(0pt, room - edges.at(edge)) }
+      }
+      block(width: 100%, height: tall(region.width), fill: _cal-in(presets, fill), outset: (
+        left: out("left", at.x), right: out("right", page.width - at.x - region.width),
+        top: if opens { out("top", at.y) } else { over },
+        bottom: if opens and body == none { calc.min(0pt, height - head) } else { 0pt },
+      ), std.align(align, words))
+    }))
 }
 
 // Code block treatment. Every template installs it, and a document without one installs it:

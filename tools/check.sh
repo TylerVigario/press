@@ -88,21 +88,24 @@
 #     of a stamp at -30° read 2.26pt of text on text through them, touching
 #     nothing.
 #   · The printable-area check additionally needs a Python and poppler's
-#     pdftoppm, and the line-overlap check a Python and poppler's pdftocairo.
+#     pdftoppm and pdfinfo, and pdftocairo for a page with bleed; and the
+#     line-overlap check a Python and poppler's pdftocairo.
 #     check refuses without a working interpreter, as it does without poppler;
 #     a build skips the passes it cannot run and says so. PRESS_PYTHON,
-#     PRESS_PDFTOPPM and PRESS_PDFTOCAIRO name each directly. The interpreter
-#     is found by EXECUTING a candidate, not by resolving a name — Windows
-#     ships a zero-byte python3 alias that answers `command -v` and then prints
-#     a Store advert, and turning that alias off leaves a working `python` and
-#     no `python3`. A name-based guard failed both ways: it ran a stub that
+#     PRESS_PDFTOPPM, PRESS_PDFINFO and PRESS_PDFTOCAIRO name each directly.
+#     The interpreter is found by EXECUTING a candidate, not by resolving a
+#     name — Windows ships a zero-byte python3 alias that answers `command -v`
+#     and then prints a Store advert, and turning that alias off leaves a
+#     working `python` and no `python3`. A name-based guard failed both ways: it ran a stub that
 #     could not work, and skipped where a working interpreter was present under
 #     the other name.
 #
 # The PRINTABLE-AREA check verifies that no ink comes nearer a paper edge than
 # the printer's band there: 0.48in at every edge, press's own calibration and the
 # 0.5in safe area the page presets are built around less a rendering tolerance, or
-# the bands a document's calibration declares, edge by edge (lib/tokens.typ).
+# the bands a document's calibration declares, edge by edge (lib/tokens.typ). A page
+# with bleed is measured from its cut, and a colour or a picture that runs through
+# the bleed to the sheet's own edge passes.
 #
 # The OVERLAP check reports any line of text printed on top of another. It and
 # the printable-area check catch LAYOUT faults rather than font ones, and they
@@ -444,19 +447,20 @@ printf '\302\240\n' | "$GREP" -qP '(*UTF)^[\p{Z}\p{Cf}]$' 2>/dev/null \
 # trusted; whatever it is aimed at still has to say poppler.
 PDFTOTEXT=${PRESS_PDFTOTEXT:-pdftotext}
 PDFFONTS=${PRESS_PDFFONTS:-pdffonts}
-# pdftocairo draws each glyph for the line-overlap check. It comes with poppler, beside its
-# pdftotext, so where PRESS_PDFTOTEXT names a path it is found there, and on Windows a pdftotext
-# named is all it takes; PRESS_PDFTOCAIRO names it directly. Git bundles none to find instead.
-if [ -n "${PRESS_PDFTOCAIRO:-}" ]; then
-    PDFTOCAIRO=$PRESS_PDFTOCAIRO
-else
+# pdftocairo draws what is on a page for the two Python passes, and pdfinfo gives a page's sheet and
+# its cut to the printable-area one. Each comes with poppler, beside its pdftotext, so where
+# PRESS_PDFTOTEXT names a path they are found there, and on Windows a pdftotext named is all it
+# takes; PRESS_PDFTOCAIRO and PRESS_PDFINFO name each directly. Git bundles neither to find instead.
+beside() {  # beside <tool>: its name, or its path where pdftotext has one
     case $PDFTOTEXT in
         */*) base=$(basename "$PDFTOTEXT")
              case $base in pdftotext*) suffix=${base#pdftotext} ;; *) suffix= ;; esac
-             PDFTOCAIRO="$(dirname "$PDFTOTEXT")/pdftocairo$suffix" ;;
-        *) PDFTOCAIRO=pdftocairo ;;
+             printf '%s\n' "$(dirname "$PDFTOTEXT")/$1$suffix" ;;
+        *) printf '%s\n' "$1" ;;
     esac
-fi
+}
+PDFTOCAIRO=${PRESS_PDFTOCAIRO:-$(beside pdftocairo)}
+PDFINFO=${PRESS_PDFINFO:-$(beside pdfinfo)}
 for spec in "PRESS_PDFTOTEXT $PDFTOTEXT" "PRESS_PDFFONTS $PDFFONTS"; do
     var=${spec%% *}; tool=${spec#* }
     command -v "$tool" >/dev/null 2>&1 \
@@ -625,20 +629,41 @@ did_not_run() {
     [ "$2" -eq 2 ] || echo "press: $1 could not run: $PY exited $2 before it finished" >&2
     rc=1
 }
-if [ -n "$PY" ] && [ -n "$optional" ] && ! command -v "${PRESS_PDFTOPPM:-pdftoppm}" >/dev/null 2>&1; then
-    # A build without pdftoppm skips this pass and says so; check reports it as the pass fails.
-    echo "press: skipping the printable-area check (no pdftoppm, which comes with poppler)" >&2
+# Both passes read what a page draws from pdftocairo's SVG, with Python's XML parser: the
+# line-overlap check every page's, and the printable-area check that of a page with bleed. A build
+# that lacks either skips what needs it and says why, `undrawn`; check runs the passes, and each
+# reports that it could not.
+undrawn=
+if [ -n "$PY" ] && [ -n "$optional" ]; then
+    if ! "$PY" -c 'import xml.parsers.expat' >/dev/null 2>&1; then
+        undrawn="$PY has no XML parser"
+    elif ! command -v "$PDFTOCAIRO" >/dev/null 2>&1; then
+        undrawn="no pdftocairo, which comes with poppler"
+    fi
+fi
+# A build without pdftoppm or pdfinfo skips the pass and says so; check reports it as the pass fails.
+unread=
+if [ -n "$PY" ] && [ -n "$optional" ]; then
+    command -v "$PDFINFO" >/dev/null 2>&1 || unread=pdfinfo
+    command -v "${PRESS_PDFTOPPM:-pdftoppm}" >/dev/null 2>&1 || unread=pdftoppm
+fi
+if [ -n "$unread" ]; then
+    echo "press: skipping the printable-area check (no $unread, which comes with poppler)" >&2
     skipped="$skipped ink-margin"
 elif [ -n "$PY" ]; then
-    # 3 is a finding (FINDING in the pass); anything else is the pass failing to run, which no
-    # acceptance covers. die() exits 2 and says why; any other status is Python's own, a script
-    # it could not parse or an error nothing caught, and is named here.
+    # 3 is a finding (FINDING in the pass), and 4 a page with bleed it was told it cannot draw;
+    # anything else is the pass failing to run, which no acceptance covers. die() exits 2 and says
+    # why; any other status is Python's own, a script it could not parse or an error nothing
+    # caught, and is named here.
     s=0
-    PRESS_PDFTOPPM="${PRESS_PDFTOPPM:-pdftoppm}" \
+    PRESS_PDFTOPPM="${PRESS_PDFTOPPM:-pdftoppm}" PRESS_PDFINFO="$PDFINFO" \
+        PRESS_PDFTOCAIRO="$PDFTOCAIRO" PRESS_UNDRAWN="$undrawn" \
         "$PY" "$press_root/tools/ink-margin.py" "$page" "$floor" "$pdf" || s=$?
     case $s in
         0) ;;
         3) found ink-margin ;;
+        4) echo "press: skipping the printable-area check, as the page has a bleed ($undrawn)" >&2
+           skipped="$skipped ink-margin" ;;
         *) did_not_run "the printable-area check" "$s"; skipped="$skipped ink-margin" ;;
     esac
 else
@@ -657,15 +682,8 @@ fi
 # checks, and check refuses there. It does
 # NOT share its instrument — see the module docstring for why the raster cannot
 # answer this and pdftotext can.
-if [ -n "$PY" ] && [ -n "$optional" ] && ! "$PY" -c 'import xml.parsers.expat' >/dev/null 2>&1; then
-    # A build whose python has no XML parser skips this pass and says so, as for pdftoppm above;
-    # check runs it, and the pass reports that it could not.
-    echo "press: skipping the line-overlap check ($PY has no XML parser)" >&2
-    skipped="$skipped text-on-text"
-elif [ -n "$PY" ] && [ -n "$optional" ] && ! command -v "$PDFTOCAIRO" >/dev/null 2>&1; then
-    # A build without pdftocairo skips this pass and says so, as without pdftoppm; check runs
-    # it, and the pass reports that it could not.
-    echo "press: skipping the line-overlap check (no pdftocairo, which comes with poppler)" >&2
+if [ -n "$undrawn" ]; then
+    echo "press: skipping the line-overlap check ($undrawn)" >&2
     skipped="$skipped text-on-text"
 elif [ -n "$PY" ]; then
     s=0

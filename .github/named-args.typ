@@ -15,6 +15,7 @@
 #if part == "steps" { steps(([Mix], [Stir.]), extra: 1) }
 #if part == "flow" { flow([Plan], [Build], extra: 1) }
 #if part == "src" { [A claim#src("a", extra: 1).] }
+#if part == "banner" { banner([Cover], extra: 1) }
 #if part == "sources" { sources(("a", [A source.], none), extra: 1) }
 #if part == "none" {
   letterhead([Town])
@@ -24,6 +25,7 @@
   sheet((1fr, 1fr), ([A], [B]), [C], [D])
   steps(([Mix], [Stir.]))
   flow([Plan], [Build])
+  banner([Cover])
   [A claim#src("a").]
   sources(("a", [A source.], none))
 }

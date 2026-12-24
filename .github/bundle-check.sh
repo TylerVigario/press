@@ -53,6 +53,7 @@ for f in lib.typ press.toml .gitignore .gitattributes calibration.typ press.just
          tools/new.sh tools/build.sh tools/all.sh tools/watch.sh tools/clean.sh \
          tools/stamp.sh tools/check.sh tools/report.sh tools/install-typst.sh tools/fetch.sh \
          tools/inputs.sh tools/settings.sh \
+         tools/ink-margin.py tools/line-overlap.py tools/drawn.py \
          fonts/licenses; do
     grep -qx "press/$f" "$tmp/tar.list" || fail "press/$f is missing from the bundle"
 done

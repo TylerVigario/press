@@ -201,6 +201,7 @@
     let reading = (
       edges: (top: number("edge-top-mm") * 1mm, bottom: number("edge-bottom-mm") * 1mm,
         left: number("edge-left-mm") * 1mm, right: number("edge-right-mm") * 1mm),
+      bleed: 0pt,
       ink: number("ink"),
       fill: number("fill"),
       rule: (rule-hair: number("rule-hair-pt") * 1pt, rule-mid: number("rule-mid-pt") * 1pt,
@@ -230,6 +231,7 @@
   let of(..path) = _median(readings.map(r => path.pos().fold(r, (v, k) => v.at(k))))
   (mode, if readings.len() > 0 { (
     edges: ("top", "bottom", "left", "right").map(e => (e, of("edges", e))).to-dict(),
+    bleed: 0pt,
     ink: of("ink"),
     fill: of("fill"),
     rule: ("rule-hair", "rule-mid", "slate", "ink").map(c => (c, of("rule", c))).to-dict(),
@@ -247,6 +249,11 @@
 // the audit fails ink within 17 mm of the bottom edge. A band no wider than 0.48in leaves the
 // margins as they are, and one narrower than this one's lets the audit pass ink nearer that edge.
 //
+// `bleed` is how far past the paper's edge the page is printed, for a print shop, which prints on a
+// larger sheet and cuts it down, so colour can run to the edge; 0pt for a printer that prints on
+// the paper itself. A template sets the page's own bleed to it, and `edges` is then how far inside
+// the cut all that does not run through the bleed is kept.
+//
 // `ink` is the lightest text ink that reads, reading 4, as its contrast on white: every ink of
 // press's lighter than it is darkened, its hue kept, until it reaches it. `fill` is the palest
 // fill that prints even, reading 5: every tint paler than it is darkened to it. `rule` is the
@@ -263,10 +270,20 @@
 // and calibrated() hands back the presets set for them, for what a document draws itself.
 #let calibration = if _medians.normal != none { _medians.normal } else { (
   edges: (top: _band, bottom: _band, left: _band, right: _band),
+  bleed: 0pt,
   ink: calc.min(.._inks.values().map(_contrast)),
   fill: calc.min(.._tints.values().map(_contrast)),
   rule: (rule-hair: 0.4pt, rule-mid: 0.5pt, slate: 0.5pt, ink: 0.5pt),
 ) }
+
+// A print shop, as a calibration: the bleed shops ask for, 0.125in, and the widest of the distances
+// they ask what does not bleed to keep inside the cut, 0.125in to 0.25in, so a page set for it is
+// one any of them takes. Its ink, fill and rules are press's own. A shop that asks for others is
+// this one with them changed, `(..print-shop, bleed: 3mm)`.
+#let print-shop = (
+  edges: (top: 0.25in, bottom: 0.25in, left: 0.25in, right: 0.25in),
+  bleed: 0.125in,
+)
 
 // A printer printers.csv records, as a calibration, by the make and model it is recorded under,
 // in the mode it was printed in, normal or economy: that printer's latest printing in that mode.

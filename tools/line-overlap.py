@@ -53,7 +53,14 @@ slant a glyph set of its own, so each set advances one way.
 A footnote marker sits on a raised baseline of its own, so it is a line of its
 own, beside its word and touching no glyph of it, as a marker should.
 """
-import math, os, re, subprocess, sys, tempfile, pathlib
+import math, os, re, sys, tempfile, pathlib
+
+# drawn.py is found beside this file, whatever Python is told of paths, and leaves no bytecode in
+# press's folder, which a repository holds.
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from drawn import (FINDING, IDENTITY, SVG, UNDRAWN, at, box, die, glyph_hulls, mul, pages, parse,
+                   run, svg, target, transform)
 
 # Two glyphs of different lines must overlap by more than this to be reported:
 # their outlines' hulls, by how far one must move to clear the other. Not tuned
@@ -64,69 +71,13 @@ import math, os, re, subprocess, sys, tempfile, pathlib
 # slanted, overlap by 3.98pt and more.
 EPSILON_PT = 0.5
 
-# A finding exits 3, a status Python never gives of its own accord: it exits 1 for an exception
-# nothing caught and for a script it cannot parse, as a Python older than this file's syntax
-# does, and 2 when it cannot open the script. check reads only 3 as a finding, so a Python that
-# fails before a line of the pass runs is never a finding a document has accepted.
-FINDING = 3
-
-def die(msg):
-    """The pass could not run: exit 2, apart from FINDING, so check never takes a missing or
-    broken tool for a finding a document has accepted."""
-    print(msg, file=sys.stderr)
-    sys.exit(2)
-
 PDFTOTEXT = os.environ.get("PRESS_PDFTOTEXT", "pdftotext")
-PDFTOCAIRO = os.environ.get("PRESS_PDFTOCAIRO", "pdftocairo")
-
-# Poppler escapes &, < and > in word text, so a parser is correct here and a
-# naive split is not. ElementTree is stdlib, which keeps this dependency-free.
-import xml.etree.ElementTree as ET
-
-
-def run(tool, var, args, pdf, what):
-    """Run a poppler tool on the PDF, or say why it could not run."""
-    try:
-        subprocess.run([tool, *args], check=True,
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    except FileNotFoundError:
-        # Same reasoning as ink-margin.py: without this the failure is a bare
-        # traceback naming neither the missing tool nor the remedy.
-        die(f"press: overlap check needs poppler; {tool} not found\n"
-            f"       set {var} to poppler's binary if it is not on PATH")
-    except OSError as e:
-        # FOUND but not runnable. Aiming PRESS_PDFTOTEXT at a shell script on
-        # Windows raises WinError 193 rather than FileNotFoundError, and the bare
-        # traceback for that names CreateProcess instead of the variable that
-        # caused it. Measured while testing the branch above.
-        die(f"press: {tool} could not be run ({e})\n"
-            f"       {var} must name an executable, not a script")
-    except subprocess.CalledProcessError:
-        die(f"press: {tool} could not read {pdf} {what}")
-
-
-def parse(text, tool, var, what):
-    """XML a poppler tool wrote, or say it is not usable."""
-    try:
-        return ET.fromstring(text)
-    except ImportError:
-        # Importing ElementTree always succeeds; a Python built without expat fails here,
-        # at the first parse, and its traceback would name neither the check nor a remedy.
-        # The pass did not run, which is not a page with nothing on it: exit 2, never 0.
-        die("press: the line-overlap check needs a python with an XML parser (expat); this one\n"
-            "       has none: set PRESS_PYTHON to one that has")
-    except ET.ParseError as e:
-        # A truncated or non-XML answer means the binary is not producing what it
-        # should, which is a tooling fault rather than a document one. A bare
-        # ParseError traceback names neither the cause nor the remedy.
-        die(f"press: {tool} did not return usable {what} ({e})\n"
-            f"       set {var} to poppler's {pathlib.Path(tool).stem} if it is not on PATH")
 
 
 def words_by_page(pdf, tmp):
     """[(xMin, xMax, yMin, yMax, text)] per page: the words, to name a finding by."""
     out = pathlib.Path(tmp) / "layout.xml"
-    run(PDFTOTEXT, "PRESS_PDFTOTEXT", ["-bbox-layout", pdf, str(out)], pdf, "as text")
+    run(PDFTOTEXT, "PRESS_PDFTOTEXT", ["-bbox-layout", pdf, str(out)], pdf, "read as text")
     xml = out.read_text(encoding="utf-8", errors="replace")
     # Namespaced by poppler; strip it rather than carry a prefix everywhere.
     root = parse(re.sub(r'\sxmlns="[^"]+"', "", xml, count=1), PDFTOTEXT, "PRESS_PDFTOTEXT",
@@ -137,132 +88,6 @@ def words_by_page(pdf, tmp):
 
 
 # --- Each glyph as drawn, from pdftocairo's SVG ---------------------------------------------
-
-SVG = "{http://www.w3.org/2000/svg}"
-HREFS = ("{http://www.w3.org/1999/xlink}href", "href")
-NUM = r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"
-IDENTITY = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
-# Not drawn where they stand: definitions, clips, masks and paints are drawn only through a
-# reference, and a glyph only through a <use>.
-UNDRAWN = {"defs", "clipPath", "mask", "pattern", "symbol", "marker", "linearGradient",
-           "radialGradient", "style", "title", "desc", "metadata"}
-
-
-def mul(m, n):
-    """m after n, as SVG composes a transform list: the point goes through n, then m."""
-    a, b, c, d, e, f = m
-    A, B, C, D, E, F = n
-    return (a * A + c * B, b * A + d * B, a * C + c * D, b * C + d * D,
-            a * E + c * F + e, b * E + d * F + f)
-
-
-def at(m, x, y):
-    return (m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5])
-
-
-def transform(s):
-    """An SVG transform list, as one matrix."""
-    m = IDENTITY
-    for name, args in re.findall(r"(\w+)\s*\(([^)]*)\)", s or ""):
-        v = [float(x) for x in re.findall(NUM, args)]
-        if name == "matrix" and len(v) == 6:
-            n = tuple(v)
-        elif name == "translate" and v:
-            n = (1, 0, 0, 1, v[0], v[1] if len(v) > 1 else 0)
-        elif name == "scale" and v:
-            n = (v[0], 0, 0, v[1] if len(v) > 1 else v[0], 0, 0)
-        elif name == "rotate" and v:
-            r = math.radians(v[0])
-            n = (math.cos(r), math.sin(r), -math.sin(r), math.cos(r), 0, 0)
-            if len(v) == 3:
-                n = mul(mul((1, 0, 0, 1, v[1], v[2]), n), (1, 0, 0, 1, -v[1], -v[2]))
-        elif name == "skewX" and v:
-            n = (1, 0, math.tan(math.radians(v[0])), 1, 0, 0)
-        elif name == "skewY" and v:
-            n = (1, math.tan(math.radians(v[0])), 0, 1, 0, 0)
-        else:
-            die(f"press: {PDFTOCAIRO} drew a transform the line-overlap check does not read: "
-                f"{name}({args})")
-        m = mul(m, n)
-    return m
-
-
-def outline(d):
-    """Points on a path's outline: each segment's ends, and three points along each curve.
-    cairo writes absolute M, L, C and Z; the rest of SVG's path commands are read too."""
-    toks = re.findall(r"[A-Za-z]|" + NUM, d)
-    pts, i, cmd = [], 0, None
-    x = y = sx = sy = 0.0
-
-    def take(n):
-        nonlocal i
-        v = [float(t) for t in toks[i:i + n]]
-        i += n
-        return v if len(v) == n else None
-
-    def along(ctrl):
-        # A Bézier curve's points at a quarter, a half and three quarters of the way: its
-        # control points weighed by the Bernstein polynomials, 1 2 1 for a quadratic and
-        # 1 3 3 1 for a cubic.
-        k = len(ctrl) - 1
-        weights = (1, 2, 1) if k == 2 else (1, 3, 3, 1)
-        for t in (0.25, 0.5, 0.75):
-            pts.append(tuple(sum(w * (1 - t) ** (k - j) * t ** j * p[a]
-                                 for j, (w, p) in enumerate(zip(weights, ctrl))) for a in (0, 1)))
-    while i < len(toks):
-        if toks[i].isalpha():
-            cmd = toks[i]
-            i += 1
-            if cmd in "Zz":
-                x, y = sx, sy
-            continue
-        if cmd is None:
-            i += 1
-            continue
-        ox, oy = (x, y) if cmd.islower() else (0.0, 0.0)
-        c = cmd.upper()
-        n = {"M": 2, "L": 2, "T": 2, "H": 1, "V": 1, "C": 6, "S": 4, "Q": 4, "A": 7}.get(c)
-        v = take(n) if n else None
-        if v is None:
-            break
-        if c == "H":
-            x = ox + v[0]
-        elif c == "V":
-            y = oy + v[0]
-        elif c == "C":
-            along([(x, y), (ox + v[0], oy + v[1]), (ox + v[2], oy + v[3]), (ox + v[4], oy + v[5])])
-            x, y = ox + v[4], oy + v[5]
-        elif c == "Q":
-            along([(x, y), (ox + v[0], oy + v[1]), (ox + v[2], oy + v[3])])
-            x, y = ox + v[2], oy + v[3]
-        else:
-            x, y = ox + v[-2], oy + v[-1]
-        if c == "M":
-            sx, sy = x, y
-            cmd = "l" if cmd == "m" else "L"
-        pts.append((x, y))
-    return pts
-
-
-def hull(pts):
-    """The convex hull, counter-clockwise (Andrew's monotone chain)."""
-    pts = sorted(set(pts))
-    if len(pts) <= 2:
-        return pts
-
-    def cross(o, a, b):
-        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
-    lo, hi = [], []
-    for p in pts:
-        while len(lo) >= 2 and cross(lo[-2], lo[-1], p) <= 0:
-            lo.pop()
-        lo.append(p)
-    for p in reversed(pts):
-        while len(hi) >= 2 and cross(hi[-2], hi[-1], p) <= 0:
-            hi.pop()
-        hi.append(p)
-    return lo[:-1] + hi[:-1]
-
 
 def depth(P, Q):
     """How far two convex polygons overlap: the least overlap of their shadows across any
@@ -297,22 +122,9 @@ def font_of(glyph_id):
 def glyphs_by_page(pdf, tmp):
     """[(font, origin, hull, run)] per page, each glyph as drawn, in page points and in the order
     drawn; run is the group cairo drew it in."""
-    out = pathlib.Path(tmp) / "page.svg"
-    run(PDFTOCAIRO, "PRESS_PDFTOCAIRO", ["-svg", pdf, str(out)], pdf, "as SVG")
-    root = parse(out.read_text(encoding="utf-8", errors="replace"), PDFTOCAIRO,
-                 "PRESS_PDFTOCAIRO", "SVG")
-    shapes = {}
-    for el in root.iter():
-        gid = el.get("id") or ""
-        if gid.startswith("glyph") and el.tag in (SVG + "g", SVG + "symbol"):
-            base = transform(el.get("transform"))
-            pts = []
-            for p in el.iter(SVG + "path"):
-                m = mul(base, transform(p.get("transform")))
-                pts += [at(m, x, y) for x, y in outline(p.get("d") or "")]
-            shapes[gid] = hull(pts)
-    # cairo writes a document of more than one page as a pageSet of pages.
-    for top in [p for p in root.iter(SVG + "page")] or [root]:
+    root = svg(pdf, tmp)
+    shapes = glyph_hulls(root)
+    for top in pages(root):
         glyphs = []
 
         def walk(el, m, group):
@@ -321,9 +133,9 @@ def glyphs_by_page(pdf, tmp):
                 return
             m = mul(m, transform(el.get("transform")))
             if tag == "use":
-                ref = next((el.get(h) for h in HREFS if el.get(h)), "")[1:]
+                ref, place = target(el)
                 if len(shapes.get(ref, ())) >= 3:
-                    m = mul(m, (1, 0, 0, 1, float(el.get("x") or 0), float(el.get("y") or 0)))
+                    m = mul(m, place)
                     glyphs.append((font_of(ref), at(m, 0, 0),
                                    [at(m, x, y) for x, y in shapes[ref]], group))
                 return
@@ -367,11 +179,6 @@ def lines(glyphs):
         out[-1].append(g)
         last = (a, off)
     return out
-
-
-def box(points):
-    xs, ys = [p[0] for p in points], [p[1] for p in points]
-    return min(xs), max(xs), min(ys), max(ys)
 
 
 def meet(a, b):

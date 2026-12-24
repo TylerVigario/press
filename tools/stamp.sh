@@ -344,7 +344,7 @@ key() {
     echo "env ${TYPST_ROOT-}|${TYPST_FONT_PATHS-}|${TYPST_IGNORE_SYSTEM_FONTS-}"
     # shellcheck disable=SC2086  # $dig is a command and its arguments
     $dig "$here/stamp.sh" "$here/check.sh" "$here/inputs.sh" "$here/settings.sh" \
-        "$here/ink-margin.py" "$here/line-overlap.py" | sed 's/^/tool /'
+        "$here/ink-margin.py" "$here/line-overlap.py" "$here/drawn.py" | sed 's/^/tool /'
     # shellcheck disable=SC2086  # $dig is a command and its arguments
     fontdirs "$@" | while IFS= read -r d; do
         # typst's own search: .ttf, .otf, .ttc and .otc, capitals too, through any link.
