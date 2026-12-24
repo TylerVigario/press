@@ -24,25 +24,36 @@
 #
 #   sh third_party/press/tools/build.sh --tz America/Los_Angeles docs/guide.typ
 #
+# --input key=value is typst's own, given once for each input, and reaches every document named
+# and the audit of each (inputs.sh). Another value is another build, never a cached one, and
+# stamps the page anew only where it prints differently:
+#
+#   sh third_party/press/tools/build.sh --input version=1.4.0 docs/guide.typ
+#
 # The typst flags are press's own: the project root is the root, and press's fonts and no
 # others. --ignore-system-fonts keeps the machine's fonts out, so output cannot vary by machine;
 # typst's own embedded fonts stay reachable as per-glyph fallbacks (FONTS.md).
 # Run by `all` (PRESS_TALLY set), it adds each document to that run's count instead.
 set -eu
 
-usage() { echo "usage: sh <press>/tools/build.sh [--check] [--tz <zone>] <doc.typ>..." >&2; exit 2; }
+usage() { echo "usage: sh <press>/tools/build.sh [--check] [--tz <zone>] [--input <key=value>]... <doc.typ>..." >&2; exit 2; }
+# press's folder, as the path this script was run by: absolute from just, relative from npm.
+press=$(dirname "$(dirname "$0")")
+# shellcheck source=tools/inputs.sh
+. "$press/tools/inputs.sh"
 check=
 while [ $# -gt 0 ]; do
     case $1 in
         --check) check=1; shift ;;
         --tz) [ $# -ge 2 ] || usage; PRESS_TZ=$2; export PRESS_TZ; shift 2 ;;
         --tz=*) PRESS_TZ=${1#--tz=}; export PRESS_TZ; shift ;;
+        --input) [ $# -ge 2 ] || usage; take_input "$2"; shift 2 ;;
+        --input=*) take_input "${1#--input=}"; shift ;;
+        -*) echo "press: build.sh has no option $1" >&2; usage ;;
         *) break ;;
     esac
 done
 [ $# -gt 0 ] || usage
-# press's folder, as the path this script was run by: absolute from just, relative from npm.
-press=$(dirname "$(dirname "$0")")
 
 count=
 if [ -z "$check" ] && [ -z "${PRESS_TALLY:-}" ] && [ $# -gt 1 ]; then
@@ -64,12 +75,12 @@ for doc in "$@"; do
     esac
     pdf="print/${src%.typ}.pdf"
     if [ -n "$check" ]; then
-        sh "$press/tools/check.sh" "$src" "$pdf" "$press" \
+        with_inputs sh "$press/tools/check.sh" "$src" "$pdf" "$press" \
             --root . --font-path "$press/fonts" --ignore-system-fonts || rc=1
         continue
     fi
     s=0
-    st=$(sh "$press/tools/stamp.sh" "$src" "$pdf" \
+    st=$(with_inputs sh "$press/tools/stamp.sh" "$src" "$pdf" \
         --root . --font-path "$press/fonts" --ignore-system-fonts) || s=$?
     if [ -n "$st" ]; then
         # What stamp.sh printed is report.sh's arguments: the status, then the stamp's words.

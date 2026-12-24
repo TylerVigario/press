@@ -44,7 +44,7 @@ needs it, built for both media, and offered to every document from the next rele
 | `template/` | the starters `tools/new.sh` copies, `main.typ` (applying `brief`), `letter.typ` (applying `letter`), `recipe.typ` (applying `recipe`) and `resume.typ` (applying `resume`); each imports `../lib.typ` so it compiles in place |
 | `calibration.typ` | the print calibration sheet; imports `lib.typ` |
 | `fonts/` | the vendored faces, and `fonts/licenses/` with each one's licence text |
-| `tools/` | what every runner calls, just among them: `new.sh`, `build.sh`, `all.sh`, `watch.sh`, `clean.sh`; beneath them `stamp.sh`, `check.sh`, `report.sh`, and the audit's two Python passes; and `install-typst.sh`, which a repository's CI installs typst with, downloading through `fetch.sh`, which press's CI downloads its tools with too |
+| `tools/` | what every runner calls, just among them: `new.sh`, `build.sh`, `all.sh`, `watch.sh`, `clean.sh`; beneath them `stamp.sh`, `check.sh`, `report.sh`, and the audit's two Python passes, and `inputs.sh`, which `build.sh`, `all.sh` and `watch.sh` read their `--input` options with; and `install-typst.sh`, which a repository's CI installs typst with, downloading through `fetch.sh`, which press's CI downloads its tools with too |
 | `press.just` | recipes for repositories that use just |
 | `README.md`, `FONTS.md`, `PRINTERS.md`, `LICENSE` | the consumer guide, the font account, how a printer is recorded for press, the AGPL |
 | `printers.csv` | the printers press's calibration is measured on, a row for each printing of the calibration sheet, which `lib/tokens.typ` reads |
@@ -204,9 +204,9 @@ repository has.
   Change both together. The band every preset clears is `_band`, 0.48in, and not press's own: a
   template widens a margin by as much as its calibration's band exceeds it, press's own among them.
 - **The build record keys on everything typst does not list.** `stamp.sh`'s `key()` holds the
-  fonts in each font path, typst's version, press's tools, the flags, the zone and typst's
-  environment; typst's `--deps` lists the rest. A new thing a build depends on goes into
-  `key()`, or an unchanged record hides its change from every build after.
+  fonts in each font path, typst's version, press's tools, the flags, a document's inputs among
+  them, the zone and typst's environment; typst's `--deps` lists the rest. A new thing a build
+  depends on goes into `key()`, or an unchanged record hides its change from every build after.
 - **The page passes read a copy with every scan hidden** when the document reads an image file
   (`scan()`, in `lib/parts.typ`, and `--input press-scans=hidden`). `stamp.sh` compiles that
   copy at the document PDF's own stamp (`PRESS_STAMP_AS`), so it lays out exactly as the

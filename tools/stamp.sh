@@ -359,7 +359,10 @@ fontdirs() {
 # key <typst flags...>: what the build depends on besides the files typst lists.
 key() {
     echo "typst $(typst --version)"
-    printf 'flags'; printf ' %s' "$@"; echo
+    # A digest, as an input's value may hold spaces and line breaks, which would read as more
+    # flags or as other lines of the entry.
+    # shellcheck disable=SC2086  # $dig is a command and its arguments
+    printf '%s\000' "$@" | $dig | sed 's/^/flags /'
     echo "zone $zone"
     echo "env ${TYPST_ROOT-}|${TYPST_FONT_PATHS-}|${TYPST_IGNORE_SYSTEM_FONTS-}"
     # shellcheck disable=SC2086  # $dig is a command and its arguments

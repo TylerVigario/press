@@ -417,6 +417,15 @@ jobs:
       - *toolchain
       - run: sh .github/named-args.sh
 
+  inputs:
+    name: A build hands a document its inputs and refuses an option it does not take
+    runs-on: ubuntu-latest
+    timeout-minutes: *timeout
+    steps:
+      - *checkout
+      - *toolchain-poppler
+      - run: sh .github/inputs.sh
+
   source-date:
     name: A build takes SOURCE_DATE_EPOCH for the current time, and no stamp is later
     runs-on: ubuntu-latest
@@ -1016,6 +1025,15 @@ jobs:
       - *checkout
       - *toolchain-oldest
       - run: sh .github/named-args.sh
+
+  oldest-inputs:
+    name: A build hands a document its inputs and refuses an option it does not take, on the oldest toolchain
+    runs-on: ubuntu-latest
+    timeout-minutes: *timeout
+    steps:
+      - *checkout
+      - *toolchain-oldest
+      - run: sh .github/inputs.sh
 
   oldest-source-date:
     name: A build takes SOURCE_DATE_EPOCH for the current time, and no stamp is later, on the oldest toolchain
