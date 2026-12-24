@@ -33,17 +33,23 @@
 # cached, failed), from the status each build adds to the file PRESS_TALLY names.
 #
 # --check audits every one instead, refusing without the audit's tools, and --tz names the
-# stamp's zone for this run, over .press.toml's and PRESS_TZ, as build.sh takes them.
+# stamp's zone for this run, over .press.toml's and PRESS_TZ, as build.sh takes them. --input
+# key=value, given once for each, is an input every document is built with (inputs.sh).
 set -eu
 
 press=$(dirname "$(dirname "$0")")
-usage() { echo "usage: sh <press>/tools/all.sh [--check] [--tz <zone>] [<dir>...]" >&2; exit 2; }
+usage() { echo "usage: sh <press>/tools/all.sh [--check] [--tz <zone>] [--input <key=value>]... [<dir>...]" >&2; exit 2; }
+# shellcheck source=tools/inputs.sh
+. "$press/tools/inputs.sh"
 check=
 while [ $# -gt 0 ]; do
     case $1 in
         --check) check=--check; shift ;;
         --tz) [ $# -ge 2 ] || usage; PRESS_TZ=$2; export PRESS_TZ; shift 2 ;;
         --tz=*) PRESS_TZ=${1#--tz=}; export PRESS_TZ; shift ;;
+        --input) [ $# -ge 2 ] || usage; take_input "$2"; shift 2 ;;
+        --input=*) take_input "${1#--input=}"; shift ;;
+        -*) echo "press: all.sh has no option $1" >&2; usage ;;
         *) break ;;
     esac
 done
@@ -80,9 +86,10 @@ test "$n" -gt 0 || { echo "press: no documents in: $*" >&2; exit 1; }
 
 # The loop's own status would be only its last document's, so each build's is kept.
 rc=0
+# shellcheck disable=SC2034  # doc is read by the eval
 while IFS= read -r doc; do
-    # shellcheck disable=SC2086  # $check is --check or nothing
-    sh "$press/tools/build.sh" $check "$doc" < /dev/null || rc=1
+    # Before the document, as build.sh's options are; $check is --check or nothing.
+    eval "sh \"\$press/tools/build.sh\" $check $inputs \"\$doc\"" < /dev/null || rc=1
 done < "$docs"
 [ -n "$check" ] || sh "$press/tools/report.sh" --summary "$PRESS_TALLY" "$n"
 exit "$rc"

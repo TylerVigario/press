@@ -4,6 +4,10 @@
 # Run from the project root, by whatever runs the repo's builds; press.just's `watch` is this:
 #
 #   sh third_party/press/tools/watch.sh docs/guide.typ
+#   sh third_party/press/tools/watch.sh --input version=1.4.0 docs/guide.typ
+#
+# --input key=value, given once for each, is an input the document reads, as build.sh gives it
+# (inputs.sh).
 #
 # A preview, beside the PDF build.sh makes rather than over it. typst watch passes no stamp, so
 # writing over print/<doc>.pdf would leave a PDF whose date stamp.sh cannot read, and the next
@@ -11,8 +15,19 @@
 # footer says it is not stamped; build.sh makes the copy to print. It is not audited.
 set -eu
 
-[ $# -eq 1 ] || { echo "usage: sh <press>/tools/watch.sh <doc.typ>" >&2; exit 2; }
+usage() { echo "usage: sh <press>/tools/watch.sh [--input <key=value>]... <doc.typ>" >&2; exit 2; }
 press=$(dirname "$(dirname "$0")")
+# shellcheck source=tools/inputs.sh
+. "$press/tools/inputs.sh"
+while [ $# -gt 0 ]; do
+    case $1 in
+        --input) [ $# -ge 2 ] || usage; take_input "$2"; shift 2 ;;
+        --input=*) take_input "${1#--input=}"; shift ;;
+        -*) echo "press: watch.sh has no option $1" >&2; usage ;;
+        *) break ;;
+    esac
+done
+[ $# -eq 1 ] || usage
 src=$(printf '%s' "$1" | tr '\\' '/')
 src=${src#./}
 case $src in
@@ -21,4 +36,4 @@ case $src in
 esac
 pdf="print/${src%.typ}.watch.pdf"
 mkdir -p "$(dirname "$pdf")"
-exec typst watch --root . --font-path "$press/fonts" --ignore-system-fonts "$src" "$pdf"
+with_inputs exec typst watch --root . --font-path "$press/fonts" --ignore-system-fonts "$src" "$pdf"

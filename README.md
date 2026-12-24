@@ -137,9 +137,9 @@ press's tools are plain `sh` scripts, called the same way from any runner:
 | tool | does |
 |---|---|
 | `sh third_party/press/tools/new.sh docs/guide` | scaffolds `docs/guide/main.typ` from the template, its import written for where press sits; add `letter`, `recipe` or `resume` for those templates |
-| `sh third_party/press/tools/build.sh docs/guide/main.typ` | builds and audits each document named to `print/<same path>.pdf` and says in one line what it made: new, changed, unchanged or cached, pages, words, size and the stamp; given several, ends with the count. `--check` first runs the audit alone, refusing without its tools |
-| `sh third_party/press/tools/all.sh [dir...]` | builds every document under the directories named (default `docs/`), not the files they are made of and not press's own, then the count; fails if any failed. `--check` audits them instead |
-| `sh third_party/press/tools/watch.sh docs/guide/main.typ` | recompiles on every save to `print/<same path>.watch.pdf`, a preview beside the stamped PDF |
+| `sh third_party/press/tools/build.sh docs/guide/main.typ` | builds and audits each document named to `print/<same path>.pdf` and says in one line what it made: new, changed, unchanged or cached, pages, words, size and the stamp; given several, ends with the count. `--check` first runs the audit alone, refusing without its tools; `--input key=value` gives the document an input |
+| `sh third_party/press/tools/all.sh [dir...]` | builds every document under the directories named (default `docs/`), not the files they are made of and not press's own, then the count; fails if any failed. `--check` audits them instead, and `--input` is given to each |
+| `sh third_party/press/tools/watch.sh docs/guide/main.typ` | recompiles on every save to `print/<same path>.watch.pdf`, a preview beside the stamped PDF; takes `--input` too |
 | `sh third_party/press/tools/clean.sh` | deletes `print/`; `.press-stamps` stays, so an unchanged page keeps its stamp |
 | `sh third_party/press/tools/stamp.sh <doc> <pdf> <flags>` | builds, stamping the PDF with when its content last changed and keeping the old time when nothing on the page changed; makes the output directory; then audits it, where the audit's tools are installed |
 | `sh third_party/press/tools/check.sh <doc> <pdf> third_party/press <flags>` | the audit alone, which refuses to run without its tools: typst warnings, fonts that are not vendored, characters no face draws, ink too near the edge, text off the paper, text printed on text, code that wraps, a PDF with no title |
@@ -235,6 +235,18 @@ current time, as [its specification](https://reproducible-builds.org/specs/sourc
 says: a page new or changed is stamped with it, and one unchanged keeps its stamp, or comes back
 to it where the stamp is later. A value that is not a whole number of seconds stops the build.
 
+**A build gives a document its inputs** with typst's own `--input key=value`, once for each, which
+`build.sh`, `all.sh` and `watch.sh` take before the documents. A document that holds
+`#sys.inputs.at("version", default: "draft")` prints the release it is built for so:
+
+```sh
+sh third_party/press/tools/build.sh --input version=1.4.0 docs/guide/main.typ
+```
+
+The audit compiles the document with the same inputs. Another value is another build, never a
+`cached` one, and the page is stamped anew only where it prints differently, as a page that prints
+its version does at each release. A key that starts with `press-` is press's own, and is refused.
+
 ### From your runner
 
 **npm** — on Windows npm runs scripts with `cmd.exe`, where `mkdir -p` makes a folder named
@@ -287,7 +299,9 @@ Under `mod` it is `just press build …`, and `just press` lists the recipes; un
 `new` is `new.sh` and `clean` is `clean.sh`. `all` builds documents, not their parts: a file
 named `_*.typ` is a part, and so is everything beside a `main.typ`, at any depth; press's own
 folder is skipped, so `just all .` builds the repository's documents and not press's files. It
-builds every one, then fails if any failed its audit.
+builds every one, then fails if any failed its audit. `all` hands `all.sh` its options,
+`just all --input version=1.4.0 docs`; `build`, `check` and `watch` take a document alone, so one
+that needs an option is built by calling the tool.
 
 ### Requirements
 
