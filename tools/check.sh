@@ -119,7 +119,12 @@ pdf=$2
 press_root=$3
 shift 3
 # What remains in "$@" is the typst flags, passed through to stamp.sh rather than
-# rebuilt here, so the audit compiles exactly as the build does.
+# rebuilt here, so the audit compiles exactly as the build does. The folder of the repository's
+# own fonts, which stamp.sh adds to them, is added here too, for the audit's own calls of typst.
+# shellcheck source=tools/settings.sh
+. "$press_root/tools/settings.sh"
+own_fonts "$@" || exit 1
+eval "set -- \"\$@\" $own_flags"
 
 # Run by stamp.sh, every build is audited too (PRESS_AUDIT=optional). There the PDF was just
 # written, and stamp.sh hands over the files its compile read and what typst printed
@@ -136,7 +141,8 @@ skip() {
     exit "$rc"
 }
 
-# The vendored families, from the font files' names; fonts/ also holds their licences.
+# The vendored families, from the font files' names; fonts/ also holds their licences. The
+# repository's own faces are vendored too, and read further down, where the fonts are checked.
 allow=$(for f in "$press_root"/fonts/*.[ot]tf; do basename "$f"; done \
           | sed 's/-[A-Za-z]*\.[to]tf$//;s/\.[to]tf$//' | sort -u | paste -sd'|' -)
 rc=0
@@ -698,7 +704,36 @@ fi
 # A face is vendored when its name, past the subset prefix, is a vendored family alone or
 # followed by -: NotoSans-Regular, NotoSansMath-Regular-Identity-H. Without the - a family that
 # only begins with a vendored one, like NotoSansDisplay, would pass as NotoSans.
-leaks=$("$PDFFONTS" "$page" | tail -n +3 | awk '{print $1}' | sed 's/^[A-Z]*+//' | grep -vE "^($allow)(-|\$)" || true)
+faces_in() { "$PDFFONTS" "$1" | tail -n +3 | awk '{print $1}' | sed 's/^[A-Z]*+//' | sort -u; }
+leaks=$(faces_in "$page" | grep -vE "^($allow)(-|\$)" || true)
+# A face of the repository's own is known by the name typst gives it in a PDF, which need not be
+# its file's: a page is set in every face of the folder's, with no other font in reach, and read
+# as the document's is. Each family is asked for in every style, stretch and weight, since typst
+# draws the nearest face it has, so each face is drawn by some of them, whatever its family lacks.
+# It is asked only where a name is not press's, so a document in press's faces alone pays nothing.
+if [ -n "$leaks" ] && [ -n "$own" ]; then
+    typst fonts --font-path "$own" --ignore-system-fonts --ignore-embedded-fonts > "$tmp/families"
+    cat > "$tmp/faces.typ" <<'EOF'
+#set text(fallback: false)
+#for family in read("families").split("\n").filter(l => l != "") {
+  for style in ("normal", "italic", "oblique") {
+    for stretch in (50%, 62.5%, 75%, 87.5%, 100%, 112.5%, 125%, 150%, 200%) {
+      for weight in range(100, 901, step: 50) {
+        text(font: family, style: style, stretch: stretch, weight: weight)[A]
+      }
+    }
+  }
+}
+EOF
+    if typst compile --root "$tmp" --font-path "$own" --ignore-system-fonts --ignore-embedded-fonts \
+            "$tmp/faces.typ" "$tmp/faces.pdf" 2>"$tmp/faces.log"; then
+        faces_in "$tmp/faces.pdf" > "$tmp/own-faces"
+        leaks=$(printf '%s\n' "$leaks" | grep -vxFf "$tmp/own-faces" || true)
+    else
+        echo "press: could not read the names of the fonts in $own —" >&2
+        sed 's/^/  /' "$tmp/faces.log" >&2
+    fi
+fi
 if [ -n "$leaks" ]; then
     echo "press: $pdf draws from fonts that are NOT vendored here —" >&2
     echo "$leaks" | sort -u | sed 's/^/  /' >&2
@@ -800,12 +835,13 @@ chars=
 if [ -n "$chars" ]; then
     fontdir="$press_root/fonts"
     typst fonts --ignore-system-fonts | sort > "$tmp/embedded"
-    typst fonts --font-path "$fontdir" --ignore-system-fonts | sort > "$tmp/all"
+    typst fonts --font-path "$fontdir" ${own:+--font-path "$own"} --ignore-system-fonts | sort > "$tmp/all"
     fams=$(comm -13 "$tmp/embedded" "$tmp/all" | sed 's/.*/"&"/' | paste -sd, -)
     for ch in $chars; do
         case $reported in *"<$ch>"*) continue ;; esac
         printf '#set page(width: 6cm, height: 2cm)\n#set text(font: (%s))\nX%sX\n' "$fams" "$ch" > "$tmp/probe.typ"
-        typst compile --root "$tmp" --font-path "$fontdir" --ignore-system-fonts "$tmp/probe.typ" "$tmp/probe.pdf" 2>/dev/null || true
+        typst compile --root "$tmp" --font-path "$fontdir" ${own:+--font-path "$own"} --ignore-system-fonts \
+            "$tmp/probe.typ" "$tmp/probe.pdf" 2>/dev/null || true
         if ! "$PDFTOTEXT" "$tmp/probe.pdf" - 2>/dev/null | grep -qF "$ch"; then
             echo "press: $pdf is MISSING a character present in the source: $ch" >&2
             found glyphs

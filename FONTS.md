@@ -88,8 +88,8 @@ and a printed sheet cannot be diffed against anything.
 **So a symbol vocabulary is a vendoring decision, not a typing decision.** Before a
 document commits to one — safety callouts, checkboxes, list markers — write a probe
 containing every symbol it needs, build it, and audit it with `tools/check.sh`. Adopt the
-symbols the vendored faces actually carry, or vendor a face that carries them and add it to
-the table above.
+symbols the vendored faces actually carry, or put a face that carries them in the repository's
+own fonts, below.
 
 ### Scripts — where a word changes face
 
@@ -106,8 +106,8 @@ files, letters carried of each block:
 | Hebrew, U+0590–05FF (112) | 0 | 0 | 88 |
 | Cyrillic, U+0400–04FF (256) | 256 | 256 | 0 |
 
-A document that sets a script none of these carries throughout needs a face that carries it,
-vendored and added to the table above.
+A document that sets a script none of these carries throughout needs a face that carries it, in
+the repository's own fonts, below.
 
 ### Weight level — the table above is a constraint, not an inventory
 
@@ -122,8 +122,7 @@ audit says nothing, since every face is vendored. The stacks do not help here: a
 present, so the fallback chain is never consulted.
 
 So **check the table before using a weight or style.** An italic in `face-mono`, or a bold
-arrow, means vendoring that file first — add it here in the same commit, or the next person
-inherits a silent fallback.
+arrow, needs a face that has it, in the repository's own fonts, below.
 
 The cheap check on any finished document:
 
@@ -133,3 +132,16 @@ pdffonts print/docs/thing.pdf
 
 Every face listed should be one you intended. An unexpected name, or a missing one you
 expected, is the bug — and it is invisible by any other means.
+
+## A repository's own fonts
+
+A face press does not vendor goes in a folder of the repository's own, which its `.press.toml`
+names, `fonts = "fonts"`, as README's *Use it* says, and never in press's `fonts/`: an update
+replaces press's folder and all it holds. Each build gives typst both folders, press's first.
+
+The audit reads the names of the faces in that folder from the fonts themselves, so a file may have
+any name, and takes them as vendored. All three failures above still happen there. A family
+misspelled still warns, and the audit fails it. A weight or style the folder does not have is still
+drawn in the nearest it has, silently, so hold every one a document asks for. A character the face
+lacks comes from the next face named after it, so name one of press's stacks there,
+`("Libre Franklin", ..face-text)`, or from any other face in reach.

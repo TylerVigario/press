@@ -93,47 +93,26 @@ case $sde in
     *) now=$sde ;;
 esac
 
+# The repository's settings, .press.toml, at the root the tools run from (settings.sh).
+here=$(dirname "$0")
+# shellcheck source=tools/settings.sh
+. "$here/settings.sh"
+
+# The repository's own fonts, given to typst beside press's.
+own_fonts "$@" || exit 1
+eval "set -- \"\$@\" $own_flags"
+
 # The stamp is kept and compared in UTC -- the PDF's /CreationDate -- and printed in the
-# REPOSITORY's time zone, an IANA name its .press.toml gives, at the root the tools run from:
+# REPOSITORY's time zone, an IANA name its .press.toml gives:
 #
 #   timezone = "America/Los_Angeles"     ("UTC" for documents read across zones)
 #
 # so every machine prints the same text for the same moment, and an unchanged page stays
-# unchanged wherever it is built, by whatever runs the build. The zone is the repository's, the
-# same for each of its documents and each build of them, so it is written once, where every
-# build reads it, as a site's is in Hugo's or Jekyll's configuration. PRESS_TZ overrides the file
-# for a build, and --tz, which build.sh and all.sh take, overrides both. With none naming a zone
-# the stamp prints in UTC, never the building machine's own zone, which would re-stamp an
-# unchanged page each time a machine in another zone built it.
+# unchanged wherever it is built, by whatever runs the build. PRESS_TZ overrides the file for a
+# build, and --tz, which build.sh and all.sh take, overrides both. With none naming a zone the
+# stamp prints in UTC, never the building machine's own zone, which would re-stamp an unchanged
+# page each time a machine in another zone built it.
 #
-# .press.toml is a small part of TOML: each line blank, a # comment, or a setting, name = "value"
-# or name = 'value', a comment after it if any. A line that is none of those, a name press does
-# not know or one given twice fails the build, rather than leaving a setting unread and the
-# page in UTC. Its own name keeps it apart from press.toml, the kit's, which marks press's
-# folder.
-settings=.press.toml
-setting() {
-    LC_ALL=C awk -v want="$1" -v sq="'" -v file="$settings" '
-        function bad(why) { printf "press: %s, line %d: %s\n       %s\n", file, NR, why, $0 > "/dev/stderr"; fail = 1 }
-        NR == 1 { sub(/^\357\273\277/, "") }
-        { sub(/\r$/, "") }
-        /^[ \t]*(#.*)?$/ { next }
-        !match($0, /^[ \t]*[A-Za-z0-9_-]+[ \t]*=[ \t]*/) { bad("not a setting, name = \"value\""); next }
-        {
-            name = substr($0, 1, RLENGTH); sub(/^[ \t]*/, "", name); sub(/[ \t]*=.*$/, "", name)
-            v = substr($0, RLENGTH + 1)
-            if (v ~ /^"[^"\\]*"[ \t]*(#.*)?$/) q = "\""
-            else if (v ~ ("^" sq "[^" sq "]*" sq "[ \t]*(#.*)?$")) q = sq
-            else { bad("its value is not one quoted string"); next }
-            v = substr(v, 2); v = substr(v, 1, index(v, q) - 1)
-            if (name != "timezone") { bad("press has no setting " name "; it has timezone"); next }
-            if (name in seen) { bad(name " is set twice"); next }
-            seen[name] = 1
-            if (name == want) found = v
-        }
-        END { if (fail) exit 1; if (found != "") print found }
-    ' "$settings"
-}
 # The file is read whenever it is there, so a fault in it fails every build, not only one
 # without PRESS_TZ.
 name=
@@ -327,7 +306,6 @@ prints_same() {
 # wrong answer. A record press cannot write leaves the build as it was. check.sh, the audit asked
 # for by name, never uses it. Two builds at once each write a whole new record and the later
 # one stands, which costs the other document a rebuild.
-here=$(dirname "$0")
 record=$here/../.build-record
 entry_head=$(printf '== %s\t%s' "$src" "$pdf")
 # entry: this document's entry from the record, without its heading.
@@ -366,11 +344,12 @@ key() {
     echo "zone $zone"
     echo "env ${TYPST_ROOT-}|${TYPST_FONT_PATHS-}|${TYPST_IGNORE_SYSTEM_FONTS-}"
     # shellcheck disable=SC2086  # $dig is a command and its arguments
-    $dig "$here/stamp.sh" "$here/check.sh" "$here/inputs.sh" "$here/ink-margin.py" \
-        "$here/line-overlap.py" | sed 's/^/tool /'
+    $dig "$here/stamp.sh" "$here/check.sh" "$here/inputs.sh" "$here/settings.sh" \
+        "$here/ink-margin.py" "$here/line-overlap.py" | sed 's/^/tool /'
     # shellcheck disable=SC2086  # $dig is a command and its arguments
     fontdirs "$@" | while IFS= read -r d; do
-        [ -d "$d" ] && find "$d" -type f \( -name '*.[ot]tf' -o -name '*.tt[c]' -o -name '*.ot[c]' \)
+        # typst's own search: .ttf, .otf, .ttc and .otc, capitals too, through any link.
+        [ -d "$d" ] && find -L "$d" -type f -name '*.[OoTt][Tt][FfCc]'
     done | LC_ALL=C sort | tr '\n' '\000' | xargs -0 $dig 2>/dev/null | sed 's/^/font /'
 }
 if [ -z "${PRESS_IN_CHECK:-}" ] && [ -z "${PRESS_STAMP_AS:-}" ]; then

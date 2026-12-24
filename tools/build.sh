@@ -30,9 +30,10 @@
 #
 #   sh third_party/press/tools/build.sh --input version=1.4.0 docs/guide.typ
 #
-# The typst flags are press's own: the project root is the root, and press's fonts and no
-# others. --ignore-system-fonts keeps the machine's fonts out, so output cannot vary by machine;
-# typst's own embedded fonts stay reachable as per-glyph fallbacks (FONTS.md).
+# The typst flags are press's own: the project root is the root, and press's fonts, to which
+# stamp.sh and check.sh add the folder of fonts the repository's .press.toml names (settings.sh),
+# and no others. --ignore-system-fonts keeps the machine's fonts out, so output cannot vary by
+# machine; typst's own embedded fonts stay reachable as per-glyph fallbacks (FONTS.md).
 # Run by `all` (PRESS_TALLY set), it adds each document to that run's count instead.
 set -eu
 

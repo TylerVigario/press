@@ -160,6 +160,9 @@
             "context": "A build hands a document its inputs and refuses an option it does not take"
           },
           {
+            "context": "A repository's own fonts reach every build and pass its audit"
+          },
+          {
             "context": "A callout's, panel's or unit's label stays on the page with what it heads"
           },
           {
@@ -356,6 +359,9 @@
           },
           {
             "context": "A build hands a document its inputs and refuses an option it does not take, on the oldest toolchain"
+          },
+          {
+            "context": "A repository's own fonts reach every build and pass its audit, on the oldest toolchain"
           },
           {
             "context": "A callout's, panel's or unit's label stays on the page with what it heads, on the oldest toolchain"

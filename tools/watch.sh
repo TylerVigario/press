@@ -7,7 +7,8 @@
 #   sh third_party/press/tools/watch.sh --input version=1.4.0 docs/guide.typ
 #
 # --input key=value, given once for each, is an input the document reads, as build.sh gives it
-# (inputs.sh).
+# (inputs.sh). The fonts are press's and the folder of them .press.toml names, as in a build
+# (settings.sh).
 #
 # A preview, beside the PDF build.sh makes rather than over it. typst watch passes no stamp, so
 # writing over print/<doc>.pdf would leave a PDF whose date stamp.sh cannot read, and the next
@@ -19,6 +20,8 @@ usage() { echo "usage: sh <press>/tools/watch.sh [--input <key=value>]... <doc.t
 press=$(dirname "$(dirname "$0")")
 # shellcheck source=tools/inputs.sh
 . "$press/tools/inputs.sh"
+# shellcheck source=tools/settings.sh
+. "$press/tools/settings.sh"
 while [ $# -gt 0 ]; do
     case $1 in
         --input) [ $# -ge 2 ] || usage; take_input "$2"; shift 2 ;;
@@ -35,5 +38,8 @@ case $src in
     *) echo "press: $1 is not a .typ file" >&2; exit 1 ;;
 esac
 pdf="print/${src%.typ}.watch.pdf"
+set -- --root . --font-path "$press/fonts" --ignore-system-fonts
+own_fonts "$@" || exit 1
+eval "set -- \"\$@\" $own_flags"
 mkdir -p "$(dirname "$pdf")"
-with_inputs exec typst watch --root . --font-path "$press/fonts" --ignore-system-fonts "$src" "$pdf"
+with_inputs exec typst watch "$@" "$src" "$pdf"
