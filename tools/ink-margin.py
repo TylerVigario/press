@@ -98,10 +98,12 @@ def read_pgm(path):
         fields.append(d[i:j]); i = j
     return int(fields[1]), int(fields[2]), d[i+1:]
 
-# The paper: white, 255, and 254, which poppler draws where the edge of a white picture, a logo's
-# margin, crosses a pixel. press's palest tint, paper-tint, renders at 247 and its others from 235
-# to 240, and a band of any of them clips at the edge as a rule does; an anti-aliased edge is ink too.
-WHITE = 254
+# The least a pixel of paper is. White is 255, and poppler rounds it down where the edge of a white
+# picture, a logo's margin, crosses a pixel: to 254, and to 253 at a corner in a build for newer
+# processors, Ubuntu's amd64v3, and no lower wherever the picture stands and however many lie on
+# one another. press's palest tint, paper-tint, renders at 247 and its others from 235 to 240, and
+# a band of any of them clips at the edge as a rule does; an anti-aliased edge is ink too.
+WHITE = 253
 
 def clearance(path):
     w, h, px = read_pgm(path)
