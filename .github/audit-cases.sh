@@ -144,6 +144,14 @@ for c in pass-unsourced-title pass-unsourced-title-own-head pass-unsourced-title
         || { cat "$tmp/out" >&2; fail "$c did not count its title once"; }
 done
 echo "audit-cases: a title still to be named is counted once, however many pages print it, or none"
+# A section's name still to be settled is one open item too, though a running head prints it on
+# every page the section runs on to.
+# shellcheck disable=SC2086
+sh tools/check.sh .github/audit-cases/pass-unsourced-section.typ "$tmp/o/section.pdf" . $flags \
+    > "$tmp/out" 2>&1 || { cat "$tmp/out" >&2; fail "pass-unsourced-section failed its audit"; }
+grep -qF "has 1 open item " "$tmp/out" \
+    || { cat "$tmp/out" >&2; fail "pass-unsourced-section did not count its section's name once"; }
+echo "audit-cases: a section's name still to be settled is counted once, however many pages print it"
 # A footer's status still to be settled is one open item too, though every page from the first with
 # a footer prints it.
 # shellcheck disable=SC2086

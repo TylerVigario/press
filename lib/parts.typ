@@ -155,6 +155,17 @@
   )
 }
 
+// A preset with room for running-head(): a top margin of 0.8in where the preset's own is less, and
+// the head 9pt above the body where the preset does not say, so the head stays 0.5in from the
+// paper's edge, as every preset keeps its ink.
+#let _headed(preset) = {
+  let m = preset.at("margin", default: auto)
+  let given = if type(m) == dictionary { m } else { (rest: m) }
+  let top = given.at("top", default: given.at("y", default: given.at("rest", default: auto)))
+  let short = type(top) == length and top.em == 0 and top < 0.8in
+  (header-ascent: 9pt, ..preset, ..if short { (margin: (..given, top: 0.8in)) })
+}
+
 // A preset set for a calibration: each margin widened by as much as the calibration's band at
 // that edge exceeds 0.48in, _band, which every preset's ink, its header and footer included,
 // already clears. A header and a footer keep their distance from the body, so each moves with
@@ -408,6 +419,21 @@
   else { it }
 }
 
+// A title and a note on one line, the title at its left and the note at its right, `gutter` apart.
+// A title that fits on one line keeps it, and the note wraps beside it. Beside a title too long for
+// one line, the note keeps its one line where it fits in half the line, and else the two share the
+// line in halves.
+#let _sides(title, note, gutter) = layout(region => {
+  let half = (region.width - gutter) / 2
+  grid(
+    columns: if measure(title).width + gutter < region.width { (auto, 1fr) }
+      else if measure(note).width <= half { (1fr, auto) } else { (1fr, 1fr) },
+    column-gutter: gutter,
+    align: (left + bottom, right + bottom),
+    title, note,
+  )
+})
+
 // A document's header: its title on the left, `meta` on the right, and a rule beneath. The title
 // is the one the document names itself with, set document(title:) or a template's title, so it
 // is named once, as footer() names it. A title that fits on one line keeps it, and `meta` wraps
@@ -424,18 +450,8 @@
   // Tells footer() and the document's start the title's marks are counted here.
   [#metadata(none)<press-header>]
   if not _titled() { _marks(document.title).join() }
-  layout(region => {
-    let title = text(font: face, size: size, weight: weight, fill: fill, _unmarked(document.title))
-    let note = text(size: meta-size, fill: meta-fill, meta)
-    let half = (region.width - gutter) / 2
-    grid(
-      columns: if measure(title).width + gutter < region.width { (auto, 1fr) }
-        else if measure(note).width <= half { (1fr, auto) } else { (1fr, 1fr) },
-      column-gutter: gutter,
-      align: (left + bottom, right + bottom),
-      title, note,
-    )
-  })
+  _sides(text(font: face, size: size, weight: weight, fill: fill, _unmarked(document.title)),
+    text(size: meta-size, fill: meta-fill, meta), gutter)
   // The rule clears the title's descenders: it sits as far under the face's descender line as the
   // gap alone would put it under the baseline, and what follows moves down with it.
   let depth = measure(text(font: face, size: size, weight: weight, top-edge: "baseline",
@@ -729,24 +745,27 @@
 //
 // Keep links out of headings once a document has an outline: the contents repeat the
 // heading, and its footnote with it, so the address is noted twice.
+// The page's width and height, each auto where it follows the page's content.
+#let _page-size() = if page.flipped { (page.height, page.width) } else { (page.width, page.height) }
+// The page's margin at its "top" or "bottom". One typst sets itself is 2.5/21 of the page's smaller
+// side, A4's where neither is set, as typst's own.
+#let _margin(key) = {
+  let sides = _page-size().filter(side => side != auto)
+  let given = if type(page.margin) == dictionary { page.margin.at(key, default: auto) } else { page.margin }
+  if given == auto { return 2.5 / 21 * if sides == () { 210mm } else { calc.min(..sides) } }
+  let given = 0% + given
+  let height = _page-size().last()
+  given.length.to-absolute() + if height == auto { 0pt } else { given.ratio * height }
+}
+
 // Whether what is in context sits in its page's header or footer: above the top margin, or
-// below the bottom one. A margin typst sets itself is 2.5/21 of the page's smaller side, as
-// typst's own; a page whose height follows its content has no bottom to measure from, and is
-// taken to have none.
+// below the bottom one. A page whose height follows its content has no bottom to measure from,
+// and is taken to have none.
 #let _in-furniture() = {
-  let (width, height) = if page.flipped { (page.height, page.width) } else { (page.width, page.height) }
+  let height = _page-size().last()
   if height == auto { return false }
-  let side(key) = {
-    let given = if type(page.margin) == dictionary { page.margin.at(key, default: auto) } else { page.margin }
-    if given == auto {
-      2.5 / 21 * if width == auto { height } else { calc.min(width, height) }
-    } else {
-      let given = 0% + given
-      given.ratio * height + given.length.to-absolute()
-    }
-  }
   let y = here().position().y
-  y < side("top") or y > height - side("bottom")
+  y < _margin("top") or y > height - _margin("bottom")
 }
 
 // A template installs link-note for every link, so a document's own rule for links runs first
@@ -1058,6 +1077,40 @@
   let w = _words("updated", words, "updated", "unstamped")
   let s = sys.inputs.at("press-updated", default: none)
   if s == none { w.unstamped } else { [#w.updated #s] }
+}
+
+// A page's head, so a page opened anywhere in a long document says which section it is in: the
+// name of the section the page opens in on the left, `meta` on the right, as far from it as
+// header() keeps its own, and a rule beneath. A section is a level-1 heading, `= Safety`, and a
+// page opens in one that starts at its top, or else in the last to start before it. One is at the
+// top within a line and a half of it, so a heading its own rule draws lower on the page is taken
+// for one that starts partway down. A page that header() prints on says what it is there, and has
+// no running head; one before the first section has `meta` alone, or nothing where there is none.
+// The name is set without its marks, which the heading counts.
+//
+//   #show: brief.with(title: [Operator manual], running: running-head(meta: [v1.4.0]))
+#let running-head(meta: none, color: slate, size: sz.fine, weight: 700, fill: ink-soft,
+  meta-size: sz.fine, meta-fill: ink-soft, rule-stroke: 0.5pt, gap: 2pt,
+  gutter: sides-gap) = context {
+  let here-page = here().page()
+  if query(<press-header>).any(h => h.location().page() == here-page) { return }
+  let sections = heading.where(level: 1)
+  let next = query(selector(sections).after(here())).at(0, default: none)
+  let opens = next != none and next.location().page() == here-page and {
+    next.location().position().y < _margin("top") + 1.5 * sz.body
+  }
+  let own = if opens { next } else {
+    query(selector(sections).before(here())).at(-1, default: none)
+  }
+  if own == none and meta == none { return }
+  block(width: 100%, {
+    set par(spacing: gap)
+    // Its rule sits under the line's descenders, by the part's own gap.
+    set text(bottom-edge: "descender")
+    _sides(text(size: size, weight: weight, fill: _cal(fill), if own != none { _unmarked(own.body) }),
+      text(size: meta-size, fill: _cal(meta-fill), meta), gutter)
+    line(length: 100%, stroke: _stroked(rule-stroke, color))
+  })
 }
 
 // The counts of a document's pages, one for each time their numbering starts again, so a page in
