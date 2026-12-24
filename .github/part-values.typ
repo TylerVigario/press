@@ -61,7 +61,7 @@
   signature: a => signature(name: [Pat Example], closing: [Yours,], signed: false, ..a),
   entry: a => [#entry([Role], [Organisation], [2021 – present], ..a) What the role did.],
   // Page two of a letter whose pages are numbered from the first.
-  continued: a => { counter(page).update(2); continued(..a) },
+  continued: a => { counter(page).update(2); dateline([1 May 2026]); continued(..a) },
 )
 // (part, argument, value, where #e4007c is drawn): each argument a part takes for what it draws.
 #let cases = (

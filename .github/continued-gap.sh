@@ -6,9 +6,11 @@
 #
 # Run by CI on press's typst and on the oldest toolchain, with poppler. .github/continued-gap.typ
 # sets a letter whose pages after the first are half a point apart in width, so the name's end
-# comes to every distance from the date, on one line and wrapped. On every one of them, the
+# comes to every distance from the date: wrapped, on one line with the date beside the page, and
+# on one with the date at the centre. On every one of them, the
 # date's first word must be a word of its own, every word of the name beside it must end at
-# least that gap short of it, and the date must end at least that gap short of the page.
+# least that gap short of it, and the date must end at least that gap short of the page; and a
+# name with room for one line must not wrap.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -24,9 +26,9 @@ typst compile --root . --font-path fonts --ignore-system-fonts .github/continued
     "$tmp/letter.pdf"
 pdftotext -bbox "$tmp/letter.pdf" "$tmp/letter.html"
 
-# Each page after the first: its number, "one" or "wrapped", the space after the name and the
-# space before the page, in points; or its number and "none" where the date's "18" is not a
-# word of its own.
+# Each page after the first: its number, "wrapped", "beside" or "centred", the space after the
+# name and the space before the page, in points; or its number and "none" where the date's "18"
+# is not a word of its own.
 awk '
     function attr(k) {
         match($0, k "=\"[0-9.]+\"")
@@ -42,8 +44,9 @@ awk '
                 else if (y0[i] < dy + 1 && x1[i] <= dx && x1[i] > end) end = x1[i]
             }
         }
-        printf "%d %s %.2f %.2f\n", page, wrapped ? "wrapped" : "one", end < 0 ? 999 : dx - end,
-            px - yx
+        printf "%d %s %.2f %.2f\n", page,
+            wrapped ? "wrapped" : (px - yx < 12 ? "beside" : "centred"),
+            end < 0 ? 999 : dx - end, px - yx
     }
     /<page / { done(); page++; n = 0; dx = ""; dy = ""; yx = ""; px = "" }
     /<word / {
@@ -56,18 +59,21 @@ awk '
     END { done() }
 ' "$tmp/letter.html" > "$tmp/pages"
 
-[ "$(wc -l < "$tmp/pages" | tr -d ' ')" -eq 57 ] || fail "continued() is not on 57 pages"
+[ "$(wc -l < "$tmp/pages" | tr -d ' ')" -eq 98 ] || fail "continued() is not on 98 pages"
 p=$(awk '$2 == "none" { print $1; exit }' "$tmp/pages")
 [ -z "$p" ] || fail "on page $p, the date's \"18\" is not a word of its own: the name runs into it"
 near=$(awk -v g="$gap" '$3 < g - 0.1 { print; exit }' "$tmp/pages")
 if [ -n "$near" ]; then
     set -- $near
-    case $2 in one) how="on one line" ;; *) how="wrapped" ;; esac
-    fail "on page $1, the name, $how, ends ${3}pt short of the date, under ${gap}pt"
+    fail "on page $1, the name, $2, ends ${3}pt short of the date, under ${gap}pt"
 fi
 near=$(awk -v g="$gap" '$4 < g - 0.1 { print; exit }' "$tmp/pages")
 [ -z "$near" ] \
     || fail "on page ${near%% *}, the date ends ${near##* }pt short of the page, under ${gap}pt"
-grep -q ' one ' "$tmp/pages" || fail "the name wraps on every page: none is on one line"
-grep -q ' wrapped ' "$tmp/pages" || fail "the name wraps on no page: none is too long for one"
+# The first 41 of them are as wide as the name, the date and the page, and the rest are wider.
+p=$(awk '$2 == "wrapped" && $1 > 42 { print $1; exit }' "$tmp/pages")
+[ -z "$p" ] || fail "on page $p, the name wraps, with room for it on one line"
+for how in wrapped beside centred; do
+    grep -q " $how " "$tmp/pages" || fail "on no page is the name $how"
+done
 echo "continued-gap: continued() keeps a letter's writer, date and page ${gap}pt or more apart"

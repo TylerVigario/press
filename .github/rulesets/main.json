@@ -154,6 +154,9 @@
             "context": "A letter's page-two header keeps its writer, date and page apart"
           },
           {
+            "context": "A letter's page-two header keeps 0.5in from the edge, whatever the name"
+          },
+          {
             "context": "A part refuses an argument given by name that it does not take"
           },
           {
@@ -359,6 +362,9 @@
           },
           {
             "context": "A letter's page-two header keeps its writer, date and page apart, on the oldest toolchain"
+          },
+          {
+            "context": "A letter's page-two header keeps 0.5in from the edge, whatever the name, on the oldest toolchain"
           },
           {
             "context": "A part refuses an argument given by name that it does not take, on the oldest toolchain"
