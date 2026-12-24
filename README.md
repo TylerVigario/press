@@ -271,10 +271,9 @@ press's stacks after it for the characters it lacks:
 The folder's path is from the repository's root, and a build fails on one that is not there or is
 outside the repository, whose fonts would make a page differ from one machine to the next. Keep it
 out of press's folder, which an update replaces, and commit each font's licence with it. typst reads
-`.ttf`, `.otf`, `.ttc` and `.otc` files, and no web font. Give each weight a file of its own: a
-variable font, one file for every weight, is drawn by typst 0.15, but 0.14 warns that it cannot,
-and the audit fails the warning. Where a face there goes by the name of one of press's, press's is
-drawn. Plain typst takes the folder as a second `--font-path fonts`, or in the environment as
+`.ttf`, `.otf`, `.ttc` and `.otc` files, and no web font: a file for each weight, or a variable
+font, whose one file draws them all. Where a face there goes by the name of one of press's, press's
+is drawn. Plain typst takes the folder as a second `--font-path fonts`, or in the environment as
 `TYPST_FONT_PATHS=third_party/press/fonts:fonts`, with a `;` between the two on Windows.
 
 ### From your runner
@@ -335,7 +334,7 @@ that needs an option is built by calling the tool.
 
 ### Requirements
 
-- **typst 0.14 or newer.** An older one is refused with a message naming both versions.
+- **typst 0.15 or newer.** An older one is refused with a message naming both versions.
 - **`sh`** for the tools. On Windows it comes with Git for Windows.
 - **The audit** needs poppler (`pdffonts`, `pdftotext`, `pdftoppm`, `pdftocairo`), a Python,
   and a grep with PCRE (GNU grep; on macOS, `brew install grep`); a build without them is not

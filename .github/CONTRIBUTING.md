@@ -15,7 +15,7 @@ system setup says so, and the hook says each message went unchecked.
 
 The rest you install yourself:
 
-- **typst** 0.14.0 or newer. CI builds with the version `tools/install-typst.sh` pins, and
+- **typst** 0.15.0 or newer. CI builds with the version `tools/install-typst.sh` pins, and
   `sh tools/install-typst.sh <dir>` installs it on Linux.
 - **The audit's tools**: poppler (`pdffonts`, `pdftotext`, `pdftoppm`), Python 3, and a grep
   with PCRE, GNU grep. The README's *Requirements* and *On Windows* say where each comes from.

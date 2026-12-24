@@ -6,4 +6,4 @@
 # refuses a typst older than `typst`. tools/stamp.sh reads `typst` before the flags that need
 # it, check.sh finds press's lib.typ beside this file, and CI builds at exactly that typst.
 version = "0.12.0"
-typst = "0.14.0"
+typst = "0.15.0"

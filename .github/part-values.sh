@@ -42,8 +42,8 @@ for cal in own ink-6 fill-1.5 rule-1; do
     mkdir "$tmp/$cal"
     typst compile --root . --font-path fonts --ignore-system-fonts --format svg \
         --input calibration="$cal" .github/part-values.typ "$tmp/$cal/{0p}.svg"
-    typst query --root . --font-path fonts --ignore-system-fonts --input calibration="$cal" \
-        .github/part-values.typ "<part-value>" --field value 2>/dev/null > "$tmp/$cal.json"
+    typst eval --root . --font-path fonts --ignore-system-fonts --input calibration="$cal" \
+        --in .github/part-values.typ "query(<part-value>).map(m => m.value)" 2>/dev/null > "$tmp/$cal.json"
     # shellcheck disable=SC2046 # the pages drawn alone, given once, with press's own calibration
     verdict=$("$py" - "$tmp/$cal" "$tmp/$cal.json" $([ "$cal" != own ] || echo "$tmp/alone") \
         <<'SVG'

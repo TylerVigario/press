@@ -131,8 +131,8 @@ PY
 checked=0
 for cal in own ink-6 fill-1.5; do
     # The calibration's ink, as its contrast on white, as the template takes it.
-    ink=$(typst query --root . --font-path fonts --ignore-system-fonts --input calibration="$cal" \
-        .github/highlight.typ "<highlight-ink>" --field value --one 2>/dev/null)
+    ink=$(typst eval --root . --font-path fonts --ignore-system-fonts --input calibration="$cal" \
+        --in .github/highlight.typ "query(<highlight-ink>).first().value" 2>/dev/null)
     for where in white code chip callout unit head stripe; do
         build page where="$where" calibration="$cal"
         build bare where="$where" calibration="$cal" theme=none

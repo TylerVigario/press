@@ -14,8 +14,8 @@ fail() { echo "units-gap: $*" >&2; exit 1; }
 
 # value <spacing> <label>: what the probe holds under that label.
 value() {
-    typst query --root . --font-path fonts --ignore-system-fonts --input "spacing=$1" \
-        .github/units-gap.typ "<$2>" --field value 2>/dev/null | tr -d '[]" \n'
+    typst eval --root . --font-path fonts --ignore-system-fonts --input "spacing=$1" \
+        --in .github/units-gap.typ "query(<$2>).map(m => m.value)" 2>/dev/null | tr -d '[]" \n'
 }
 for spacing in 0.55em 2em; do
     gaps=$(value "$spacing" gaps)

@@ -71,12 +71,12 @@ alignment for meaning, audit it and consider vendoring a wider mono.
 ### The stacks narrow this hole; they do not seal it
 
 A codepoint absent from **every** vendored face still comes from Typst's own bundled
-fonts, and `--ignore-system-fonts` does not touch those. Measured on press, at typst 0.15.1 and
-0.14.0 alike:
+fonts, and `--ignore-system-fonts` does not touch those. Measured on press, at typst 0.15.1
+and 0.15.0 alike:
 
 | Character | Outcome |
 |---|---|
-| `✓` `✗` `▸` `⚠` `⚡` `☐` `⛔` `📋` `ℹ` `✈` `☎` `⌘` `★` | drawn by Noto Sans Symbols 2 or Noto Sans Math, vendored |
+| `✓` `✗` `▸` `⚠` `⚡` `☐` `⛔` `📋` `ℹ` `✈` `☎` `⌘` `★` | drawn by Noto Sans, Noto Sans Symbols 2 or Noto Sans Math, vendored |
 | `⚓` `♻` `⚙` | drawn from `DejaVuSansMono` |
 | `⎋` | drawn from `NewCMMath-Regular` |
 | `🔧` `🚗` `漢` | printed as an empty box, Noto Sans's mark for a glyph it does not have |
