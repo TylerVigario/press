@@ -1,4 +1,4 @@
-// A labelled callout, panel, unit and list of sources under brief, for label-break.sh: each starts
+// A labelled callout, panel, safety message, unit and list of sources under brief, for label-break.sh: each starts
 // below a spacer that leaves room at the page's foot for its label and not for the line under it.
 #import "/lib.typ": *
 
@@ -11,6 +11,11 @@
 #pagebreak()
 #block(height: 9in, width: 100%)
 #panel(label: [Panel label])[Panel body begins. #lorem(40)]
+
+#pagebreak()
+#block(height: 9in, width: 100%)
+#safety-message("notice", breakable: true, words: (danger: [Danger], warning: [Warning],
+  caution: [Caution], notice: [Message label]))[Message body begins. #lorem(40)]
 
 #pagebreak()
 #block(height: 9.22in, width: 100%)

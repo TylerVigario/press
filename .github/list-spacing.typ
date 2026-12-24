@@ -46,6 +46,8 @@ Paraafter follows the lists
 #pagebreak()
 #panel(label: [Panellabel], prose("Panel"))
 #pagebreak()
+#safety-message("notice", prose("Safety"))
+#pagebreak()
 #unit([Unitlabel], "note", caps: false)[Unitleadagain holds.][#prose("Unit")]
 #pagebreak()
 #item(2, [Itemtitleagain], prose("Item"))

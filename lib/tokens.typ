@@ -53,6 +53,16 @@
 #let bad = rgb("#a3271d")
 #let bad-tint = rgb("#f7e6e4")
 
+// Safety: the colours of a safety message's panel, safety-message()'s, which say how grave a hazard
+// is and nothing of a state. Each is ANSI Z535.1-2006's standard colour, Table 1, its CIE xyY under
+// illuminant C taken to sRGB: red 7.5R 4/14, orange 5YR 6/15, yellow 5Y 8/12 and blue
+// 2.5PB 3.5/10. sRGB holds no blue so deep, nor quite that orange and yellow, and takes the nearest
+// it has. .github/safety-message.sh works each out again from the standard's numbers.
+#let safety-red = rgb("#bc2221")
+#let safety-orange = rgb("#e57800")
+#let safety-yellow = rgb("#ecc800")
+#let safety-blue = rgb("#005a98")
+
 // Faces — constants, never strings at the call site (lib.typ's header says why).
 //
 // Each is a STACK: the head is the intended face, the tail is a vendored
@@ -144,11 +154,13 @@
   1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05)
 }
 
-// press's inks, its tints and its rule colours, by name: the presets a calibration reaches.
+// press's inks, its tints, the safety colours among them, and its rule colours, by name: the presets
+// a calibration reaches.
 #let _inks = (ink: ink, ink-soft: ink-soft, ink-faint: ink-faint, slate: slate, steel: steel,
   ok: ok, warn: warn, bad: bad)
 #let _tints = (paper-tint: paper-tint, slate-tint: slate-tint, ok-tint: ok-tint,
-  warn-tint: warn-tint, bad-tint: bad-tint)
+  warn-tint: warn-tint, bad-tint: bad-tint, safety-red: safety-red, safety-orange: safety-orange,
+  safety-yellow: safety-yellow, safety-blue: safety-blue)
 #let _rules = (rule-hair: rule-hair, rule-mid: rule-mid, slate: slate, ink: ink)
 
 // printers.csv, the printers press's calibration is measured on, a row for each printing of the

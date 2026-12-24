@@ -68,6 +68,9 @@
   callout(tone: tone, label: [A #tone callout])[Its body.]
   unit([A #tone unit], tone, [Its lead.], [Its body.])
 }
+#for signal in ("danger", "warning", "caution", "notice") {
+  safety-message(signal)[What a #signal message says.]
+}
 #chip([BOXED], "ok") #chip([UNBOXED], "bad", boxed: false)
 #decision(1, [A question?], [Its note.])
 #item(1, [An item], [Its body.])

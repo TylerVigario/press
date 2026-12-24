@@ -547,6 +547,23 @@ unless a document gives it, and note, no state at all, draws none. Every templat
 its chips, units, callouts and sections' headings, and every other state keeps press's. A part's
 own `shape` changes its own alone.
 
+A hazard's level is not a state, so it has a part of its own. `safety-message("warning")[Unplug the
+saw before you change its blade.]` sets the message under its signal word, in the panel ANSI
+Z535.4-2011 gives the word, so a reader who knows it from a label on a machine reads the same thing
+here:
+
+| signal | what it means | its panel |
+|---|---|---|
+| `"danger"` | a hazard that will kill or seriously injure if it is not avoided | white on red, after the safety alert symbol |
+| `"warning"` | one that could kill or seriously injure | black on orange, after the symbol |
+| `"caution"` | one that could injure less than seriously | black on yellow, after the symbol |
+| `"notice"` | what matters and is no hazard to a person, damage to a thing among it | white italic on blue, with no symbol |
+
+Printed in grey, the word and the symbol carry the level. The part sets the panel as the standard
+does; which word a hazard takes, and what its message says, are the document's to get right. The
+same words in another language are its `words`, every one given: `safety-message.with(words:
+(danger: [Gefahr], warning: [Warnung], caution: [Vorsicht], notice: [Hinweis]))`.
+
 The parts that take any number of items, `letterhead`, `re`, `enclosures`, `units`, `sheet`,
 `steps`, `flow`, `src` and `sources`, take them by position. An argument given by name that a part
 does not take stops the build, naming it, as typst stops for any function: `letterhead(contact:
@@ -587,6 +604,7 @@ navy among them, the colour of the text on it is the document's.
 | `heading-label(it, fill: auto, size: sz.fine, weight: 700, tracking: 1.2pt, rule-stroke: 0.7pt + rule-hair, caps: true)` | Show rule for a heading, drawn as a label over a hairline: its text as `eyebrow` sets it, in `fill`, `section(color:)`'s colour where it is auto and slate outside one, with the section's shape where that colour is a state's, over `rule-stroke`. brief and recipe draw `==` with it; a rule of the document's own draws it otherwise: `#show heading.where(level: 2): heading-label.with(fill: ink)`. The label is kept with its hairline across a page break. |
 | `chip(label, tone, boxed: true, shape: auto, fill: auto, stroke: auto, inset: (x: 4pt, y: 2pt), radius: 1pt, size: auto, weight: 700, color: auto)` | A state, shown by its tone's colour and a shape drawn before its label, so it reads on a grey printout too: the template's `shapes`, press's a square for ok, a triangle for warn, an octagon for bad and none for note. Boxed, a pill for a legend; `boxed: false`, the shape and the label alone, bold in the tone's colour at the text's own size, for a value in a table whose every cell has a state: `chip([4], "ok", boxed: false)`. `shape` takes `"circle"`, `"triangle"`, `"square"`, `"diamond"` or `"octagon"`, or none. |
 | `callout(body, tone: "note", label: none, size:, shape: auto, caps: true, fill: auto, stroke: auto, inset: (x: 10pt, y: 8pt), label-size: sz.fine, color: auto, gap: part-gap)` | Aside that must not be missed. Its tone's shape goes before its label, or before its body where it has none; `shape` takes another, or none. |
+| `safety-message(signal, body, symbol: auto, caps: true, size: sz.body, color: auto, fill: white, stroke: 1pt, inset: (x: 8pt, y: 7pt), label-fill: auto, label-size: 1.5em, label-weight: 700, label-style: auto, label-tracking: 0.6pt, label-inset: (x: 8pt, y: 5pt), breakable: auto, words: (danger: [Danger], warning: [Warning], caution: [Caution], notice: [Notice]))` | What a hazard can do and how to avoid it, under its signal word: `signal` is `"danger"`, `"warning"`, `"caution"` or `"notice"`, as *Vocabulary* gives them. `color` is the word's panel and the border; the word is `label-size`, 1.5 times the message's. `symbol` is the safety alert symbol before every word but notice's, `none`, or content of the document's own. Kept whole or broken as `code`'s block is, its word never parted from its message. |
 | `panel(body, label: none, color: slate, caps: true, fill: none, stroke: 0.6pt + rule-mid, inset: 10pt, radius: 1pt, label-size: sz.fine, gap: part-gap)` | Boxed block, no tone semantics. |
 | `code(body, breakable: auto, fill: paper-tint, stroke: 0.6pt + rule-mid, inset: (x: 7pt, y: 6pt), radius: 1.5pt)` | Code-block treatment; the document installs it as a show rule, and under a template, which installs it, a rule of the document's own draws it otherwise: `#show raw.where(block: true): code.with(fill: none)`. A line too long for its block wraps, and the audit fails on it. A block is kept whole where it fits on a page, and one that does not fit starts the next; a block taller than a page breaks across pages. `breakable: true` lets it break at any page turn, and `false` keeps it whole, so that one taller than a page runs off its foot. |
 | `link-note(it, fill: slate, stroke: 0.5pt, offset: 1.6pt, note: true)` | Show rule for links: coloured and underlined, address footnoted for paper; in a page's header or footer, which typst sets no footnote from, the address in parentheses after the text. `stroke` is the underline, in the link's colour unless it names its own, and `none` draws none; `offset` is its distance below the text; `note: false` prints the link alone. Under a template, which installs it, a rule of the document's own draws links otherwise: `#show link: link-note.with(note: false)`. |
@@ -618,9 +636,11 @@ navy among them, the colour of the text on it is the document's.
 | `entry(role, org, dates, stacked: false, flush: false, gap: part-gap)` | A résumé's role: role, organisation and dates in one paragraph and in that order on the line, the dates after the organisation and kept whole, so a parser reads them in order however it reads a page; `stacked` puts the organisation and its dates on a line of their own. `flush: true` sets the dates at the right of the line instead, which a parser that groups a page's text by where it stands reads after every role. It stays with what follows, so no page ends on a role. |
 
 **Tokens.** Colours `ink`, `ink-soft`, `ink-faint`, `rule-hair`, `rule-mid`, `paper-tint`,
-`slate`, `slate-tint`, `steel`, and `ok`/`warn`/`bad` each with a `-tint`. Faces `face-text`,
-`face-display` and `face-sans` (Noto Sans), `face-mono` (Noto Sans Mono) and `face-math` (Noto
-Sans Math) — use these, never font names as strings. Sizes `sz.micro` 8.6 · `fine` 9.4
+`slate`, `slate-tint`, `steel`, `ok`/`warn`/`bad` each with a `-tint`, and a safety message's
+`safety-red`, `safety-orange`, `safety-yellow` and `safety-blue`, ANSI Z535.1's as near as a screen
+shows them. Faces `face-text`, `face-display` and `face-sans` (Noto Sans), `face-mono` (Noto Sans
+Mono) and `face-math` (Noto Sans Math) — use these, never font names as strings. Sizes `sz.micro`
+8.6 · `fine` 9.4
 · `small` 10.2 · `body` 11 · `lead` 12.5 · `head` 14.5 · `title` 21 · `hero` 28. Gaps
 `part-gap`, 0.55em, between a part's pieces, and `sides-gap`, 9pt, between the two sides of a
 header, a footer or a legend: a document's own part sets its pieces apart as press's do, with
@@ -643,8 +663,8 @@ When the vocabulary does not fit, build it in the document.
 - **Some symbols are in no vendored face.** Noto's faces draw `✓ ✗ ▸ ⚠ ☐ ⛔ 📋` and many more,
   but `⚓ ♻ ⚙` render from typst's DejaVuSansMono and `⎋` from its NewCMMath, and **a character
   no face draws, such as `🔧` or `漢`, prints as an empty box**. Build a probe and audit it.
-- **`unit`, `callout`, `panel`, `addendum`, `eyebrow`, and brief's, recipe's and résumé's
-  headings uppercase their labels.** "pH" becomes "PH", "µS" becomes "ΜS" (a capital Mu). Pass
+- **`unit`, `callout`, `panel`, `safety-message`, `addendum`, `eyebrow`, and brief's, recipe's and
+  résumé's headings uppercase their labels.** "pH" becomes "PH", "µS" becomes "ΜS" (a capital Mu). Pass
   `caps: false` to the part, or to the template for its headings, whenever case means something.
 - **A link in a heading is footnoted twice once there is an outline.** The contents repeat the
   heading and its footnote. Keep links out of headings.
@@ -695,7 +715,7 @@ set by its own numbers, the calibration sheet's readings, given to a template as
 |---|---|---|
 | `edges: (top:, bottom:, left:, right:)` | 2 and 3: the band it cannot print at each edge, the larger of front and back | each margin, widened by as much as the band exceeds 0.48in, so the page's ink, its header and footer included, clears it; and the audit's floor at that edge |
 | `ink:` | 4: the lightest grey that reads, as its contrast, `6` for 6:1 | each of press's inks lighter than it, and each colour typst highlights code in, darkened to it, its hue kept; with no printer recorded, press's is warn's, 5.30:1 |
-| `fill:` | 5: the palest grey that prints an even fill | each of press's tints paler than it, darkened to it; with no printer recorded, press's is paper-tint's, 1.07:1 |
+| `fill:` | 5: the palest grey that prints an even fill | each of press's tints and safety colours paler than it, darkened to it; with no printer recorded, press's is paper-tint's, 1.07:1 |
 | `rule: (rule-hair:, rule-mid:, slate:, ink:)` | 6: the thinnest rule that prints unbroken in each colour | each line a part draws, at least as wide as the floor of the darkest of those colours no darker than its own; with no printer recorded, press's are the thinnest it draws, 0.4pt in rule-hair and 0.5pt in the others |
 
 ```typ

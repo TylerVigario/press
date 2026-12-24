@@ -54,6 +54,17 @@
   args.pos()
 }
 
+// A part's own words, as a document passes them in `words`: every key the part prints must be
+// there, so a misspelt or missing one is a compile error naming it, not English left behind.
+#let _words(part, words, ..keys) = {
+  let keys = keys.pos()
+  for k in keys {
+    assert(type(words) == dictionary and k in words,
+      message: part + "(words:) takes " + keys.map(k => k + ":").join(", ") + "; " + k + ": is missing")
+  }
+  words
+}
+
 // A part's body, its paragraphs and lists spaced as the document spaces them: `spacing` is the
 // document's paragraph spacing, read before the part sets its own. The part's own gap, `gap`,
 // stays around the body, so a body of one paragraph sits as it did, and the part's other pieces
@@ -673,6 +684,83 @@
     layout(region => made(measure(block(width: region.width, made(false))).height > region.height))
   }
 }
+
+// Each signal word's panel, its letters' colour and style, and whether the safety alert symbol goes
+// before it, as ANSI Z535.4-2011 gives them, 7.2 and 8.1.1.
+#let _signals = (
+  danger: (panel: safety-red, letters: white, style: "normal", alert: true),
+  warning: (panel: safety-orange, letters: black, style: "normal", alert: true),
+  caution: (panel: safety-yellow, letters: black, style: "normal", alert: true),
+  notice: (panel: safety-blue, letters: white, style: "italic", alert: false),
+)
+
+// The safety alert symbol: an equilateral triangle in `fill`, the letters' colour, round an
+// exclamation mark in `mark`, the panel's. It is drawn and not a character, so its mark is the
+// panel's colour whatever is behind it. It stands on the letters' baseline and is taller than
+// they are, as Z535.4's 6.3 has it, its corners rounded by `c`. Its pieces are placed from the left,
+// where place() would set them from the right in a script read that way, and part them.
+#let _alert(fill, mark) = context {
+  let h = 1.25 * measure(text(top-edge: "cap-height", bottom-edge: "baseline")[X]).height
+  let c = 0.12 * h
+  // The apex as drawn is lower than the triangle's own by what its corner's curve takes off, and
+  // each foot further in.
+  let tall = h + c * calc.sqrt(3) / 4
+  let half = tall / calc.sqrt(3)
+  let (up, foot) = (c * calc.sqrt(3) / 2, c / 3)
+  let (x, y) = (-foot, h - tall)
+  box(width: 2 * (half - foot), height: h, {
+    place(top + left, curve(fill: fill, stroke: none,
+      curve.move((x + c, h)),
+      curve.quad((x, h), (x + c / 2, h - up)),
+      curve.line((x + half - c / 2, y + up)),
+      curve.quad((x + half, y), (x + half + c / 2, y + up)),
+      curve.line((x + 2 * half - c / 2, h - up)),
+      curve.quad((x + 2 * half, h), (x + 2 * half - c, h)),
+      curve.close()))
+    let (mid, w) = (x + half, 0.14 * h)
+    place(top + left, polygon(fill: mark, stroke: none, (mid - w / 2, 0.32 * h),
+      (mid + w / 2, 0.32 * h), (mid + 0.3 * w, 0.68 * h), (mid - 0.3 * w, 0.68 * h)))
+    place(top + left, dx: mid - w / 2, dy: 0.75 * h, circle(radius: w / 2, fill: mark, stroke: none))
+  })
+}
+
+// A safety message: what a hazard can do and how to avoid it, under the signal word that says how
+// grave it is, in the panel ANSI Z535.4 gives the word, so a reader who knows it from a label on a
+// machine reads the same thing here. `signal` is "danger", a hazard that will kill or seriously
+// injure if it is not avoided; "warning", one that could; "caution", one that could injure less; or
+// "notice", what matters and is no hazard to a person, damage to a thing among it, which has no
+// alert symbol. A state is a tone's, callout()'s, and never a signal word's. The word reads in grey
+// too, and its letters are 1.5 times the message's, as 8.2.3 has them. `color` is the panel's and
+// the border's; `symbol` is what goes before the word: auto, the alert symbol where the word takes
+// one; none; or content of the document's own.
+#let safety-message(signal, body, symbol: auto, caps: true, size: sz.body, color: auto, fill: white,
+  stroke: 1pt, inset: (x: 8pt, y: 7pt), label-fill: auto, label-size: 1.5em, label-weight: 700,
+  label-style: auto, label-tracking: 0.6pt, label-inset: (x: 8pt, y: 5pt), breakable: auto,
+  words: (danger: [Danger], warning: [Warning], caution: [Caution], notice: [Notice])) = {
+  assert(type(signal) == str and signal in _signals, message: "safety-message(signal) expects "
+    + _signals.keys().map(repr).join(", ", last: " or ") + "; got " + repr(signal))
+  assert(symbol in (auto, none) or type(symbol) == content,
+    message: "safety-message(symbol:) takes auto, none or content; got " + repr(symbol))
+  let word = _words("safety-message", words, .._signals.keys()).at(signal)
+  let given = _signals.at(signal)
+  let color = if color == auto { given.panel } else { color }
+  let letters = if label-fill == auto { given.letters } else { label-fill }
+  let style = if label-style == auto { given.style } else { label-style }
+  context {
+    let presets = _presets()
+    let panel = _cal-in(presets, color)
+    let mark = if symbol != auto { symbol } else if given.alert { _alert(letters, panel) }
+    _fit("safety-message", breakable, b => block(width: 100%, breakable: b,
+      fill: _cal-in(presets, fill), stroke: _stroked-in(presets, stroke, color), {
+        set text(size: size)
+        block(width: 100%, fill: panel, inset: label-inset, below: 0pt, sticky: true,
+          _on-tint(presets, color, text(size: label-size, weight: label-weight, style: style,
+            fill: letters)[#if mark != none [#mark#h(0.4em)]#eyebrow(word, color: letters,
+              caps: caps, size: 1em, weight: label-weight, tracking: label-tracking)]))
+        block(width: 100%, inset: inset, above: 0pt, _on-tint(presets, fill, body))
+      }))
+  }
+}
 // A template installs code for every block, so a document's own rule for one block, above,
 // runs first and code then meets the same block again. It marks what it holds, and leaves a
 // block already inside a code alone: the document's choice stands, and the block is boxed once.
@@ -979,18 +1067,6 @@
     }
     if across == 1 { lines } else { columns(across, gutter: gutter, lines) }
   }
-}
-
-
-// A part's own words, as a document passes them in `words`: every key the part prints must be
-// there, so a misspelt or missing one is a compile error naming it, not English left behind.
-#let _words(part, words, ..keys) = {
-  let keys = keys.pos()
-  for k in keys {
-    assert(type(words) == dictionary and k in words,
-      message: part + "(words:) takes " + keys.map(k => k + ":").join(", ") + "; " + k + ": is missing")
-  }
-  words
 }
 
 // A value the document prints without having read it from a source, marked by its `kind`, so that

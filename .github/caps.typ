@@ -15,3 +15,5 @@
 #panel(label: [pHpanel], caps: caps)[A body.]
 #addendum([2026-10-21], label: [pHaddendum], caps: caps)[A body.]
 #eyebrow([pHeyebrow], caps: caps)
+#safety-message("notice", caps: caps, words: (danger: [Danger], warning: [Warning],
+  caution: [Caution], notice: [pHsafety]))[A body.]

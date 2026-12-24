@@ -1,6 +1,6 @@
-// For tall-parts.sh, under brief: a code block, a unit, a decision and an item, each taller than a
-// page, then a code block, a unit and an item that each fit on a page, but not in the room left
-// on theirs. Each section starts a page. `--input breakable=true` lets the short ones break, so
+// For tall-parts.sh, under brief: a code block, a unit, a decision, an item and a safety message,
+// each taller than a page, then a code block, a unit, an item and a safety message that each fit on
+// a page, but not in the room left on theirs. Each section starts a page. `--input breakable=true` lets the short ones break, so
 // the script can show they meet a page turn.
 #import "/lib.typ": *
 
@@ -39,6 +39,15 @@ Iends]
 After the tall item.
 #pagebreak()
 
+#safety-message("warning")[Mbegins
+
+#lorem(1400)
+
+Mends]
+
+After the tall message.
+#pagebreak()
+
 CSstart
 
 #lorem(440)
@@ -69,3 +78,14 @@ ISstart
 #lorem(300)
 
 ISends]
+#pagebreak()
+
+MSstart
+
+#lorem(440)
+
+#safety-message("warning", breakable: br)[MSbegins
+
+#lorem(300)
+
+MSends]

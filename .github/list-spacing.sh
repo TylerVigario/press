@@ -11,7 +11,8 @@
 # is read from the tops of the lines' first words, and must be wider than the one before it in
 # that order: lines, then items, then paragraphs; a list's own gap from the text after it is a
 # paragraph's. The same holds in the body of each part a document writes one in, callout(),
-# panel(), unit(), item(), decision() and addendum(), each on a page of its own. And a part's own
+# panel(), safety-message(), unit(), item(), decision() and addendum(), each on a page of its own.
+# And a part's own
 # pieces, a unit's lead and its body and an item's title and its body, sit closer than paragraphs.
 set -eu
 cd "$(dirname "$0")/.."
@@ -48,8 +49,9 @@ for template in brief base recipe resume letter; do
             fail "$template: ${pair%%:*} is further from ${pair#*:} than paragraphs are apart"
     done
     # Inside each part whose body a document writes, its body spaces as the text around it does.
-    for part in Callout Panel Unit Item Decision Addendum; do
+    for part in Callout Panel Safety Unit Item Decision Addendum; do
         name=$(printf '%s' "$part" | tr '[:upper:]' '[:lower:]')
+        [ "$name" != safety ] || name=safety-message
         one=$(top_of "${part}one") line=$(top_of "${part}line") two=$(top_of "${part}two")
         bline=$(top_of "${part}bline") btwo=$(top_of "${part}btwo") after=$(top_of "${part}after")
         [ -n "$one" ] && [ -n "$line" ] && [ -n "$two" ] && [ -n "$bline" ] && [ -n "$btwo" ] &&
