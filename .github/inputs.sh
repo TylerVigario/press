@@ -98,6 +98,10 @@ case $out in *": unchanged, "*) ;; *) bad "an input the document does not print 
 run build.sh --input "version=1.4.0 --input=unread=1" docs/note.typ
 case $out in *": changed, "*) ;; *) bad "another value was not built, and the page stamped, anew" ;; esac
 prints print/docs/note.pdf "Version 1.4.0 --input=unread=1 end."
+# inputs.sh decides what typst is given, so a change to it is built, as one to stamp.sh is.
+echo '# edited' >> "$tools/inputs.sh"
+run build.sh --input "version=1.4.0 --input=unread=1" docs/note.typ
+case $out in *": unchanged, "*) ;; *) bad "a build after a change to inputs.sh was not made again" ;; esac
 echo "inputs: the same input is cached, another is built, and only what the page prints stamps it anew"
 
 value="it's \"2\" \$HOME /docs \\ a
