@@ -85,7 +85,12 @@ for tag in sorted(tables):
     body += table + b"\0" * (-len(table) % 4)
 open(dst, "wb").write(head + body)
 PY
-face() { "$py" "$tmp/face.py" "$@" || fail "could not make $2"; }
+# Made beside and moved into place: Git for Windows' sh gives Python a path of its own as Windows
+# writes it, but not one with a ' in it.
+face() {
+    "$py" "$tmp/face.py" "$1" "$tmp/face.ttf" "$3" "$4" "$5" "$6" && mv "$tmp/face.ttf" "$2" \
+        || fail "could not make $2"
+}
 face fonts/NotoSans-Bold.ttf "$repo/$own/one.ttf" "Sample Display" SampleDisplay-Regular 400 5
 face fonts/NotoSans-Bold.ttf "$repo/$own/two.ttf" "Sample Display" SampleDisplay-Bold 700 5
 face fonts/NotoSans-Bold.ttf "$repo/$own/three.ttf" "Sample Display" SampleDisplay-Condensed 400 3
