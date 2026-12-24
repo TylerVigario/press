@@ -338,7 +338,7 @@
 
 // Code typst highlights in its own theme, a raw that sets no `theme:`, is set in typst's colours,
 // none of them press's inks, so neither the calibration nor _on-tint-in reaches them. _theirs is
-// each colour that theme sets text in, as typst 0.14 and 0.15 give it; .github/highlight.sh fails
+// each colour that theme sets text in, as typst gives it; .github/highlight.sh fails
 // on a typst whose theme sets one it does not hold. _floored sets each of them whose contrast on
 // white is under `floor` darkened to it, its hue kept, as the calibration darkens press's inks. A
 // template holds all it sets to the calibration's ink, and a part on one of press's tints what it

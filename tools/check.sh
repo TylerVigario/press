@@ -270,8 +270,7 @@ found() {
 # code(), a line of a code block too long for it; and a template, the calibration it was given,
 # the printer's band at each edge. typst lists them, and only where a source of the document's
 # own names one, as unsourced, probe: or calibration, or holds a code block, so no other document
-# is compiled again: typst eval, or typst query
-# before 0.15, which has no eval. Neither takes the --deps a build passes, so the query runs
+# is compiled again: typst eval, which takes no --deps, as a build passes, so the query runs
 # without it. Any mention of unsourced asks, a shorthand's `unsourced.with(...)` among them, and
 # a fence or any mention of raw, so a block made through `raw.with(...)` or a name given to raw
 # is read as one written `raw(...)` is: a query too many costs a compile, and one too few would
@@ -293,8 +292,7 @@ press_marks() {
         set -- "$@" "$a"
     done
     typst eval 'query(metadata).map(m => m.value).filter(v => type(v) == str and v.starts-with("press-"))' \
-        --in "$src" "$@" 2>/dev/null && return
-    typst query "$@" "$src" metadata --field value 2>/dev/null
+        --in "$src" "$@" 2>/dev/null
 }
 want=$(while IFS= read -r f; do
     if grep -q 'unsourced' "$f"; then echo unsourced; fi
@@ -744,8 +742,8 @@ fi
 # PDF/A-2b typst refuses each such character instead, wherever the text came from: the source, an
 # escape or a data file. The audit compiles a copy that way, at the PDF's stamp with every scan
 # hidden, as for the page passes, and reports each character refused, at the line typst names.
-# typst words the refusal two ways, 0.14's "cannot be displayed using" and 0.15's "could not be
-# displayed with font"; a refusal worded otherwise reads as the compile failing for another reason.
+# typst words the refusal "could not be displayed with font"; one worded otherwise reads as the
+# compile failing for another reason.
 #
 # PDF/A has rules of its own: typst cannot embed a PDF in it, so a PDF placed without scan() stops
 # the compile. Where it fails for any other reason, the characters it refused are still reported,
@@ -756,10 +754,9 @@ reported=
 if ! a2b=$(PRESS_IN_CHECK=1 PRESS_STAMP_AS="$pdf" sh "$press_root/tools/stamp.sh" "$src" "$tmp/a2b.pdf" \
         "$@" --input press-scans=hidden --pdf-standard a-2b --diagnostic-format short 2>&1); then
     errs=$(printf '%s\n' "$a2b" | grep -E ': error: ' || true)
-    refused_re="PDF/A-2b error: the text (\`\".*\"\` could not be displayed with font |'.*' cannot be displayed using )"
+    refused_re="PDF/A-2b error: the text \`\".*\"\` could not be displayed with font "
     boxes=$(printf '%s\n' "$errs" | grep -E "$refused_re" | sed \
-        -e 's/^\(.*\): error: PDF\/A-2b error: the text `"\(.*\)"` could not be displayed with font .*$/\2	\1/' \
-        -e "s/^\\(.*\\): error: PDF\\/A-2b error: the text '\\(.*\\)' cannot be displayed using .*\$/\\2	\\1/" || true)
+        's/^\(.*\): error: PDF\/A-2b error: the text `"\(.*\)"` could not be displayed with font .*$/\2	\1/' || true)
     other=$(printf '%s\n' "$errs" | grep -vE "$refused_re" || true)
     [ -n "$errs" ] || other=$(printf '%s\n' "${a2b:-it failed without a word}" | head -3)
     if [ -n "$boxes" ]; then

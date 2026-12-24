@@ -54,8 +54,6 @@
 # --creation-timestamp's /CreationDate(D:YYYYMMDDHHMMSSZ) in its Info dictionary, is tried next,
 # for a page built before the file kept it or whose line another build overwrote. It is the
 # document's own date where it sets one, and its line keeps that from being taken for the stamp.
-#
-# typst 0.14 writes a space before the date's parenthesis, and stamp_of reads either.
 set -eu
 
 src=$1
@@ -152,7 +150,8 @@ when() {
 }
 
 # The previous stamp, in Unix seconds, from the PDF's own /CreationDate; empty if none.
-# typst 0.14 writes a space before the date's parenthesis and 0.15 none, so either is read.
+# typst writes a space before the date's parenthesis given --pretty, and none otherwise, so
+# either is read.
 # awk does the calendar arithmetic (days from civil, Hinnant) because GNU and BSD date
 # disagree on how to parse a date, and this must run on both.
 stamp_of() {

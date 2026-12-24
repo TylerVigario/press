@@ -16,8 +16,8 @@ fail() { echo "head-gaps: $*" >&2; exit 1; }
 # heights <spacing>: the three heights, on one line.
 heights() {
     for part in header heading entry; do
-        typst query --root . --font-path fonts --ignore-system-fonts --input "spacing=$1" \
-            .github/head-gaps.typ "<$part>" --field value 2>/dev/null | tr -d '[]" \n'
+        typst eval --root . --font-path fonts --ignore-system-fonts --input "spacing=$1" \
+            --in .github/head-gaps.typ "query(<$part>).map(m => m.value)" 2>/dev/null | tr -d '[]" \n'
         printf ' '
     done
 }

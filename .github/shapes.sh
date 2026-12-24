@@ -30,7 +30,7 @@ for template in base brief letter recipe resume; do
         set -- --root . --font-path fonts --ignore-system-fonts --input template="$template" \
             --input shapes="$shapes"
         typst compile "$@" --format svg .github/shapes.typ "$out/{0p}.svg"
-        typst query "$@" .github/shapes.typ "<shape-case>" --field value 2>/dev/null \
+        typst eval "$@" --in .github/shapes.typ "query(<shape-case>).map(m => m.value)" 2>/dev/null \
             > "$out.json"
         verdict=$("$py" - "$out" "$out.json" <<'SVG'
 import glob, json, os, re, sys

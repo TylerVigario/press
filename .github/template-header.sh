@@ -26,8 +26,7 @@ for template in brief recipe; do
         set -- --root . --font-path fonts --ignore-system-fonts --input template="$template" \
             --input header="$header"
         typst compile "$@" --format svg .github/template-header.typ "$tmp/$header-{0p}.svg"
-        marks=$(typst query "$@" .github/template-header.typ "<press-header>" --field value \
-            2>/dev/null | grep -c null || true)
+        marks=$(typst eval "$@" --in .github/template-header.typ "query(<press-header>).len()" 2>/dev/null)
         page="$tmp/$header-1.svg"
         case $header in
             none) [ "$marks" -eq 0 ] || fail "$template(header: none) prints a header" ;;

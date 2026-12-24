@@ -166,11 +166,8 @@ repository has.
   parse or an error nothing caught. Keep a finding's status apart from 0, 1 and 2, or a broken
   tool reads as a finding a document has accepted.
 - **A record never holds a mark.** A mark counts each time it prints, so a part that prints a
-  record's value counts any mark in it again; and under typst 0.14, which has no `typst eval`,
-  the build counts open items and estimates by reading every metadata value whole (`typst query
-  … --field value`), so a mark in a record counts again even where nothing prints it. A part that
-  records content a document gave it, as `dateline()` does for `continued()`, records it through
-  `_unmarked`.
+  record's value counts any mark in it again. A part that records content a document gave it, as
+  `dateline()` does for `continued()`, records it through `_unmarked`.
 - **The build record is one file, `.build-record`, in press's folder**, kept out of git by the
   kit's `.gitignore`; nothing goes beside a document or its PDF. It is a cache, which an update
   replaces with the folder. A document's stamp is a record, not a cache: it is kept in
@@ -212,14 +209,14 @@ repository has.
   copy at the document PDF's own stamp (`PRESS_STAMP_AS`), so it lays out exactly as the
   document does; the Python passes take the document's PDF as a name to report findings against.
 - **The glyph check reads typst's PDF/A-2b refusals by their words.** `check.sh` compiles a copy
-  as PDF/A-2b and takes each `cannot be displayed using` (0.14) or `could not be displayed with
-  font` (0.15) error for a character no face draws; any other error sends it to probing the
-  characters typed in the sources. A typst that words the refusal otherwise sends every document
-  there, and `fail-glyph-from-data` audits clean: add the new words.
+  as PDF/A-2b and takes each `could not be displayed with font` error for a character no face
+  draws; any other error sends it to probing the characters typed in the sources. A typst that
+  words the refusal otherwise sends every document there, and `fail-glyph-from-data` audits clean:
+  add the new words.
 - **press knows typst's highlighting by its colours.** `_floored` darkens code typst highlights
-  in its own theme by matching each colour that theme sets text in, as typst 0.14 and 0.15 give
-  them, `_theirs` in `lib/parts.typ`: no rule can read a token's colour but one in context, which
-  makes a long listing three times as slow. A typst whose theme sets another colour prints it as
+  in its own theme by matching each colour that theme sets text in, `_theirs` in `lib/parts.typ`:
+  no rule can read a token's colour but one in context, which makes a long listing three times as
+  slow. A typst whose theme sets another colour prints it as
   typst gives it, under press's floors; `highlight.sh` fails on that, naming it: add it.
 - **The audit's glyph scan leaves out exactly press's `lib.typ` and the files in its `lib/`**,
   found beside `press.toml`, and the files of any Typst package, found beside a `typst.toml`. A

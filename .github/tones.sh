@@ -21,8 +21,8 @@ py=${PRESS_PYTHON:-python3}
 
 # Each tone, its colour and its tint, as six hex digits: parts.typ's tones, in the colours press's
 # own calibration sets them in.
-typst query --root . --font-path fonts --ignore-system-fonts --input part=chip --input tone=note \
-    .github/tones.typ '<presets>' --field value --one 2>/dev/null > "$tmp/presets"
+typst eval --root . --font-path fonts --ignore-system-fonts --input part=chip --input tone=note \
+    --in .github/tones.typ 'query(<presets>).first().value' 2>/dev/null > "$tmp/presets"
 "$py" - lib/parts.typ "$tmp/presets" > "$tmp/tones" <<'PY'
 import json, re, sys
 parts = open(sys.argv[1]).read()
