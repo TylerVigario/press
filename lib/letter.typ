@@ -27,7 +27,8 @@
   stack(spacing: 7pt,
     text(size: sz.head, weight: 700, fill: ink, _writer()),
     ..if items.len() > 0 {
-      (text(size: sz.small, fill: ink-soft, items.join(text(fill: ink-faint)[ #sym.dot.c ])),)
+      (text(size: sz.small, fill: ink-soft,
+        items.join(_between(text(fill: ink-faint, sym.dot.c), ..items))),)
     },
     line(length: 100%, stroke: _stroke(0.75pt, rule-mid)),
   )
@@ -55,7 +56,7 @@
   let label = if items.len() == 1 { w.singular } else { w.plural }
   block(above: 2em, breakable: false, {
     text(weight: 700, label)
-    pad(left: 1.2em, top: 2pt, items.join(linebreak()))
+    context pad(.._sided((start: 1.2em, top: 2pt)), items.join(linebreak()))
   })
 }
 

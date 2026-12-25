@@ -11,26 +11,28 @@
 
 // One role: the role in bold, the organisation after it and then its dates, in one paragraph and
 // in that order on the line, so a parser reads the three in order however it reads a page. A
-// parser that groups a page's text by where it stands reads dates set apart at the right of the
+// parser that groups a page's text by where it stands reads dates set apart at the end of the
 // line after every role, and a role read beside another role's dates is a wrong work history.
 // The dates are kept whole with the dot before them, so a line that cannot hold them carries
 // them onto the next. `stacked` puts the organisation and its dates on a line of their own,
 // under the role, for organisations that carry a place. `flush: true` sets the dates at the
-// right of the line instead, on a role's last line, where a parser that reads a page's text in
+// end of the line instead, on a role's last line, where a parser that reads a page's text in
 // the order it is written still reads them in order. A page never ends on a role: the entry
 // stays with what follows it, which it sets `gap`, part-gap, below it.
 //
 //   #entry([Network technician], [Valley Broadband], [2021 – present])
 #let entry(role, org, dates, stacked: false, flush: false, gap: part-gap) = block(width: 100%,
   above: 1em, below: gap, sticky: true, {
+  let dash = context _between([—], role, org)
   if flush {
-    // The dates, pushed right. Joined to an empty box, so dates that do not fit on the line go to
-    // the next one whole and still at the right: a line drops space that starts it, not a box.
+    // The dates, pushed to the line's end. Joined to an empty box, so dates that do not fit on
+    // the line go to the next one whole and still at its end: a line drops space that starts it,
+    // not a box.
     let when = [#box(width: 0pt)#sym.wj#h(1fr)#sym.wj#box(text(fill: ink-soft, dates))]
-    if stacked { [#strong(role) #when \ #org] } else { [#strong(role) — #org #when] }
+    if stacked { [#strong(role) #when \ #org] } else { [#strong(role)#dash#org #when] }
   } else {
     let when = box(text(fill: ink-soft)[#sym.dot.c #dates])
-    if stacked { [#strong(role) \ #org #when] } else { [#strong(role) — #org #when] }
+    if stacked { [#strong(role) \ #org #when] } else { [#strong(role)#dash#org #when] }
   }
 })
 
@@ -89,7 +91,8 @@
       _writer(what: "a résumé")),
     ..if headline != none { (text(size: 1.1 * size, fill: accent, headline),) },
     ..if contact.len() > 0 {
-      (text(size: 0.95 * size, fill: ink-soft, contact.join(text(fill: ink-faint)[ #sym.dot.c ])),)
+      (text(size: 0.95 * size, fill: ink-soft,
+        contact.join(_between(text(fill: ink-faint, sym.dot.c), ..contact))),)
     },
   ))
   // The title is counted here when nothing in the document prints it.

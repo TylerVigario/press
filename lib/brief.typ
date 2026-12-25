@@ -7,7 +7,7 @@
 
 // The general-purpose document: a sheet, a guide, a brief. The title names the document once,
 // in the PDF's metadata and in header(), and footer() prints it beside the status, the stamp
-// and the page. `meta` sits at the right of the header; `legend` is the line under it that
+// and the page. `meta` sits where the header's line ends; `legend` is the line under it that
 // says what its colours mean: none, or the note and then the chips for the states its pages
 // carry, legend: ([Colour is state.], chip([SETTLED], "ok"), chip([DECIDE], "bad")), the note
 // kept apart from the chips by `gutter`, sides-gap, however long it is. `gap`, part-gap, is the
@@ -100,9 +100,9 @@
       if legend != none {
         let (note, ..chips) = legend
         grid(columns: (1fr, auto), column-gutter: gutter,
-          align: (left + horizon, right + horizon),
+          align: (start + horizon, end + horizon),
           text(size: sz.micro, fill: ink-faint, note),
-          chips.join([ #h(3pt) ]))
+          context chips.join([ #h(3pt)#_hold(..chips)]))
         v(7pt)
       }
     })

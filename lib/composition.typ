@@ -16,17 +16,16 @@
 // as code()'s. One that breaks keeps its label with the lead, as a callout does. Its tone's shape
 // goes before its label, as a callout's does, and `shape` changes it.
 #let unit(label, tone, lead, body, caps: true, breakable: auto, shape: auto, fill: paper-tint,
-  stroke: auto, inset: (x: 8pt, y: 6.5pt), size: sz.fine, color: auto, lead-weight: 700,
+  stroke: (start: 2.5pt), inset: (x: 8pt, y: 6.5pt), size: sz.fine, color: auto, lead-weight: 700,
   gap: part-gap) = {
   let pair = tones.at(tone)
-  let stroke = if stroke == auto { (left: 2.5pt) } else { stroke }
   let color = if color == auto { pair.at(0) } else { color }
   context {
     let presets = _presets()
     let pairs = _on-tint-in(presets, fill)
     _fit("unit", breakable, b => block(width: 100%, breakable: b,
           stroke: _stroked-in(presets, stroke, color), fill: _cal-in(presets, fill),
-          inset: inset, _on-tint(presets, fill)[
+          inset: _sided(inset), _on-tint(presets, fill)[
       #let spacing = par.spacing
       #set par(spacing: gap)
       #text(size: size, block(sticky: true,
@@ -58,7 +57,7 @@
       let presets = _presets()
       let pairs = _on-tint-in(presets, fill)
       box(fill: _cal-in(presets, fill), stroke: _stroked-in(presets, stroke, color),
-        inset: inset, radius: radius,
+        inset: _sided(inset), radius: radius,
         text(size: if size == auto { sz.micro } else { size }, weight: weight, fill: color,
           _on-tint(presets, fill,
             [#_shaped("chip", tone, shape, gap: 0.3em, pairs: pairs, color: color)#label])))
@@ -78,8 +77,8 @@
   breakable, b => block(width: 100%, breakable: b, inset: (bottom: below))[
   #let spacing = par.spacing
   #set par(spacing: gap)
-  #grid(columns: (auto, 1fr), gutter: 6pt, align: (left + top, left + top),
-    box(fill: _cal(color), radius: 50%, inset: badge-inset,
+  #grid(columns: (auto, 1fr), gutter: 6pt, align: start + top,
+    box(fill: _cal(color), radius: 50%, inset: _sided(badge-inset),
       text(size: size, weight: weight, fill: white)[#n]),
     [
       #text(size: size, weight: weight)[#q]
@@ -153,6 +152,16 @@
 // Each sheet's number, by which it alone reads back its cells' heights.
 #let _sheets = counter("press-sheet")
 
+// A stroke's sides, as typst's table takes them. In a table read right to left it draws the one
+// named left at the right and the one named right at the left, unlike its insets and every other
+// element's strokes, so there the two are given to it the other way about. Called in context.
+#let _ruled(given) = {
+  let given = _sided(given)
+  if type(given) != dictionary or _dir() == ltr { return given }
+  given.pairs().map(((side, s)) => ((left: "right", right: "left").at(side, default: side), s))
+    .to-dict()
+}
+
 #let sheet(cols, head, size: sz.micro, blank: 0, across: 1, gutter: 9pt, breakable: auto,
   stroke: none, blank-stroke: 0.4pt + rule-hair, inset: (x: 5pt, y: 4pt), head-fill: slate-tint,
   stripe-fill: paper-tint, head-weight: 700, blank-height: _pen, gap: part-gap, ..rows) = {
@@ -162,7 +171,7 @@
     message: "sheet(breakable:) takes auto, true or false; got " + repr(breakable))
   // A cell's padding at each of its sides. typst's table gives a side a dictionary leaves out its
   // own, 5pt, so the sheet gives each one: the side's own, its axis's, the rest's, or press's.
-  let inset = {
+  let padding(inset) = {
     let given = if type(inset) == dictionary { inset } else { (rest: inset) }
     let own = (left: 5pt, right: 5pt, top: 4pt, bottom: 4pt)
     own.keys().map(side => {
@@ -175,7 +184,7 @@
     }).to-dict()
   }
   // The padding above and below a cell's words, which a row's height takes in.
-  let pad = inset.top + inset.bottom
+  let pad = { let p = padding(inset); p.top + p.bottom }
   let n = if type(cols) == int { cols } else { cols.len() }
   // A cell's code is set at the sheet's size, as its words are.
   let at-size(c, ..style) = {
@@ -251,8 +260,8 @@
       else if calc.odd(it.y + before) { _on-tint(presets, stripe-fill, it) } else { it }
     table(
       columns: cols,
-      stroke: _stroked-in(presets, stroke, rule-hair),
-      inset: inset,
+      stroke: _stroked-in(presets, _ruled(stroke), rule-hair),
+      inset: padding(_sided(inset)),
       fill: (_, y) => if y == 0 { head } else if calc.odd(y + before) { stripe } else { none },
       table.header(..head-cells(_sheets.get().first())),
       ..cells,
@@ -283,7 +292,7 @@
       }
     }
     // A blank row's cells are ruled round, whatever rules the cells given.
-    let ruled = _stroked-in(_presets(), blank-stroke, rule-hair)
+    let ruled = _stroked-in(_presets(), _ruled(blank-stroke), rule-hair)
     // A group splits where it is taller than a page holds under the header: its rows' tallest
     // cells stacked, or a span, whichever is taller. Measured, as inside units(), the page has
     // no end, and every group fits. The measuring is placed, so it takes no room.
@@ -425,6 +434,7 @@
 //   - Shut the water off at the street.
 #let checkbox(checked: false, size: 4mm, stroke: 0.6pt + ink, radius: 1pt) = context {
   let size = size.to-absolute()
+  let stroke = _sided(stroke)
   let x = measure(text(top-edge: "x-height", bottom-edge: "baseline")[x]).height
   let low = size / 2 - x / 2
   // A stroke given as a width and one colour is drawn as press draws its own.
