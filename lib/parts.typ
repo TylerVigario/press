@@ -1255,20 +1255,29 @@
 
 // A number with its whole part grouped by thousands, from four digits, so a figure read at a
 // glance is not misread: 3465 prints 3,465, and decimal("1234567.50") prints 1,234,567.50. Its
-// decimals stay as typst prints them, and so does its sign, typst's minus. It takes an int, a
+// decimals are the digits typst prints, and its sign is typst's minus. It takes an int, a
 // float or a decimal; a figure read from data as text is converted first, `num(int(row.cows))`.
 // A sum of money is a decimal, `num(decimal(row.amount))`: typst prints a float in its shortest
 // form, so 12480.50 read as a float prints 12,480.5, and a sum of floats can print
 // 0.30000000000000004, where a decimal keeps its places through arithmetic. In TOML or JSON,
 // where a number with cents is a float, write the sum as a string. A figure is kept whole, so a
-// line never breaks inside it and a reader never sees two numbers. A thin space groups it
-// instead, as NIST SP 811 groups digits: `words: (thousands: [#sym.space.thin])`.
+// line never breaks inside it and a reader never sees two numbers.
+//
+// Both its marks are its words, since a mark that groups in one country sets decimals off in
+// another: `words: (thousands: [.], decimal: [,])` prints 1.234.567,50, and a thin space groups as
+// NIST SP 811 groups digits, `(thousands: [#sym.space.thin], decimal: [.])`. One mark for both
+// stops the build, as 1.234.567.50 can be read as another number.
 //
 //   #sheet((1fr, auto), ([Dairy], [Cows]), [North], num(3465), [South], num(12480))
-#let num(n, words: (thousands: [,])) = {
+#let num(n, words: (thousands: [,], decimal: [.])) = {
   assert(type(n) in (int, float, decimal),
     message: "num() takes an int, a float or a decimal; got " + repr(n))
-  let sep = _words("num", words, "thousands").thousands
+  let (thousands, decimal: point) = _words("num", words, "thousands", "decimal")
+  // Each mark by its text, so "." and [.] are one mark.
+  let as-text(mark) = [#mark].at("text", default: mark)
+  assert(as-text(thousands) != as-text(point),
+    message: "num(words:) takes one mark for thousands: and another for decimal:; got "
+      + repr(thousands) + " for both")
   let s = str(n)
   let sign = if s.starts-with("\u{2212}") { "\u{2212}" } else { "" }
   let (whole, ..decimals) = s.slice(sign.len()).split(".")
@@ -1284,7 +1293,7 @@
   // A figure is written left to right in every language, its sign before it. The direction is given
   // inside its box: typst takes a line's from what fills it, and a figure alone in a sheet's cell
   // would stand at the cell's other side.
-  box(text(dir: ltr)[#sign#groups.join(sep)#if decimals.len() > 0 [.#decimals.join()]])
+  box(text(dir: ltr)[#sign#groups.join(thousands)#if decimals.len() > 0 [#point#decimals.join()]])
 }
 
 // When the page's content last changed, as tools/stamp.sh stamps it.
