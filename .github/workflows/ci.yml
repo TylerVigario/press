@@ -192,6 +192,15 @@ jobs:
       - *toolchain-poppler
       - run: sh .github/audit-cases.sh
 
+  item-count:
+    name: An open item is counted once, wherever it prints again
+    runs-on: ubuntu-latest
+    timeout-minutes: *timeout
+    steps:
+      - *checkout
+      - *toolchain-poppler
+      - run: sh .github/item-count.sh
+
   reading-order:
     name: A résumé reads in the order it prints
     runs-on: ubuntu-latest
@@ -863,6 +872,15 @@ jobs:
       - *checkout
       - *toolchain-oldest
       - run: sh .github/audit-cases.sh
+
+  oldest-item-count:
+    name: An open item is counted once, wherever it prints again, on the oldest toolchain
+    runs-on: ubuntu-latest
+    timeout-minutes: *timeout
+    steps:
+      - *checkout
+      - *toolchain-oldest
+      - run: sh .github/item-count.sh
 
   oldest-reading-order:
     name: A résumé reads in the order it prints, on the oldest toolchain

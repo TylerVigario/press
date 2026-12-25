@@ -165,9 +165,16 @@ repository has.
   check takes only 3 as a finding: Python exits 1 of its own accord, for a script it cannot
   parse or an error nothing caught. Keep a finding's status apart from 0, 1 and 2, or a broken
   tool reads as a finding a document has accepted.
-- **A record never holds a mark.** A mark counts each time it prints, so a part that prints a
-  record's value counts any mark in it again. A part that records content a document gave it, as
-  `dateline()` does for `continued()`, records it through `_unmarked`.
+- **A part prints again through `_again`.** An open item counts each time it prints, so a part
+  that prints a second time what a document gave it once, as `continued()` prints a letter's date
+  and `footer()` its title, prints it through `_again`, and the audit leaves that print out. What
+  typst prints again, a contents list's entries, a table's head or a page's own header, the audit
+  tells for itself, in `$marks_query`. Where it cannot tell, it counts each print, never fewer than
+  there are: `item-count.sh` holds a case for each, and a new way to print again goes into it.
+- **`unsourced()` never reads where it lands.** It records where its page's header and footer are,
+  and the audit reads the item's place. A part that measures an item, as `continued()` measures a
+  letter's date, would measure one whose place is still moving, and typst gives up without
+  settling it, with a warning, which fails the audit.
 - **The build record is one file, `.build-record`, in press's folder**, kept out of git by the
   kit's `.gitignore`; nothing goes beside a document or its PDF. It is a cache, which an update
   replaces with the folder. A document's stamp is a record, not a cache: it is kept in

@@ -73,6 +73,9 @@
             "context": "The audit passes and refuses its known cases"
           },
           {
+            "context": "An open item is counted once, wherever it prints again"
+          },
+          {
             "context": "A résumé reads in the order it prints"
           },
           {
@@ -281,6 +284,9 @@
           },
           {
             "context": "The audit passes and refuses its known cases, on the oldest toolchain"
+          },
+          {
+            "context": "An open item is counted once, wherever it prints again, on the oldest toolchain"
           },
           {
             "context": "A résumé reads in the order it prints, on the oldest toolchain"

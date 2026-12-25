@@ -193,10 +193,12 @@
       + "order given, so its table.cell takes no x or y; typst's table places a cell by position")
     (body: at-size(body, ..style), fields: fields)
   } else { (body: at-size(..style)[#c], fields: (:)) }
-  let head-cells = head.map(h => {
+  // The head's first cell marks each print of it, on every page and in every column, with the
+  // sheet's number, so the audit counts an item in the head once.
+  let head-cells(id) = head.enumerate().map(((i, h)) => {
     let (body, fields) = unpack(h, weight: head-weight)
     assert(fields.at("rowspan", default: 1) == 1, message: "a sheet's head is one row")
-    table.cell(..fields, body)
+    table.cell(..fields, if i == 0 [#metadata("press-sheet-head " + str(id))#body] else { body })
   })
   // Each cell, with the place typst's table gives it: the next free one, along the rows, past
   // any a cell above spans down into. A span past the last column or over another cell is
@@ -252,7 +254,7 @@
       stroke: _stroked-in(presets, stroke, rule-hair),
       inset: inset,
       fill: (_, y) => if y == 0 { head } else if calc.odd(y + before) { stripe } else { none },
-      table.header(..head-cells),
+      table.header(..head-cells(_sheets.get().first())),
       ..cells,
       ..if last and foot != none { (foot,) },
     )
