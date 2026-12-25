@@ -94,6 +94,9 @@
             "context": "A part taller than a page breaks, and one that fits moves whole"
           },
           {
+            "context": "A letter's pages are numbered as its numbering says, each letter its own"
+          },
+          {
             "context": "continued() dates each page by the letter it is a page of"
           },
           {
@@ -314,6 +317,9 @@
           },
           {
             "context": "A part taller than a page breaks, and one that fits moves whole, on the oldest toolchain"
+          },
+          {
+            "context": "A letter's pages are numbered as its numbering says, each letter its own, on the oldest toolchain"
           },
           {
             "context": "continued() dates each page by the letter it is a page of, on the oldest toolchain"

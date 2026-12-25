@@ -11,7 +11,7 @@
   base: (title: [Idioma], author: "press"),
   brief: (title: [Idioma], author: "press"),
   letter: (title: [Idioma], author: "press", date: [6 de noviembre de 2026],
-    header: continued(words: (page: [Página]))),
+    numbering: (n, ..total) => [Página #n]),
   recipe: (title: [Idioma], author: "press"),
   resume: (title: [Idioma], author: "press"),
 ).at(name)

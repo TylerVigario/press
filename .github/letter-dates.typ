@@ -2,7 +2,7 @@
 // continued(), for a page that composes its own letter from press's parts.
 #import "/lib.typ": *
 #set document(title: [Two letters], author: "press")
-#set page(..reading, header: continued())
+#set page(..reading, numbering: (n, ..total) => [Page #n], header: continued(), footer: none)
 #set text(font: face-text, size: sz.body, fill: ink, lang: "en")
 
 #letterhead("press@example.org")

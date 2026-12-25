@@ -418,12 +418,11 @@ and each document applies that, `#import "_template.typ": *` and
 `all` takes `_template.typ` for a part and does not build it. Or a repository copies press's
 template and changes its copy. press prefers none of them. `new.sh` starts a document that applies
 one, with placeholder text to replace. **The words a part prints are its `words`**, a dictionary
-whose English defaults the part's signature shows in full: `continued(words: (page: [Página]))`,
+whose English defaults the part's signature shows in full:
 `enclosures(..items, words: (singular: [Anexo], plural: [Anexos]))`. A document passes every key
 the part prints, and a missing one is a compile error that names it. A template takes the header
-or footer it places, `letter.with(header: continued(words: (page: [Página])))`, and its pages'
-numbering, `brief.with(numbering: "i")`, because a page rule written after its head would start a
-new page.
+or footer it places, `brief.with(footer: footer(edition: none))`, and its pages' numbering,
+`brief.with(numbering: "i")`, because a page rule written after its head would start a new page.
 
 **A document that lays out its own page** applies `base`:
 `#show: base.with(title: [...], author: "...", preset: reading)` sets the page, names the document
@@ -434,11 +433,11 @@ spacing of its own writes only the lines that differ. `footer` is a page's foote
 `#set page(footer: footer(status: [draft]))`: the title and status, then the stamp and page,
 so a page parted from the rest still says what it is and which edition.
 
-**A page's number is set by its `numbering`**, typst's own, which `footer` prints and which
-`brief` and `recipe` set to `"1 / 1"`, the page of the total. `"1 of 1"` prints 5 of 82, and a
-pattern of one number prints it alone: `"i"` prints ii, and `"1"` prints 5 with no total. A page
-with no numbering prints as `"1 / 1"` does. A total counts the pages up to where the numbering
-starts again, so a manual's contents and its chapters each have their own:
+**A page's number is set by its `numbering`**, typst's own, which `footer` and a letter's
+`continued` print and which `brief` and `recipe` set to `"1 / 1"`, the page of the total.
+`"1 of 1"` prints 5 of 82, and a pattern of one number prints it alone: `"i"` prints ii, and `"1"`
+prints 5 with no total. A page with no numbering prints as `"1 / 1"` does. A total counts the pages
+up to where the numbering starts again, so a manual's contents and its chapters each have their own:
 
 ```typ
 #show: brief.with(title: [Operator manual], author: "Your Name", numbering: "i")
@@ -448,9 +447,12 @@ starts again, so a manual's contents and its chapters each have their own:
 = Setting up
 ```
 
-A function is given the number and then the total, and a contents list or a page reference, which
-print a page's number alone, give it the number only:
-`numbering: (n, ..total) => [Page #numbering("1 of 1", n, ..total)]`.
+A function puts words around the number, before it or after. It is given the number and then the
+total, and a contents list or a page reference, which print a page's number alone, give it the
+number only. `letter`'s own is one, so its second page is headed Page 2 and a reference to it
+prints 2: `(n, ..total) => if total.pos() == () [#n] else [Page #n]`. A letter in Hungarian takes
+`numbering: (n, ..total) => if total.pos() == () [#n] else [#n. oldal]`, and
+`(n, ..total) => [Page #numbering("1 of 1", n, ..total)]` prints Page 2 of 3.
 
 **A page says which section it is in** with `running-head`, for a document long enough to be
 opened anywhere. It prints the section's name at the top of the page, what it is given as `meta`
@@ -638,7 +640,7 @@ well. `start` and `end` are for press's parts: typst's own `block` and `box` do 
 |---|---|
 | `base(title:, author:, preset: card, calibration: calibration, shapes: shapes, lang: auto)` | Template: the page, the document's name, the type and the show rules, with nothing drawn, for a document that lays out its own page. `#show: base.with(...)`. Every template takes `calibration`, a printer's numbers, which set its margins, inks, tints and rules: *Printing* says how. Every template takes `shapes`, the shape each state draws, as *Vocabulary* gives them: `shapes: (ok: "circle")` changes ok's for the whole document, every other state keeping press's. Every template takes `lang` too, the document's language, `lang: "es"` for Spanish, which sets its words and its PDF's language alike, the language screen readers and translation software go by. Left out, the language is the document's own, English unless it sets another at its start, `#set text(lang: …)` before the show rule, as typst's accessibility guide gives it; set under the show rule, it reaches the words but not always the PDF's language, which typst takes from the first content it meets. |
 | `brief(title:, author:, meta:, legend: none, header: header, footer: footer(), numbering: "1 / 1", running: none, preset: card, calibration: calibration, shapes: shapes, lang: auto, caps: true, depth: [...], gap: part-gap, gutter: sides-gap)` | Template: the general-purpose document's page, type, show rules, header and footer. `header` is the header, which brief calls with `meta`: `header: header.with(color: steel)` draws it with any of `header`'s arguments, and `none` leaves it out. `numbering` is its pages', which `footer` prints. `running` is the head of each page its title is not on, `running-head(…)`. A section is a heading: `=` draws a band, `heading-band`, and `==` a labelled hairline, `heading-label`, slate unless `section(color:)` says otherwise; a rule of the document's own draws either otherwise, `#show heading.where(level: 1): heading-band.with(fill: navy)`, and under `caps: false` passes `caps: false` too. Whatever the document labels `<depth>` starts its depth layer on a page of its own under `depth`, a line saying nothing past it is needed; none prints no line. `legend`, the note and then the chips for the states its pages carry, prints under the header and says what its colours mean, its note kept apart from its chips by `gutter` however long: `legend: ([Colour is state.], chip([DONE], "ok"))`. `gap` is the gap between the header and the legend. `#show: brief.with(...)`. |
-| `letter(title:, author:, contact:, date:, face: face-text, centred: false, header: continued(), preset: reading, calibration: calibration, shapes: shapes, lang: auto)` | Template: a letter's page, letterhead and date, and the page-two header. `preset` is the page: `preset: (..reading, paper: "a4")` sets it on A4. It has room for a header of one line, 0.5in or more from the paper's edge: `card`'s top margin, 0.55in, is 0.8in in a letter that has one. A header of the document's own with more lines needs a larger top margin. Code is set as brief sets it, in press's mono face. `#show: letter.with(...)`. |
+| `letter(title:, author:, contact:, date:, face: face-text, centred: false, header: continued(), footer: none, numbering: (n, ..total) => if total.pos() == () [#n] else [Page #n], preset: reading, calibration: calibration, shapes: shapes, lang: auto)` | Template: a letter's page, letterhead and date, and the page-two header, which prints each page's number as `numbering` sets it. `preset` is the page: `preset: (..reading, paper: "a4")` sets it on A4. It has room for a header of one line, 0.5in or more from the paper's edge: `card`'s top margin, 0.55in, is 0.8in in a letter that has one. A header of the document's own with more lines needs a larger top margin. Code is set as brief sets it, in press's mono face. `#show: letter.with(...)`. |
 | `resume(title:, author:, headline:, contact:, face: face-text, centred: false, size: sz.body, accent: slate, caps: true, heading-size: auto, heading-weight: 700, heading-tracking: 0.5pt, name-size: sz.title, name-weight: 700, preset: (paper: "us-letter", margin: (x: 1.05in, y: 0.5in)), calibration: calibration, shapes: shapes, lang: auto)` | Template: a résumé's page, type and head, and its headings as ruled sections. Code is set as brief sets it, in press's mono face. `#show: resume.with(...)`. |
 | `recipe(title:, author:, yield:, method:, time:, intro:, header: header, footer: footer(), numbering: "1 / 1", preset: card, calibration: calibration, shapes: shapes, lang: auto, caps: true, depth: [...], gap: part-gap)` | Template: a recipe card's page and header, its yield, method and time beside the dish, and its headings as brief draws them, with `heading-band` and `heading-label`. `header` is the header, which recipe calls with the yield, method and time as its `meta`: `header.with(…)` draws it otherwise, and `none` leaves it out. `numbering` is its pages', which `footer` prints. Whatever the card labels `<depth>` starts its reference on a page of its own under `depth`. `gap` is the gap between the header and `intro`. Code is set as brief sets it, in press's mono face. `#show: recipe.with(...)`. |
 | `unit(label, tone, lead, body, caps:, breakable: auto, shape: auto, fill: paper-tint, stroke: (start: 2.5pt), inset: (x: 8pt, y: 6.5pt), size: sz.fine, color: auto, lead-weight: 700, gap: part-gap)` | The workhorse. One idea: label, bold lead, body. Its tone's shape goes before its label, as a chip's does, so its state reads on a grey printout; `shape` takes another, or none. Kept whole or broken as `code`'s block is. |
@@ -680,7 +682,7 @@ well. `start` and `end` are for press's parts: typst's own `block` and `box` do 
 | `dateline(date)` | A letter's date, written once where it prints; `continued` reads it, each page taking the last one printed on it or before it, so a document of several letters dates each page by its own. |
 | `re(..refs, words: (re: [Re:]))` | A letter's subject line; each reference stays whole and copyable. |
 | `enclosures(..items, words: (singular: [Enclosure], plural: [Enclosures]))` | What goes with a letter, one item to a line. |
-| `continued(gutter: sides-gap, words: (page: [Page]))` | A header for page two onward of a letter: writer, date, page, each kept apart from the next however long the writer's name. The date is at the centre, or beside the page where the name is too long to share the line with it there. `set page(..reading, header: continued())`; `card`'s top margin has no room for it, which `letter` makes. In a document of several letters, each letter's first page, the one its `letterhead` is on, is left to it, and its pages are numbered from there. |
+| `continued(gutter: sides-gap)` | A header for page two onward of a letter: writer, date, page, each kept apart from the next however long the writer's name. The date is at the centre, or beside the page where the name is too long to share the line with it there. `set page(..reading, header: continued())`; `card`'s top margin has no room for it, which `letter` makes. In a document of several letters, each letter's first page, the one its `letterhead` is on, is left to it, and its pages are numbered from there, to the page before the next. The number is set as the page's `numbering` sets it, `"1 / 1"` where it has none. A page given a numbering takes `footer: none` with it, or a footer of its own, as typst prints the number at its foot otherwise. |
 | `entry(role, org, dates, stacked: false, flush: false, gap: part-gap)` | A résumé's role: role, organisation and dates in one paragraph and in that order on the line, the dates after the organisation and kept whole, so a parser reads them in order however it reads a page; `stacked` puts the organisation and its dates on a line of their own. `flush: true` sets the dates at the end of the line instead, which a parser that groups a page's text by where it stands reads after every role. It stays with what follows, so no page ends on a role. |
 
 **Tokens.** Colours `ink`, `ink-soft`, `ink-faint`, `rule-hair`, `rule-mid`, `paper-tint`,
