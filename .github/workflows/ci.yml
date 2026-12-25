@@ -291,6 +291,15 @@ jobs:
       - *toolchain-poppler
       - run: sh .github/edges.sh
 
+  calibration-paper:
+    name: The calibration sheet is set for the paper it is given, or stops the build
+    runs-on: ubuntu-latest
+    timeout-minutes: *timeout
+    steps:
+      - *checkout
+      - *toolchain-poppler
+      - run: sh .github/calibration-paper.sh
+
   printers:
     name: press's calibration is the median of its printers, and printer() gives each
     runs-on: ubuntu-latest
@@ -989,6 +998,15 @@ jobs:
       - *checkout
       - *toolchain-oldest
       - run: sh .github/edges.sh
+
+  oldest-calibration-paper:
+    name: The calibration sheet is set for the paper it is given, or stops the build, on the oldest toolchain
+    runs-on: ubuntu-latest
+    timeout-minutes: *timeout
+    steps:
+      - *checkout
+      - *toolchain-oldest
+      - run: sh .github/calibration-paper.sh
 
   oldest-printers:
     name: press's calibration is the median of its printers, and printer() gives each, on the oldest toolchain

@@ -14,24 +14,41 @@
 // the back of the first sheet and the front of the second, so both sides are measured, and the
 // show-through windows on the front of the last sheet, with their fields behind them.
 //
-// Build it like any document. From a repo that holds press at third_party/press:
+// Build it like any document. It is set for US Letter, or for the paper its input `paper` names,
+// as typst names it: a4, us-legal, a3. From a repo that holds press at third_party/press:
 //
 //   sh third_party/press/tools/build.sh third_party/press/calibration.typ
+//   sh third_party/press/tools/build.sh --input paper=a4 third_party/press/calibration.typ
 //
 // which writes print/third_party/press/calibration.pdf, and in press itself, `just build
-// calibration.typ`. Its gauges print into the edges on purpose, so the line above accepts the
-// audit's ink-margin finding.
+// calibration.typ` or `sh tools/build.sh --input paper=a4 calibration.typ`. Its gauges print into
+// the edges on purpose, so this file's first line accepts the audit's ink-margin finding.
 
 #import "lib.typ": *
+
+#let paper = sys.inputs.at("paper", default: "us-letter")
+// The paper's name as the header prints it, US Letter or ISO B4: typst's begins with a size or a
+// standard's or a country's letters.
+#let paper-name = {
+  let (first, ..rest) = paper.split("-")
+  let first = if first.len() <= 4 { upper(first) } else { first }
+  (first, ..rest).map(w => w.replace(regex("^."), m => upper(m.text))).join(" ")
+}
 
 // The sheet keeps the margins it has always had, 0.55in at each side, so its line is longer than
 // `card`'s: each sample fits its cell, and each printing lays out as every printing before. Its
 // ink is 1:1, below every ink of press's, so none is darkened: each prints as tokens.typ writes
 // it, the colour its label names, and a printer is read against press's inks themselves.
 #show: brief.with(title: [Print calibration], author: "press",
-  meta: [press #press-version · US Letter · actual size],
+  meta: [press #press-version · #paper-name · actual size],
   footer: footer(status: [print at Actual size, duplex, normal and economy]),
-  preset: (..card, margin: (..card.margin, x: 0.55in)), calibration: (ink: 1))
+  preset: (..card, paper: paper, margin: (..card.margin, x: 0.55in)), calibration: (ink: 1))
+
+// The ruler down the gauges' pages ends 250 mm from the top. On shorter paper its end is within
+// 0.48in of the edge, the band press's presets keep clear of, where a printer may not print it.
+#context assert(page.height >= 263mm,
+  message: "the calibration sheet's 15 cm ruler needs paper at least 263 mm tall; " + paper
+    + " is " + str(calc.round(page.height / 1mm)) + " mm")
 
 // The numbers. A colour's contrast on white is WCAG's, from its sRGB components; a grey of a
 // given contrast is the lightest 8-bit grey that reaches it, so its label is never above it.
@@ -193,7 +210,8 @@
   ruler(x0, 60mm, 150, 1mm, 10, "cm")
   ruler(x0, 78mm, 60, 0.1in, 10, "in")
   ruler(52mm, 100mm, 150, 1mm, 10, "cm", down: true)
-  at(80mm, 100mm, block(width: 100mm, {
+  // As wide as leaves the right edge's gauge clear.
+  at(80mm, 100mm, block(width: calc.min(100mm, w - 80mm - gauge-length - 5mm), {
     set text(size: sz.small)
     set par(spacing: 0.9em)
     text(size: sz.head, weight: 700)[#side of the sheet]

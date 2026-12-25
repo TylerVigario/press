@@ -852,10 +852,18 @@ preset given a `bleed` of its own keeps it, as a book bound at one edge wants:
 `calibration.typ` measures a printer by numbers, each of its scales numbered by its value: the
 band it cannot print at each edge of each side of a sheet, whether it prints at actual size, and
 the lightest ink, the palest fill, the thinnest rule and the darkest solid it holds. Build it like
-any document (`third_party/press/calibration.typ`), print it on the paper and printer you actually
-use — at Actual size, duplexed on the long edge, once at normal quality and once in economy mode —
-and write the numbers on its first page, which says what each one sets. Its edge gauges print
-into the edges on purpose, so it accepts the audit's ink-margin finding.
+any document, for the paper you actually use:
+
+```sh
+sh third_party/press/tools/build.sh third_party/press/calibration.typ                    # US Letter
+sh third_party/press/tools/build.sh --input paper=a4 third_party/press/calibration.typ   # A4
+```
+
+`paper` takes any paper typst names, `us-legal` or `a3`, that is at least 263 mm tall, as the
+sheet's 15 cm ruler needs; shorter paper, `a5` or `jis-b5`, stops the build. Print it on your
+printer at Actual size, duplexed on the long edge, once at normal quality and once in economy mode,
+and write the numbers on its first page, which says what each one sets. Its edge gauges print into
+the edges on purpose, so it accepts the audit's ink-margin finding.
 
 Each printer the sheet is printed on for press is recorded in [`printers.csv`](printers.csv), by
 make and model, with what it read, and [`PRINTERS.md`](PRINTERS.md) says how one is recorded.

@@ -15,9 +15,9 @@ is its numbers at normal quality, and `printer(mode: "economy")` its numbers in 
 
 ## Recording a printer
 
-Print the sheet as its first page says: on the paper the printer is used with, at Actual size,
-duplex, flipping on the long edge, once at normal quality and once in economy mode. Each printing
-is a row of `printers.csv`, its columns in this order:
+Print the sheet on the paper the printer is used with, built for that paper, which README's
+*Printing* shows, at Actual size, duplex, flipping on the long edge, once at normal quality and
+once in economy mode. Each printing is a row of `printers.csv`, its columns in this order:
 
 - `printer`: its make and model, and nothing of where it is or whose it is.
 - `mode`: `normal` or `economy`.
