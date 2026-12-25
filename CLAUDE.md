@@ -179,8 +179,9 @@ repository has.
   margin, a calibration's edge or a place on a form, and in a part they set a page read right to
   left the wrong way about. A stroke or an inset a part takes goes through `_sided`, which gives
   typst the sides it knows (typst/typst#2997), and a sheet's strokes through `_ruled`, since
-  typst's table draws a stroke's left at the right in a table read right to left, as nothing else
-  of typst's does. What a part sets between things in a row, a dot or an arrow, goes through
+  typst's table, as nothing else of typst's does, draws a stroke's left at the right in a table read
+  right to left, and a black rule of its own on each side a stroke leaves out, which
+  `sheet-sides.sh` fails on. What a part sets between things in a row, a dot or an arrow, goes through
   `_between`, or typst orders the row by its letters, and an arrow can point back. `direction.sh`
   draws every part and template both ways and fails on one that is not the other's mirror, or that
   `direction.typ` does not set: a new part goes into it.
