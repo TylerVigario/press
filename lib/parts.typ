@@ -1412,7 +1412,8 @@
   grid(columns: (1fr, auto), column-gutter: gutter,
     align(start)[#named#if status != none [#_between([·], document.title,
       status)#if first { status } else { _again(status) }]],
-    align(end)[#if edition != none [#edition#_between([·], edition)]#_numbered(counter(page).get().first(), _page-total)])
+    align(end)[#if edition != none [#edition#_between([·], edition)]#_numbered(
+      counter(page).get().first(), _page-total)])
 }
 
 

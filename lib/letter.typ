@@ -106,20 +106,20 @@
 
 
 // A letter: the reading page, the letterhead, and the date once; page two onward carries
-// continued()'s header. The body is the letter from the recipient on, ending with signature()
-// and, where it has them, enclosures(). `face` sets the letter, letterhead included, in the
-// face of a résumé it goes with, and `centred` centres the letterhead to match a centred head.
-// `header` is the header for page two onward, and none leaves it out. `numbering` is its pages',
-// typst's own, which the header prints, "Page 2". typst gives a contents list or a page reference
-// the number with no total, and there it is the number alone. `footer` is a footer, which a letter
-// has none of: its reader is outside, with no shelf copy to compare. The page has room for one line of it, 0.5in or more from the paper's
-// edge: a top margin under 0.8in, as card's is, is 0.8in where there is a header. `contact` is a
-// list of items, or one item alone. `preset` is the page, reading by default:
-// `preset: (..reading, paper: "a4")` sets the letter on A4. `calibration` is the printer's
-// numbers, which set its margins, inks, tints and rules: tokens.typ's `calibration` says how.
-// `shapes` is the shape each state draws: `shapes: (ok: "circle")` changes
-// ok's, and parts.typ's `shapes` gives press's. `lang` is the letter's language, `"es"` for
-// Spanish: left out, it is the document's own, typst's English unless it sets another.
+// continued()'s header. The body is the letter from the recipient on, ending with signature() and,
+// where it has them, enclosures(). `face` sets the letter, letterhead included, in the face of a
+// résumé it goes with, and `centred` centres the letterhead to match a centred head. `header` is
+// the header for page two onward, and none leaves it out. `numbering` is its pages', typst's own,
+// which the header prints, "Page 2". typst gives a contents list or a page reference the number
+// with no total, and there it is the number alone. `footer` is a footer, which a letter has none
+// of: its reader is outside, with no shelf copy to compare. The page has room for one line of it,
+// 0.5in or more from the paper's edge: a top margin under 0.8in, as card's is, is 0.8in where
+// there is a header. `contact` is a list of items, or one item alone. `preset` is the page,
+// reading by default: `preset: (..reading, paper: "a4")` sets the letter on A4. `calibration` is
+// the printer's numbers, which set its margins, inks, tints and rules: tokens.typ's `calibration`
+// says how. `shapes` is the shape each state draws: `shapes: (ok: "circle")` changes ok's, and
+// parts.typ's `shapes` gives press's. `lang` is the letter's language, `"es"` for Spanish: left
+// out, it is the document's own, typst's English unless it sets another.
 //
 //   #show: letter.with(title: [Letter to the county], author: "Your Name",
 //     contact: ([Town, ST], link("mailto:you@example.com")), date: [15 October 2026])
