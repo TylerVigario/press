@@ -75,18 +75,17 @@
   body
 })
 
-// press's marks in a title, unsourced()'s, and the title without them. footer() prints the title
-// on every page, and a mark printed with it each time would count one item once a page.
-#let _is-mark(it) = (type(it) == content and it.func() == metadata and type(it.value) == str
-  and it.value.starts-with("press-"))
+// unsourced()'s marks in content, wherever in it they are, without the words they mark: what a
+// title or a name counts where neither prints.
 #let _marks(it) = {
-  if type(it) != content { () } else if _is-mark(it) { (it,) }
-  else if it.has("children") { it.children.map(_marks).flatten() } else { () }
+  if type(it) == array { it.map(_marks).flatten() } else if type(it) != content { () }
+  else if it.at("label", default: none) == <press-mark> { (it,) }
+  else { it.fields().values().map(_marks).flatten() }
 }
-#let _unmarked(it) = {
-  if type(it) != content { it } else if _is-mark(it) { none }
-  else if it.has("children") { it.children.map(_unmarked).join() } else { it }
-}
+
+// What a part prints again: a title in each page's footer, a letter's date in its page-two
+// header. The audit counts no item in it, since each is counted where it first prints.
+#let _again(it) = if type(it) == content [#context it<press-again>] else { it }
 
 // The words of content, as a document's metadata takes them: a name marked with unsourced()
 // gives its name, and its mark nothing.
@@ -101,20 +100,20 @@
 
 // A template's author: a string, content such as a name marked with unsourced(), or a list of
 // either. The document's metadata takes text, so `meta` is its words; `start`, placed where the
-// template starts, records the author as given, without its marks, for the parts that print the
-// writer, and counts the marks there, once, however many places print the name.
+// template starts, records the author as given, for the parts that print the writer, and counts
+// the marks there, once, however many places print the name.
 #let _author(author) = {
   let names = if type(author) == array { author } else { (author,) }
   (
     meta: names.map(_plain),
-    start: [#metadata(names.map(_unmarked))<press-author>#names.map(_marks).flatten().join()],
+    start: [#metadata(names)<press-author>#_marks(names).join()],
   )
 }
 
 // A title marked with unsourced() is counted once, wherever it prints, and where it prints
 // nowhere, as a letter's: typst's title() with the document's own title counts it, printing it;
-// else header(); else the footer() on the first page that has one; else the start of the
-// document, which every template marks. The others print it without its marks.
+// else the first header(); else the footer() on the first page that has one; else the start of
+// the document, which every template marks. The others print it again.
 #let _titled() = query(title).any(t => t.body == auto or t.body == document.title)
 
 // The start of a template's document, where the title is counted when nothing prints it.
@@ -467,10 +466,11 @@
   // Its rule sits under the title by the part's own gap, whatever a template sets between
   // paragraphs.
   set par(spacing: gap)
-  // Tells footer() and the document's start the title's marks are counted here.
+  // Tells footer(), the headers after it and the document's start that this one counts the title.
   [#metadata(none)<press-header>]
-  if not _titled() { _marks(document.title).join() }
-  _sides(text(font: face, size: size, weight: weight, fill: fill, _unmarked(document.title)),
+  let first = not _titled() and query(selector(<press-header>).before(here())).len() == 0
+  let named = if first { document.title } else { _again(document.title) }
+  _sides(text(font: face, size: size, weight: weight, fill: fill, named),
     text(size: meta-size, fill: meta-fill, meta), gutter)
   // The rule clears the title's descenders: it sits as far under the face's descender line as the
   // gap alone would put it under the baseline, and what follows moves down with it.
@@ -936,14 +936,20 @@
   given.length.to-absolute() + if height == auto { 0pt } else { given.ratio * height }
 }
 
-// Whether what is in context sits in its page's header or footer: above the top margin, or
-// below the bottom one. A page whose height follows its content has no bottom to measure from,
-// and is taken to have none.
-#let _in-furniture() = {
+// How far down its page the header ends and the footer starts, the top margin's foot and the
+// bottom one's top. A page whose height follows its content has no bottom to measure from, and is
+// taken to have neither: none.
+#let _furniture() = {
   let height = _page-size().last()
-  if height == auto { return false }
+  if height != auto { (header: _margin("top"), footer: height - _margin("bottom")) }
+}
+
+// Whether what is in context sits in its page's header or footer.
+#let _in-furniture() = {
+  let furniture = _furniture()
+  if furniture == none { return false }
   let y = here().position().y
-  y < _margin("top") or y > height - _margin("bottom")
+  y < furniture.header or y > furniture.footer
 }
 
 // A template installs link-note for every link, so a document's own rule for links runs first
@@ -1173,7 +1179,9 @@
 //
 // The kind is what the audit reads. It says how many open items remain ("2 open items") and how
 // many estimates a document prints, and fails for neither, since a draft carries them; a missing
-// value it leaves alone, as nothing is left to do. How each kind looks is only its default:
+// value it leaves alone, as nothing is left to do. An item is counted once, however many times it
+// prints: in a heading and a contents list, in a table's head on each of its pages, or in every
+// page's header. How each kind looks is only its default:
 // `color`, `weight` and `style` change it, and `words` the word an estimate prints.
 //
 //   Account #unsourced[number from the statement].
@@ -1199,7 +1207,13 @@
   for (key, value) in (fill: color, weight: weight, style: style) {
     if value != auto { look.insert(key, value) }
   }
-  [#metadata("press-" + kind)#text(..look, if kind == "estimate" [#body #word] else { body })]
+  // The kind, which the audit counts, then what tells it one item in a page's header or footer
+  // from one in each page's text: the item's words, and where on its page the header and footer
+  // are. The audit reads where the item sits: here, reading it would tie every part that measures
+  // an item to where the item lands, and typst can give up without settling the two.
+  [#metadata("press-" + kind)<press-mark>#context [#metadata((
+    kind: kind, words: repr(body), furniture: _furniture()))<press-item>]<press-mark>#text(..look,
+    if kind == "estimate" [#body #word] else { body })]
 }
 
 // A number with its whole part grouped by thousands, from four digits, so a figure read at a
@@ -1252,7 +1266,8 @@
 // top within a line and a half of it, so a heading its own rule draws lower on the page is taken
 // for one that starts partway down. A page that header() prints on says what it is there, and has
 // no running head; one before the first section has `meta` alone, or nothing where there is none.
-// The name is set without its marks, which the heading counts.
+// An item in the name is counted in the heading, and one in `meta` once, though each page prints
+// it.
 //
 //   #show: brief.with(title: [Operator manual], running: running-head(meta: [v1.4.0]))
 #let running-head(meta: none, color: slate, size: sz.fine, weight: 700, fill: ink-soft,
@@ -1273,7 +1288,7 @@
     set par(spacing: gap)
     // Its rule sits under the line's descenders, by the part's own gap.
     set text(bottom-edge: "descender")
-    _sides(text(size: size, weight: weight, fill: _cal(fill), if own != none { _unmarked(own.body) }),
+    _sides(text(size: size, weight: weight, fill: _cal(fill), if own != none { _again(own.body) }),
       text(size: meta-size, fill: _cal(meta-fill), meta), gutter)
     line(length: 100%, stroke: _stroked(rule-stroke, color))
   })
@@ -1328,7 +1343,7 @@
 // leaves it out, and updated(words: …) says it in other words. A title marked with unsourced()
 // counts once: typst's title() with the document's own title counts it, or header(), or with
 // neither, the footer on the first page that has one. A status marked with it counts once too,
-// on the first page with a footer; the pages after print it without its marks.
+// on the first page with a footer.
 //
 //   #set page(..card, footer: footer(status: [draft]))
 #let footer(status: none, edition: updated(), size: sz.micro, fill: ink-faint,
@@ -1340,11 +1355,10 @@
   _count-page()
   let footers = query(<press-footer>)
   let first = footers.len() > 0 and footers.first().location().page() == here().page()
-  if first and query(<press-header>).len() == 0 and not _titled() {
-    _marks(document.title).join()
-  }
+  let counts = first and query(<press-header>).len() == 0 and not _titled()
+  let named = if counts { document.title } else { _again(document.title) }
   grid(columns: (1fr, auto), column-gutter: gutter,
-    align(left)[#_unmarked(document.title)#if status != none [ · #if first { status } else { _unmarked(status) }]],
+    align(left)[#named#if status != none [ · #if first { status } else { _again(status) }]],
     align(right)[#if edition != none [#edition · ]#_page-number()])
 }
 
@@ -1420,11 +1434,11 @@
 // The writer's name, from the document's author. Called in context; `what` names the document
 // that needs it, for the message when no author is set.
 #let _writer(what: "a letter") = {
-  // A template's author, as given, a name marked with unsourced() among them, recorded without
-  // its marks: the template counted them once, where it started.
+  // A template's author, as given. The template counted a name marked with unsourced() where it
+  // started, so the name prints here again.
   let given = query(<press-author>)
   if given.len() > 0 and given.first().value.len() > 0 {
-    given.first().value.join(", ")
+    given.first().value.map(_again).join(", ")
   } else {
     assert(document.author.len() > 0,
       message: what + " takes its writer from set document(author: \"…\"); set it once at the top")

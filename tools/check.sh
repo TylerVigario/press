@@ -280,9 +280,73 @@ found() {
 # leave a document's open items uncounted, or pass a line of code that wraps.
 #
 # Open items and estimates are counted, not failed: a draft carries them, and the count is what
-# keeps one from going out unnoticed. A missing value is not counted: nothing is left to do. The
-# measuring grid fails the audit while it is on: it is for reading where a form's blanks are, and
-# a page that still carries it is not finished.
+# keeps one from going out unnoticed. A missing value is not counted: nothing is left to do.
+#
+# An item is counted once, however many times it prints. Of the marks typst lists, $marks_query
+# leaves out those in a contents list's entries, and those in what a part of press prints again,
+# <press-again>; and it counts once an item in a table's head or foot, which prints on each of the
+# table's pages, and one in the page's own header or footer, which prints on every page. A sheet()
+# marks each print of its head, which in columns prints several times a page. Of typst's own
+# tables, one with a single head above all its rows prints it on each page it has, and one with a
+# head lower down, or with several, may not, so an item in those counts each time it prints: a
+# count too high is looked into, and one too low leaves an item to go out. An item in a page's
+# header is the same as one with the same words in another page's, and the most there are on one
+# page is how many there are. An item that prints only again, in a writer's name whose mark press
+# cannot reach, counts once.
+#
+# The measuring grid fails the audit while it is on: it is for reading where a form's blanks are,
+# and a page that still carries it is not finished.
+marks_query='{
+  let page-of(m) = m.location().page()
+  let in-furniture(m) = {
+    let (y, furniture) = (m.location().position().y, m.value.furniture)
+    furniture != none and (y < furniture.header or y > furniture.footer)
+  }
+  let count(kind) = {
+    let of-kind(items) = query(items).filter(m => m.value.kind == kind)
+    let item = selector(<press-item>)
+    let items = of-kind(item)
+    if items.len() == 0 { return 0 }
+    let reprinted = of-kind(item.within(selector.or(outline.entry, <press-again>)))
+    let tally = (:)
+    for (step, items) in ((1, items), (-1, reprinted)) {
+      for m in items {
+        let on = if in-furniture(m) { str(page-of(m)) } else { "text" }
+        let counts = tally.at(m.value.words, default: (text: 0))
+        counts.insert(on, counts.at(on, default: 0) + step)
+        tally.insert(m.value.words, counts)
+      }
+    }
+    let n = 0
+    for (text, ..pages) in tally.values() {
+      n += calc.max(1, text + calc.max(0, ..pages.values()))
+    }
+    let sheets = ()
+    for t in query(table) {
+      let rows = t.children.filter(c => c.func() not in (table.hline, table.vline))
+      for c in rows.filter(c => c.func() in (table.header, table.footer)) {
+        let held = repr(c).matches(repr(metadata("press-" + kind))).len()
+        if held == 0 { continue }
+        let own = query(item.within(t.location()))
+        if in-furniture(own.first()) { continue }
+        let sheet = repr(c).match(regex("press-sheet-head [0-9]+"))
+        let prints = if sheet != none {
+          if sheet.text in sheets { continue }
+          sheets.push(sheet.text)
+          query(metadata.where(value: sheet.text)).len()
+        } else if c.fields().at("repeat", default: true) and (c.func() == table.footer
+            or (c == rows.first() and rows.filter(r => r.func() == table.header).len() == 1)) {
+          own.filter(m => not in-furniture(m)).map(page-of).dedup().len()
+        } else { 1 }
+        n -= held * (prints - 1)
+      }
+    }
+    n
+  }
+  let marks = query(metadata).map(m => m.value).filter(v => type(v) == str)
+  marks.filter(v => v == "press-probe" or v.starts-with(regex("press-(code-wrap|edges) ")))
+  ("press-open " + str(count("open")), "press-estimate " + str(count("estimate")))
+}'
 press_marks() {
     n=$#
     i=0
@@ -294,8 +358,7 @@ press_marks() {
         esac
         set -- "$@" "$a"
     done
-    typst eval 'query(metadata).map(m => m.value).filter(v => type(v) == str and v.starts-with("press-"))' \
-        --in "$src" "$@" 2>/dev/null
+    typst eval "$marks_query" --in "$src" "$@" 2>/dev/null
 }
 want=$(while IFS= read -r f; do
     if grep -q 'unsourced' "$f"; then echo unsourced; fi
@@ -346,13 +409,13 @@ if [ -n "$want" ]; then
                 { for (i = 1; i <= 4; i++) if (NR == 1 || $i > m[i]) m[i] = $i }
                 END { printf "%s,%s,%s,%s", m[1], m[2], m[3], m[4] }')
         fi
-        n=$(printf '%s\n' "$marks" | grep -o '"press-open"' | wc -l | tr -d ' ')
+        n=$(printf '%s\n' "$marks" | grep -o '"press-open [0-9]*"' | tr -dc '0-9')
         case $n in
             0) ;;
             1) echo "press: $pdf has 1 open item for its owner to supply" >&2 ;;
             *) echo "press: $pdf has $n open items for its owner to supply" >&2 ;;
         esac
-        n=$(printf '%s\n' "$marks" | grep -o '"press-estimate"' | wc -l | tr -d ' ')
+        n=$(printf '%s\n' "$marks" | grep -o '"press-estimate [0-9]*"' | tr -dc '0-9')
         case $n in
             0) ;;
             1) echo "press: $pdf prints 1 estimate, a figure guessed, not read from a source" >&2 ;;
