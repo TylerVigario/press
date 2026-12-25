@@ -201,6 +201,15 @@ jobs:
       - *toolchain-poppler
       - run: sh .github/item-count.sh
 
+  direction:
+    name: Every part is drawn in the direction its language is read
+    runs-on: ubuntu-latest
+    timeout-minutes: *timeout
+    steps:
+      - *checkout
+      - *toolchain-poppler
+      - run: sh .github/direction.sh
+
   reading-order:
     name: A résumé reads in the order it prints
     runs-on: ubuntu-latest
@@ -881,6 +890,15 @@ jobs:
       - *checkout
       - *toolchain-oldest
       - run: sh .github/item-count.sh
+
+  oldest-direction:
+    name: Every part is drawn in the direction its language is read, on the oldest toolchain
+    runs-on: ubuntu-latest
+    timeout-minutes: *timeout
+    steps:
+      - *checkout
+      - *toolchain-oldest
+      - run: sh .github/direction.sh
 
   oldest-reading-order:
     name: A résumé reads in the order it prints, on the oldest toolchain

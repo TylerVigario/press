@@ -4,7 +4,7 @@
 #import "tokens.typ": *
 
 // A part takes each value it draws with as an argument, press's value its default, as checkbox()
-// does, so a document changes one with `callout.with(stroke: (left: 2pt))` and no rule of typst's
+// does, so a document changes one with `callout.with(stroke: (start: 2pt))` and no rule of typst's
 // needs to reach inside it. Each is named for the typst parameter it sets, `fill`, `stroke`,
 // `inset`, `radius`, `size`, `weight`, `tracking` or `style`, and `color` for the part's accent.
 // `gap` is the space between its pieces, part-gap, which typst sets as a paragraph's spacing or a
@@ -15,7 +15,26 @@
 // `auto` follows the part's tone or its `color`. A fill is drawn through _cal and what the part
 // sets on it through _on-tint, and a stroke through _stroked, where one given a width alone takes
 // the colour the part draws that line in: so a calibration reaches each of press's colours a
-// document passes, and a colour of its own is drawn as it gives it.
+// document passes, and a colour of its own is drawn as it gives it. A stroke or an inset given
+// by its sides goes through _sided, so it takes `start` and `end` as well as typst's own.
+
+// The direction the text here is read in, as typst takes it: the document's `text(dir:)`, or else
+// its language's, one of these right to left. Called in context. `direction.sh` fails where typst
+// reads a language the other way.
+#let _rtl = ("ar", "dv", "fa", "he", "ks", "pa", "ps", "sd", "ug", "ur", "yi")
+#let _dir() = if text.dir != auto { text.dir } else if text.lang in _rtl { rtl } else { ltr }
+
+// Sides as typst takes them, from a dictionary that may name two for the line and not for the
+// paper: `start`, where the language here starts its lines, the left in English and the right in
+// Hebrew, and `end`, where it ends them. typst's own strokes and insets take only the paper's
+// (typst/typst#2997). Anything else is given back as it is. Called in context.
+#let _sided(given) = {
+  if type(given) != dictionary or not ("start" in given or "end" in given) { return given }
+  assert("left" not in given and "right" not in given, message: "sides are named for the line, "
+    + "start and end, or for the paper, left and right, not both; got " + repr(given))
+  let (start, end) = if _dir() == rtl { ("right", "left") } else { ("left", "right") }
+  given.pairs().map(((side, v)) => ((start: start, end: end).at(side, default: side), v)).to-dict()
+}
 
 // `caps` is opt-out because upper() CORRUPTS case-carrying strings, and silently:
 // "pH" becomes "PH", "iOS" becomes "IOS", and "µS" becomes "ΜS" — micro-sign
@@ -97,6 +116,19 @@
   else if it.has("child") { _plain(it.child) }
   else if it == [ ] { " " } else { "" }
 }
+
+// What holds a row of things to the direction the text here is read in, set between one and the
+// next. typst orders a line by its letters, so two English names in Hebrew text run left to right,
+// and an arrow from the first to the second would point back at the first. It is a mark that
+// prints nothing, and only where a line needs it: in every row read right to left, and in one
+// read left to right where a thing in it has letters read the other way. Called in context.
+#let _hold(..row) = if _dir() == rtl { sym.rlm } else if row.pos().any(it => {
+  _plain(it).contains(regex("[\\p{Hebrew}\\p{Arabic}\\p{Syriac}\\p{Thaana}\\p{Nko}]"))
+}) { sym.lrm }
+
+// A dot, a dash or an arrow between the things in a row, a space on each side of it, the row held
+// to its direction as _hold holds it. Called in context.
+#let _between(sep, ..row) = [ #_hold(..row)#sep ]
 
 // A template's author: a string, content such as a name marked with unsourced(), or a list of
 // either. The document's metadata takes text, so `meta` is its words; `start`, placed where the
@@ -393,11 +425,12 @@
 // A stroke a document gave a part, drawn as _stroke-in draws press's: one given a width alone, or
 // with no paint, in `colour`, the colour the part draws that line in; its paint set as _cal-in sets
 // it, and where its paint is a colour, no thinner than _stroke-in's floor for it. Its dash, cap and
-// join are kept. A dictionary of sides, as typst's block and box take, is drawn side by side, a
+// join are kept. A dictionary of sides, as _sided takes them, is drawn side by side, a
 // dictionary of a stroke's own fields as that stroke, and none draws none. Called in context, as
 // _stroke is.
 #let _stroked-in(presets, given, colour) = {
   if given == none { return none }
+  let given = _sided(given)
   let sides = ("top", "right", "bottom", "left", "x", "y", "rest")
   if type(given) == dictionary and given.keys().any(k => k in sides) {
     return given.pairs().map(((side, s)) => (side, _stroked-in(presets, s, colour))).to-dict()
@@ -438,7 +471,8 @@
   else { it }
 }
 
-// A title and a note on one line, the title at its left and the note at its right, `gutter` apart.
+// A title and a note on one line, the title where the line starts and the note where it ends,
+// `gutter` apart.
 // A title that fits on one line keeps it, and the note wraps beside it. Beside a title too long for
 // one line, the note keeps its one line where it fits in half the line, and else the two share the
 // line in halves.
@@ -448,12 +482,13 @@
     columns: if measure(title).width + gutter < region.width { (auto, 1fr) }
       else if measure(note).width <= half { (1fr, auto) } else { (1fr, 1fr) },
     column-gutter: gutter,
-    align: (left + bottom, right + bottom),
+    align: (start + bottom, end + bottom),
     title, note,
   )
 })
 
-// A document's header: its title on the left, `meta` on the right, and a rule beneath. The title
+// A document's header: its title where the line starts, `meta` where it ends, the left and the
+// right in English and the other way about in Hebrew, and a rule beneath. The title
 // is the one the document names itself with, set document(title:) or a template's title, so it
 // is named once, as footer() names it. A title that fits on one line keeps it, and `meta` wraps
 // beside it. Beside a title too long for one line, `meta` keeps its one line where it fits in
@@ -567,8 +602,8 @@
   let fill = if fill == auto { _section-color() } else { fill }
   let pairs = _on-tint-in(presets, fill)
   v(2pt)
-  block(width: 100%, fill: _cal-in(presets, fill), inset: inset, radius: radius, _on-tint(presets,
-    fill, text(size: size, weight: weight, tracking: tracking, fill: body-fill, {
+  block(width: 100%, fill: _cal-in(presets, fill), inset: _sided(inset), radius: radius,
+    _on-tint(presets, fill, text(size: size, weight: weight, tracking: tracking, fill: body-fill, {
       let shape = _section-shape()
       if shape != none [#_shape(shape, _on(pairs, body-fill))#h(0.4em)]
       if caps { upper(it.body) } else { it.body }
@@ -597,17 +632,17 @@
   v(3pt)
 })
 
-// Tinted callout with a weighted left edge. Its label is kept with the body under it, so a page
-// never ends on the label alone. The label's block is set at the label's own size, as a line of
-// it would be, so the space under it is measured in that size and not the callout's. Its tone's
-// shape goes before its label, or before its body where it has none, so its state reads on a
-// grey printout as a chip's does; `shape` changes it, as chip(shape:) does. `caps: false` keeps
-// its label's case.
+// Tinted callout with a weighted edge where its lines start. Its label is kept with the body under
+// it, so a page never ends on the label alone. The label's block is set at the label's own size, as
+// a line of it would be, so the space under it is measured in that size and not the callout's. Its
+// tone's shape goes before its label, or before its body where it has none, so its state reads on a
+// grey printout as a chip's does; `shape` changes it, as chip(shape:) does. `caps: false` keeps its
+// label's case.
 #let callout(body, tone: "note", label: none, size: sz.body, shape: auto, caps: true, fill: auto,
-  stroke: auto, inset: (x: 10pt, y: 8pt), label-size: sz.fine, color: auto, gap: part-gap) = {
+  stroke: (start: 3pt), inset: (x: 10pt, y: 8pt), label-size: sz.fine, color: auto,
+  gap: part-gap) = {
   let pair = tones.at(tone)
   let fill = if fill == auto { pair.at(1) } else { fill }
-  let stroke = if stroke == auto { (left: 3pt) } else { stroke }
   let color = if color == auto { pair.at(0) } else { color }
   context {
     let presets = _presets()
@@ -615,7 +650,7 @@
     let mark = _shaped("callout", tone, shape, pairs: pairs, color: color)
     block(
       width: 100%, fill: _cal-in(presets, fill), stroke: _stroked-in(presets, stroke, color),
-      inset: inset, _on-tint(presets, fill)[
+      inset: _sided(inset), _on-tint(presets, fill)[
         #let spacing = par.spacing
         #set par(spacing: gap)
         #if label != none [#text(size: label-size, block(sticky: true,
@@ -632,7 +667,7 @@
   inset: 10pt, radius: 1pt, label-size: sz.fine, gap: part-gap) = context {
   let presets = _presets()
   block(width: 100%, fill: _cal-in(presets, fill), stroke: _stroked-in(presets, stroke, rule-mid),
-    inset: inset, radius: radius, _on-tint(presets, fill)[
+    inset: _sided(inset), radius: radius, _on-tint(presets, fill)[
     #let spacing = par.spacing
     #set par(spacing: gap)
     #if label != none [#text(size: label-size, block(sticky: true,
@@ -645,12 +680,9 @@
 // every edge or a dictionary of them, the inside edge the bound one, which is the left of an odd
 // page and the right of an even one, or the other way about where the page is bound on the right,
 // as typst binds a language written right to left. auto stays auto. Called in context.
-#let _rtl = ("ar", "dv", "fa", "he", "ks", "pa", "ps", "sd", "ug", "ur", "yi")
 #let _at-edge(given, edge, page-number) = {
   if type(given) == dictionary {
-    let bound-right = if page.binding != auto { page.binding == right } else if text.dir != auto {
-      text.dir == rtl
-    } else { text.lang in _rtl }
+    let bound-right = if page.binding != auto { page.binding == right } else { _dir() == rtl }
     let inside = if calc.odd(page-number) != bound-right { "left" } else { "right" }
     given = given.at(edge, default: given.at(if edge == inside { "inside" } else { "outside" },
       default: 0pt))
@@ -843,11 +875,12 @@
     _fit("safety-message", breakable, b => block(width: 100%, breakable: b,
       fill: _cal-in(presets, fill), stroke: _stroked-in(presets, stroke, color), {
         set text(size: size)
-        block(width: 100%, fill: panel, inset: label-inset, below: 0pt, sticky: true,
+        block(width: 100%, fill: panel, inset: _sided(label-inset), below: 0pt,
+          sticky: true,
           _on-tint(presets, color, text(size: label-size, weight: label-weight, style: style,
             fill: letters)[#if mark != none [#mark#h(0.4em)]#eyebrow(word, color: letters,
               caps: caps, size: 1em, weight: label-weight, tracking: label-tracking)]))
-        block(width: 100%, inset: inset, above: 0pt, _on-tint(presets, fill, body))
+        block(width: 100%, inset: _sided(inset), above: 0pt, _on-tint(presets, fill, body))
       }))
   }
 }
@@ -873,7 +906,7 @@
   let presets = _presets()
   _fit("code", breakable, b => block(
     width: 100%, fill: _cal-in(presets, fill), stroke: _stroked-in(presets, stroke, rule-mid),
-    inset: inset, radius: radius, breakable: b,
+    inset: _sided(inset), radius: radius, breakable: b,
     _on-tint(presets, fill,
       { _in-code.update(true); _wraps(body); body; _in-code.update(false) }),
   ))
@@ -1057,13 +1090,14 @@
     ])))
 }
 
-// a → b → c, for pipelines.
+// a → b → c, for pipelines, in the direction the language is read: from right to left in Hebrew,
+// each arrow pointing on to the next.
 #let flow(..steps, stroke: 0.6pt + rule-mid, inset: (x: 9pt, y: 6pt), radius: 1pt, size: sz.body,
   arrow-fill: ink-faint) = align(center)[
-  #context box(inset: inset, stroke: _stroked(stroke, rule-mid), radius: radius)[
-    #text(size: size)[
-      #_positional("flow", steps).join([ #text(fill: arrow-fill)[#sym.arrow.r] ])
-    ]
+  #context box(inset: _sided(inset), stroke: _stroked(stroke, rule-mid), radius: radius)[
+    #let steps = _positional("flow", steps)
+    #let arrow = if _dir() == rtl { sym.arrow.l } else { sym.arrow.r }
+    #text(size: size, steps.join(_between(text(fill: arrow-fill, arrow), ..steps)))
   ]
 ]
 
@@ -1090,14 +1124,15 @@
 // never outweighs the entry it is under.
 //
 //   #addendum([2026-10-15 21:11], label: [Retold])[What was told the second time.]
-#let addendum(date, body, label: [Later], color: ink-faint, caps: true, stroke: auto,
-  inset: (left: 0.8em), body-fill: ink-soft, gap: part-gap) = context block(
-  width: 100%, above: 0.9em, inset: inset,
-  stroke: _stroked(if stroke == auto { (left: 0.6pt) } else { stroke }, color),
+#let addendum(date, body, label: [Later], color: ink-faint, caps: true,
+  stroke: (start: 0.6pt), inset: (start: 0.8em), body-fill: ink-soft,
+  gap: part-gap) = context block(
+  width: 100%, above: 0.9em, inset: _sided(inset), stroke: _stroked(stroke, color),
 )[
   #let spacing = par.spacing
   #set par(spacing: gap)
-  #block(sticky: true, below: 0.75em, context eyebrow([#label · #date], color: color, caps: caps,
+  #block(sticky: true, below: 0.75em, context eyebrow(
+    [#label#_between([·], label, date)#date], color: color, caps: caps,
     size: calc.min(sz.fine, text.size)))
   #text(fill: body-fill, _body(spacing, gap, body))
 ]
@@ -1158,8 +1193,8 @@
     }
     set text(size: size)
     let lines = for (i, (_, title, url)) in entries.enumerate() {
-      [#(before + i + 1). #title#if url != none [
-        · #link(url)[#url.trim("https://", at: start)]] \ ]
+      [#(before + i + 1). #title#if url != none [#_between([·], title)#link(url,
+        url.trim("https://", at: start))] \ ]
     }
     if across == 1 { lines } else { columns(across, gutter: gutter, lines) }
   }
@@ -1244,7 +1279,10 @@
     groups.insert(0, digits.slice(calc.max(0, end - 3), end).join())
     end -= 3
   }
-  box[#sign#groups.join(sep)#if decimals.len() > 0 [.#decimals.join()]]
+  // A figure is written left to right in every language, its sign before it. The direction is given
+  // inside its box: typst takes a line's from what fills it, and a figure alone in a sheet's cell
+  // would stand at the cell's other side.
+  box(text(dir: ltr)[#sign#groups.join(sep)#if decimals.len() > 0 [.#decimals.join()]])
 }
 
 // When the page's content last changed, as tools/stamp.sh stamps it.
@@ -1260,8 +1298,8 @@
 }
 
 // A page's head, so a page opened anywhere in a long document says which section it is in: the
-// name of the section the page opens in on the left, `meta` on the right, as far from it as
-// header() keeps its own, and a rule beneath. A section is a level-1 heading, `= Safety`, and a
+// name of the section the page opens in where the line starts, `meta` where it ends, as far from it
+// as header() keeps its own, and a rule beneath. A section is a level-1 heading, `= Safety`, and a
 // page opens in one that starts at its top, or else in the last to start before it. One is at the
 // top within a line and a half of it, so a heading its own rule draws lower on the page is taken
 // for one that starts partway down. A page that header() prints on says what it is there, and has
@@ -1335,15 +1373,15 @@
 }
 
 // A page's footer, so a page parted from the rest still says what it is and which edition: the
-// document's title, and its status where it has one, on the left; updated() and the page's number
-// on the right, as far from them as header() keeps its meta from its title, however long the
-// title. The number is set as the page's own `numbering` sets it, "1 / 1" for the page of the
-// total, and the total is its own count's, where the numbering starts again. The title is the one the document names itself with, set document(title:)
-// or a template's title, as header() names it. `edition` is what it says of the edition: none
-// leaves it out, and updated(words: …) says it in other words. A title marked with unsourced()
-// counts once: typst's title() with the document's own title counts it, or header(), or with
-// neither, the footer on the first page that has one. A status marked with it counts once too,
-// on the first page with a footer.
+// document's title, and its status where it has one, where the line starts; updated() and the
+// page's number where it ends, as far from them as header() keeps its meta from its title, however
+// long the title. The number is set as the page's own `numbering` sets it, "1 / 1" for the page of
+// the total, and the total is its own count's, where the numbering starts again. The title is the
+// one the document names itself with, set document(title:) or a template's title, as header() names
+// it. `edition` is what it says of the edition: none leaves it out, and updated(words: …) says it
+// in other words. A title marked with unsourced() counts once: typst's title() with the document's
+// own title counts it, or header(), or with neither, the footer on the first page that has one. A
+// status marked with it counts once too, on the first page with a footer.
 //
 //   #set page(..card, footer: footer(status: [draft]))
 #let footer(status: none, edition: updated(), size: sz.micro, fill: ink-faint,
@@ -1358,8 +1396,9 @@
   let counts = first and query(<press-header>).len() == 0 and not _titled()
   let named = if counts { document.title } else { _again(document.title) }
   grid(columns: (1fr, auto), column-gutter: gutter,
-    align(left)[#named#if status != none [ · #if first { status } else { _again(status) }]],
-    align(right)[#if edition != none [#edition · ]#_page-number()])
+    align(start)[#named#if status != none [#_between([·], document.title,
+      status)#if first { status } else { _again(status) }]],
+    align(end)[#if edition != none [#edition#_between([·], edition)]#_page-number()])
 }
 
 
@@ -1400,18 +1439,18 @@
   }
 }))
 
-// FILLING IN A FORM: a flat PDF form, or a scan of one, its blanks filled in. Each page of it is
-// a form(): the blank's own page, its size and edge to edge whatever the document's preset, with
-// none of the document's header, footer, background or foreground, since with no margin a header
-// and a footer still print, at the paper's edges. The blank is a scan() and the answers go over
-// it. An answer is typst's own place(dx:, dy:), measured from the page's top-left corner as a
-// ruler would: the point is the answer's own top-left, where its capitals begin, so the text
-// hangs below it, and an answer meant to stand on a blank's line goes above the line by its
-// capitals' height, about seven tenths of its text size. In a box with a width, a long answer
-// wraps inside it. tick() marks a box, centred on the point given. The document makes the image,
-// so its path is the document's own: a path handed to a part of press's is read from press's
-// folder. Given probe: and a step, form() draws a measuring grid over its page for reading where
-// each blank is, and the audit fails while it is on.
+// FILLING IN A FORM: a flat PDF form, or a scan of one, its blanks filled in. Each page of it is a
+// form(): the blank's own page, its size and edge to edge whatever the document's preset, with none
+// of the document's header, footer, background or foreground, since with no margin a header and a
+// footer still print, at the paper's edges. The blank is a scan() and the answers go over it. An
+// answer is typst's own place(dx:, dy:), measured from the page's top-left corner as a ruler would:
+// the point is the answer's own top-left, where its capitals begin, or its top-right in a language
+// read right to left, so the text hangs below it, and an answer meant to stand on a blank's line
+// goes above the line by its capitals' height, about seven tenths of its text size. In a box with a
+// width, a long answer wraps inside it. tick() marks a box, centred on the point given. The
+// document makes the image, so its path is the document's own: a path handed to a part of press's
+// is read from press's folder. Given probe: and a step, form() draws a measuring grid over its page
+// for reading where each blank is, and the audit fails while it is on.
 //
 //   #form(image("application.pdf", page: 2))[
 //     #place(dx: 72pt, dy: 144pt)[Jane Doe]

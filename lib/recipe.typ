@@ -73,7 +73,10 @@
   if header != none or intro != none {
     block(width: 100%, {
       set par(spacing: gap)
-      if header != none { header(meta: (yield, method, time).filter(x => x != none).join([ · ])) }
+      if header != none {
+        let told = (yield, method, time).filter(x => x != none)
+        header(meta: context told.join(_between([·], ..told)))
+      }
       if intro != none {
         if header != none { v(3pt) }
         text(size: sz.micro, fill: ink-soft, intro)

@@ -175,6 +175,15 @@ repository has.
   and the audit reads the item's place. A part that measures an item, as `continued()` measures a
   letter's date, would measure one whose place is still moving, and typst gives up without
   settling it, with a warning, which fails the audit.
+- **A part names a side for the line, `start` or `end`.** `left` and `right` are the paper's, for a
+  margin, a calibration's edge or a place on a form, and in a part they set a page read right to
+  left the wrong way about. A stroke or an inset a part takes goes through `_sided`, which gives
+  typst the sides it knows (typst/typst#2997), and a sheet's strokes through `_ruled`, since
+  typst's table draws a stroke's left at the right in a table read right to left, as nothing else
+  of typst's does. What a part sets between things in a row, a dot or an arrow, goes through
+  `_between`, or typst orders the row by its letters, and an arrow can point back. `direction.sh`
+  draws every part and template both ways and fails on one that is not the other's mirror, or that
+  `direction.typ` does not set: a new part goes into it.
 - **The build record is one file, `.build-record`, in press's folder**, kept out of git by the
   kit's `.gitignore`; nothing goes beside a document or its PDF. It is a cache, which an update
   replaces with the folder. A document's stamp is a record, not a cache: it is kept in

@@ -76,6 +76,9 @@
             "context": "An open item is counted once, wherever it prints again"
           },
           {
+            "context": "Every part is drawn in the direction its language is read"
+          },
+          {
             "context": "A résumé reads in the order it prints"
           },
           {
@@ -287,6 +290,9 @@
           },
           {
             "context": "An open item is counted once, wherever it prints again, on the oldest toolchain"
+          },
+          {
+            "context": "Every part is drawn in the direction its language is read, on the oldest toolchain"
           },
           {
             "context": "A résumé reads in the order it prints, on the oldest toolchain"
