@@ -24,6 +24,9 @@
 #let _rtl = ("ar", "dv", "fa", "he", "ks", "pa", "ps", "sd", "ug", "ur", "yi")
 #let _dir() = if text.dir != auto { text.dir } else if text.lang in _rtl { rtl } else { ltr }
 
+// The sides typst's strokes and insets are given by, in a dictionary.
+#let _side-names = ("left", "top", "right", "bottom", "x", "y", "rest")
+
 // Sides as typst takes them, from a dictionary that may name two for the line and not for the
 // paper: `start`, where the language here starts its lines, the left in English and the right in
 // Hebrew, and `end`, where it ends them. typst's own strokes and insets take only the paper's
@@ -429,10 +432,9 @@
 // dictionary of a stroke's own fields as that stroke, and none draws none. Called in context, as
 // _stroke is.
 #let _stroked-in(presets, given, colour) = {
-  if given == none { return none }
+  if given in (none, (:)) { return none }
   let given = _sided(given)
-  let sides = ("top", "right", "bottom", "left", "x", "y", "rest")
-  if type(given) == dictionary and given.keys().any(k => k in sides) {
+  if type(given) == dictionary and given.keys().any(k => k in _side-names) {
     return given.pairs().map(((side, s)) => (side, _stroked-in(presets, s, colour))).to-dict()
   }
   let s = stroke(given)

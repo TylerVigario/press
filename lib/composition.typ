@@ -111,10 +111,11 @@
 // `cols` is passed through to `table.columns` so the document keeps control of
 // widths. The head is set in `head-weight` on `head-fill`, and every other row after it on
 // `stripe-fill`, none for no stripes. `stroke` rules the cells given, none for no rules, and
-// `blank-stroke` the blank ones; a width alone draws in rule-hair. A table that is read draws no
-// rule round its cells, since its head's fill and its stripes mark its rows, and a blank row draws
-// one round each, a guide for the pen. `inset` is a cell's padding, a length or a dictionary of
-// sides, a side it leaves out keeping press's.
+// `blank-stroke` the blank ones, each a stroke or a dictionary of sides, a side it leaves out
+// drawing none; a width alone draws in rule-hair. A table that is read draws no rule round its
+// cells, since its head's fill and its stripes mark its rows, and a blank row draws one round
+// each, a guide for the pen. `inset` is a cell's padding, a length or a dictionary of sides, a
+// side it leaves out keeping press's.
 //
 // `size` exists because a fixed size pushed documents into writing their own per-cell
 // wrapper just to get a different one.
@@ -152,12 +153,16 @@
 // Each sheet's number, by which it alone reads back its cells' heights.
 #let _sheets = counter("press-sheet")
 
-// A stroke's sides, as typst's table takes them. In a table read right to left it draws the one
-// named left at the right and the one named right at the left, unlike its insets and every other
-// element's strokes, so there the two are given to it the other way about. Called in context.
+// A stroke's sides, as typst's table takes them, which it does unlike every other element. On a
+// side a dictionary leaves out it draws a rule of its own, 1pt and black, or in a cell the table's,
+// so each side left out is given as none. In a table read right to left it draws the side named
+// left at the right and the one named right at the left, though not its insets', so there the two
+// are given to it the other way about. Called in context.
 #let _ruled(given) = {
   let given = _sided(given)
-  if type(given) != dictionary or _dir() == ltr { return given }
+  if type(given) != dictionary or not given.keys().any(k => k in _side-names) { return given }
+  let given = (rest: none, ..given)
+  if _dir() == ltr { return given }
   given.pairs().map(((side, s)) => ((left: "right", right: "left").at(side, default: side), s))
     .to-dict()
 }
@@ -169,6 +174,13 @@
     message: "sheet(across:) takes a number of columns, 1 or more; got " + repr(across))
   assert(breakable in (auto, true, false),
     message: "sheet(breakable:) takes auto, true or false; got " + repr(breakable))
+  // The sheet reads its padding side by side, so typst never sees a side it would refuse.
+  let unknown = if type(inset) == dictionary {
+    inset.keys().filter(k => k not in (.._side-names, "start", "end"))
+  } else { () }
+  assert(unknown.len() == 0, message: "sheet(inset:) takes no side named "
+    + unknown.map(repr).join(", ", last: " or ") + "; a side is start, end, "
+    + _side-names.join(", ", last: " or "))
   // A cell's padding at each of its sides. typst's table gives a side a dictionary leaves out its
   // own, 5pt, so the sheet gives each one: the side's own, its axis's, the rest's, or press's.
   let padding(inset) = {
@@ -443,8 +455,7 @@
   let drawn = if plain { _stroke(stroke.thickness, stroke.paint) } else { stroke }
   // How far it rises past its line's top: no farther than its line, half of which is drawn above
   // its edge, reaches the descender line of the line above.
-  let sides = ("top", "right", "bottom", "left", "x", "y", "rest")
-  let edge = if type(drawn) == dictionary and drawn.keys().any(k => k in sides) {
+  let edge = if type(drawn) == dictionary and drawn.keys().any(k => k in _side-names) {
     drawn.at("top", default: drawn.at("y", default: drawn.at("rest", default: none)))
   } else { drawn }
   let width = if edge == none { 0pt } else { std.stroke(edge).thickness }

@@ -226,6 +226,9 @@
             "context": "A sheet rules its blank rows, and not the rows it is given"
           },
           {
+            "context": "A sheet rules only the sides it is given, and stops on a side misspelt"
+          },
+          {
             "context": "A checkbox is 4mm square in any text, centred on the lowercase beside it"
           },
           {
@@ -440,6 +443,9 @@
           },
           {
             "context": "A sheet rules its blank rows, and not the rows it is given, on the oldest toolchain"
+          },
+          {
+            "context": "A sheet rules only the sides it is given, and stops on a side misspelt, on the oldest toolchain"
           },
           {
             "context": "A checkbox is 4mm square in any text, centred on the lowercase beside it, on the oldest toolchain"
