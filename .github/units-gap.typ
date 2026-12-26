@@ -13,7 +13,7 @@
 // A unit's height, at a width its words fit on one line in under every pack.
 #let height() = measure(block(width: 3in, u("probe"))).height
 
-#units(pack: "single", u("single-1"), u("single-2"))
+#units(across: 1, u("one-1"), u("one-2"))
 #units(pack: "stacks", u("stacks-1"), u("stacks-2"), u("stacks-3"))
 #units(pack: "grid", u("grid-1"), u("grid-2"), u("grid-3"))
 
@@ -27,7 +27,7 @@
   let at(name) = query(<mark>).find(m => m.value == name).location().position()
   let gap(a, b) = at(b).y - at(a).y - height()
   [#metadata((
-    single: gap("single-1", "single-2"),
+    one: gap("one-1", "one-2"),
     stacks: gap("stacks-1", "stacks-2"),
     grid: gap("grid-1", "grid-3"),
   ))<gaps>]
