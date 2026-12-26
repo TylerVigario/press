@@ -20,7 +20,7 @@
 
 #let parts = (
   eyebrow: eyebrow(a),
-  header: header(meta: b),
+  title-block: title-block(meta: b),
   running-head: [= #a
     #running-head(meta: b)],
   heading-band: section(color: bad, { show heading: heading-band; heading(a) }),
@@ -138,7 +138,7 @@
 ] else if set-name == "brief" [
   #show: brief.with(..told, meta: c, legend: (d,
     chip(a, "ok", boxed: false), chip(b, "bad", boxed: false), chip(c, "warn")),
-    footer: footer(status: c, edition: d), running: running-head(meta: d))
+    footer: footer(status: c, edition: d), header: running-head(meta: d))
   = #a
   == #b
   #body

@@ -1,6 +1,6 @@
 #!/bin/sh
 # continued-gap.sh — continued() keeps a letter's writer, its date and its page apart, by the gap
-# header() keeps between its title and its meta, however long the writer's name.
+# title-block() keeps between its title and its meta, however long the writer's name.
 #
 #   sh .github/continued-gap.sh
 #

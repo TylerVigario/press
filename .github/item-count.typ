@@ -70,21 +70,21 @@
       footer: context [Rate #est[\$5] #if here().page() == 3 { unsourced[signed] }])
     #lorem(330) #unsourced[number]
   ],
-  // press's header() on every page, with its own note, and its footer, whose status is in bold.
-  header: [
+  // press's title-block() on every page, with its own note, and its footer, whose status is in bold.
+  title-block: [
     #set document(title: text(fill: slate)[Form #unsourced[number]])
-    #set page(..small, margin: 3cm, header: header(meta: [Site *#unsourced[address]*]),
+    #set page(..small, margin: 3cm, header: title-block(meta: [Site *#unsourced[address]*]),
       footer: footer(status: [*#unsourced[status]*]))
     #lorem(330)
   ],
-  // header() at the head of each of two forms.
+  // title-block() at the head of each of two forms.
   forms: [
     #set document(title: [Form *#unsourced[number]*])
     #set page(..small)
-    #header()
+    #title-block()
     One.
     #pagebreak()
-    #header()
+    #title-block()
     Two.
   ],
   // press's footer alone, its title and its status each with an item in the words of one in the
@@ -102,7 +102,7 @@
   // prints its author nowhere.
   section: [
     #show: brief.with(title: [*Manual #unsourced[number]*], author: [*Sam #unsourced[surname]*],
-      running: running-head(meta: [Edition #unsourced[edition]]))
+      header: running-head(meta: [Edition #unsourced[edition]]))
     = *Safety #unsourced[scope]*
     #lorem(1300)
   ],

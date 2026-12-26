@@ -1,5 +1,5 @@
 #!/bin/sh
-# head-gaps.sh — a header, a == heading and a résumé entry keep their own gaps inside them,
+# head-gaps.sh — a title block, a == heading and a résumé entry keep their own gaps inside them,
 # whatever paragraph spacing the document sets.
 #
 #   sh .github/head-gaps.sh
@@ -15,7 +15,7 @@ fail() { echo "head-gaps: $*" >&2; exit 1; }
 
 # heights <spacing>: the three heights, on one line.
 heights() {
-    for part in header heading entry; do
+    for part in title-block heading entry; do
         typst eval --root . --font-path fonts --ignore-system-fonts --input "spacing=$1" \
             --in .github/head-gaps.typ "query(<$part>).map(m => m.value)" 2>/dev/null | tr -d '[]" \n'
         printf ' '
@@ -24,5 +24,5 @@ heights() {
 tight=$(heights 0.55em) loose=$(heights 2em)
 [ -n "$(echo "$tight" | tr -d ' ')" ] || fail "the probe measured nothing"
 [ "$tight" = "$loose" ] ||
-    fail "header, == heading and entry measure $tight under 0.55em spacing and $loose under 2em"
-echo "head-gaps: a header, a == heading and a résumé entry keep their own gaps"
+    fail "title-block, == heading and entry measure $tight under 0.55em spacing and $loose under 2em"
+echo "head-gaps: a title block, a == heading and a résumé entry keep their own gaps"

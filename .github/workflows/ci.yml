@@ -363,14 +363,14 @@ jobs:
       - *toolchain
       - run: sh .github/part-values.sh
 
-  template-header:
-    name: brief and recipe print the header a document gives them, or none
+  template-title-block:
+    name: brief and recipe print the title block a document gives them, or none
     runs-on: ubuntu-latest
     timeout-minutes: *timeout
     steps:
       - *checkout
       - *toolchain
-      - run: sh .github/template-header.sh
+      - run: sh .github/template-title-block.sh
 
   shapes:
     name: Each state draws its template's shape, and a part's own shape wins
@@ -381,14 +381,14 @@ jobs:
       - *toolchain
       - run: sh .github/shapes.sh
 
-  header-rule:
-    name: header()'s rule clears the title's descenders
+  title-block-rule:
+    name: title-block()'s rule clears the title's descenders
     runs-on: ubuntu-latest
     timeout-minutes: *timeout
     steps:
       - *checkout
       - *toolchain-poppler
-      - run: sh .github/header-rule.sh
+      - run: sh .github/title-block-rule.sh
 
   recipe-ref:
     name: A recipe card points into its reference by page, as a brief does
@@ -408,14 +408,14 @@ jobs:
       - *toolchain-poppler
       - run: sh .github/sheet-spans.sh
 
-  header-meta:
-    name: header() keeps a short title or meta on one line beside a long one
+  title-block-meta:
+    name: title-block() keeps a short title or meta on one line beside a long one
     runs-on: ubuntu-latest
     timeout-minutes: *timeout
     steps:
       - *checkout
       - *toolchain-poppler
-      - run: sh .github/header-meta.sh
+      - run: sh .github/title-block-meta.sh
 
   footer-gap:
     name: footer() keeps its title apart from its stamp, however long the title
@@ -634,7 +634,7 @@ jobs:
       - run: sh .github/addendum-size.sh
 
   head-gaps:
-    name: A header, a == heading and a résumé entry keep their own gaps
+    name: A title block, a == heading and a résumé entry keep their own gaps
     runs-on: ubuntu-latest
     timeout-minutes: *timeout
     steps:
@@ -1125,14 +1125,14 @@ jobs:
       - *toolchain-oldest
       - run: sh .github/part-values.sh
 
-  oldest-template-header:
-    name: brief and recipe print the header a document gives them, or none, on the oldest toolchain
+  oldest-template-title-block:
+    name: brief and recipe print the title block a document gives them, or none, on the oldest toolchain
     runs-on: ubuntu-latest
     timeout-minutes: *timeout
     steps:
       - *checkout
       - *toolchain-oldest
-      - run: sh .github/template-header.sh
+      - run: sh .github/template-title-block.sh
 
   oldest-shapes:
     name: Each state draws its template's shape, and a part's own shape wins, on the oldest toolchain
@@ -1143,14 +1143,14 @@ jobs:
       - *toolchain-oldest
       - run: sh .github/shapes.sh
 
-  oldest-header-rule:
-    name: header()'s rule clears the title's descenders, on the oldest toolchain
+  oldest-title-block-rule:
+    name: title-block()'s rule clears the title's descenders, on the oldest toolchain
     runs-on: ubuntu-latest
     timeout-minutes: *timeout
     steps:
       - *checkout
       - *toolchain-oldest
-      - run: sh .github/header-rule.sh
+      - run: sh .github/title-block-rule.sh
 
   oldest-recipe-ref:
     name: A recipe card points into its reference by page, as a brief does, on the oldest toolchain
@@ -1170,14 +1170,14 @@ jobs:
       - *toolchain-oldest
       - run: sh .github/sheet-spans.sh
 
-  oldest-header-meta:
-    name: header() keeps a short title or meta on one line beside a long one, on the oldest toolchain
+  oldest-title-block-meta:
+    name: title-block() keeps a short title or meta on one line beside a long one, on the oldest toolchain
     runs-on: ubuntu-latest
     timeout-minutes: *timeout
     steps:
       - *checkout
       - *toolchain-oldest
-      - run: sh .github/header-meta.sh
+      - run: sh .github/title-block-meta.sh
 
   oldest-footer-gap:
     name: footer() keeps its title apart from its stamp, however long the title, on the oldest toolchain
@@ -1396,7 +1396,7 @@ jobs:
       - run: sh .github/addendum-size.sh
 
   oldest-head-gaps:
-    name: A header, a == heading and a résumé entry keep their own gaps, on the oldest toolchain
+    name: A title block, a == heading and a résumé entry keep their own gaps, on the oldest toolchain
     runs-on: ubuntu-latest
     timeout-minutes: *timeout
     steps:

@@ -2,7 +2,7 @@
 // the section runs on to: the audit still counts the one item, once. audit-cases.sh checks it.
 #import "/lib.typ": *
 
-#show: brief.with(title: [Opening hours], author: "press", running: running-head())
+#show: brief.with(title: [Opening hours], author: "press", header: running-head())
 
 = Holiday hours #unsourced[to confirm]
 

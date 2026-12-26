@@ -130,13 +130,13 @@
             "context": "A part's arguments reach what it draws, under any calibration"
           },
           {
-            "context": "brief and recipe print the header a document gives them, or none"
+            "context": "brief and recipe print the title block a document gives them, or none"
           },
           {
             "context": "Each state draws its template's shape, and a part's own shape wins"
           },
           {
-            "context": "header()'s rule clears the title's descenders"
+            "context": "title-block()'s rule clears the title's descenders"
           },
           {
             "context": "A recipe card points into its reference by page, as a brief does"
@@ -145,7 +145,7 @@
             "context": "A sheet sets a span, a line and a footer as typst's table does"
           },
           {
-            "context": "header() keeps a short title or meta on one line beside a long one"
+            "context": "title-block() keeps a short title or meta on one line beside a long one"
           },
           {
             "context": "footer() keeps its title apart from its stamp, however long the title"
@@ -214,7 +214,7 @@
             "context": "An addendum's label is no larger than the entry it is under"
           },
           {
-            "context": "A header, a == heading and a résumé entry keep their own gaps"
+            "context": "A title block, a == heading and a résumé entry keep their own gaps"
           },
           {
             "context": "Units sit their spacing apart under every pack, and \"stacks\" balances by it"
@@ -370,13 +370,13 @@
             "context": "A part's arguments reach what it draws, under any calibration, on the oldest toolchain"
           },
           {
-            "context": "brief and recipe print the header a document gives them, or none, on the oldest toolchain"
+            "context": "brief and recipe print the title block a document gives them, or none, on the oldest toolchain"
           },
           {
             "context": "Each state draws its template's shape, and a part's own shape wins, on the oldest toolchain"
           },
           {
-            "context": "header()'s rule clears the title's descenders, on the oldest toolchain"
+            "context": "title-block()'s rule clears the title's descenders, on the oldest toolchain"
           },
           {
             "context": "A recipe card points into its reference by page, as a brief does, on the oldest toolchain"
@@ -385,7 +385,7 @@
             "context": "A sheet sets a span, a line and a footer as typst's table does, on the oldest toolchain"
           },
           {
-            "context": "header() keeps a short title or meta on one line beside a long one, on the oldest toolchain"
+            "context": "title-block() keeps a short title or meta on one line beside a long one, on the oldest toolchain"
           },
           {
             "context": "footer() keeps its title apart from its stamp, however long the title, on the oldest toolchain"
@@ -454,7 +454,7 @@
             "context": "An addendum's label is no larger than the entry it is under, on the oldest toolchain"
           },
           {
-            "context": "A header, a == heading and a résumé entry keep their own gaps, on the oldest toolchain"
+            "context": "A title block, a == heading and a résumé entry keep their own gaps, on the oldest toolchain"
           },
           {
             "context": "Units sit their spacing apart under every pack, and \"stacks\" balances by it, on the oldest toolchain"

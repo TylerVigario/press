@@ -1,6 +1,6 @@
 #!/bin/sh
 # footer-gap.sh — footer() keeps its title and status apart from its stamp and page, by the gap
-# header() keeps between its title and its meta, however long the title.
+# title-block() keeps between its title and its meta, however long the title.
 #
 #   sh .github/footer-gap.sh
 #

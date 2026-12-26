@@ -29,7 +29,7 @@
 
 #let head = (
   base: (:),
-  brief: (meta: sized("a header's meta", sz.fine), running: running-head(meta: [Head]),
+  brief: (meta: sized("a title's meta", sz.fine), header: running-head(meta: [Head]),
     legend: (sized("a legend", sz.micro), chip([OK], "ok")),
     footer: footer(status: sized("a footer", sz.micro))),
   recipe: (yield: [serves 8], intro: sized("an introduction", sz.micro)),
@@ -41,7 +41,7 @@
   set document(title: [Own face], author: "Sam Example")
   set page(..card, header: context if here().page() > 1 { running-head(meta: [Head]) })
   set text(font: face, size: size)
-  header(meta: [Site A])
+  title-block(meta: [Site A])
   body
 } else {
   templates.at(name)(title: [Own face], author: "Sam Example", ..head.at(name), ..own, body)

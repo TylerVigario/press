@@ -324,8 +324,13 @@ repository has.
   dictionary with the English written in full as the default and every key checked through
   `_words`, as `enclosures(words: (singular: …, plural: …))` is, so a document that imports press
   can change them without copying. Content the document supplies, `callout(label:)` or
-  `panel(label:)`, is not press's words. A template takes the header or footer it places, and its
-  pages' numbering, as an argument too: a page rule written after its head starts a new page.
+  `panel(label:)`, is not press's words. A template takes the title block, header or footer it
+  places, and its pages' numbering, as an argument too: a page rule written after its head starts a
+  new page.
+- **Do not give a name of typst's another meaning.** `header` and `footer` are a page's head and
+  foot in every template, as in typst's `page`, and the title at the top of page one is the title
+  block. `header` once named that in two templates and the page's head in a third, so what a
+  document learnt of one was wrong in the next. An argument two templates share is one thing in both.
 - **Do not tell a repository how to use press's templates.** Imported as they are, copied and
   changed, or not used at all, it is the repository's choice.
 - **Do not make anything take effect on import.** A template applies only when a document
