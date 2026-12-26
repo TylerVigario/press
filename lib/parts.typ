@@ -289,7 +289,7 @@
 
 // press's presets, set for a calibration, by name: each of press's inks darkened to the
 // calibration's `ink`, each tint to its `fill`, `rule` the thinnest rule in each rule colour, and
-// the page presets, `reading` and `card`, their margins widened for its `edges`. press's
+// the page presets, `reading`, `card` and `plain`, their margins widened for its `edges`. press's
 // functions take them from the calibration their template was given; a document takes them here
 // for what it draws itself:
 //
@@ -301,7 +301,7 @@
   for (name, colour) in _inks { presets.insert(name, _darken-to(colour, set-for.ink)) }
   for (name, colour) in _tints { presets.insert(name, _darken-to(colour, set-for.fill)) }
   presets.insert("rule", set-for.rule)
-  for (name, preset) in (reading: reading, card: card) {
+  for (name, preset) in (reading: reading, card: card, plain: plain) {
     presets.insert(name, _page(preset, given))
   }
   presets

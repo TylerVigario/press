@@ -51,9 +51,9 @@
 // A set rule after the show rule changes a heading's gaps: `#show heading: set block(above: 8pt)`
 // for the space above, `below:` for the space under the rule, and `inset: (bottom: 2pt)` for the
 // space between the title and its rule. `contact` is a list of items, or one item alone.
-// `preset` is the page, its line 6.4in long, as `card`'s and `reading`'s are, and `calibration` is
-// the printer's numbers, which set its margins, inks, tints and rules: tokens.typ's `calibration`
-// says how. `shapes` is the shape each state draws: `shapes: (ok: "circle")` changes ok's, and
+// `preset` is the page, plain by default: `preset: (..plain, paper: "a4")`. `calibration` is the
+// printer's numbers, which set its margins, inks, tints and rules: tokens.typ's `calibration` says
+// how. `shapes` is the shape each state draws: `shapes: (ok: "circle")` changes ok's, and
 // parts.typ's `shapes` gives press's. `lang` is the résumé's language, `"es"` for Spanish: left
 // out, it is the document's own, typst's English unless it sets another.
 //
@@ -64,8 +64,7 @@
   size: sz.body, accent: slate, caps: true, heading-size: auto, heading-weight: 700,
   heading-tracking: 0.5pt, rule-stroke: 0.5pt, name-size: sz.title, name-weight: 700,
   headline-size: auto, contact-size: auto, contact-fill: ink-soft, dot-fill: ink-faint,
-  preset: (paper: "us-letter", margin: (x: 1.05in, y: 0.5in)), calibration: calibration,
-  shapes: shapes, lang: auto, body,
+  preset: plain, calibration: calibration, shapes: shapes, lang: auto, body,
 ) = {
   let writer = _author(author)
   set page(.._page(preset, calibration))

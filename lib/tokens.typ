@@ -113,11 +113,12 @@
 
 // Page geometry presets. A template takes one as its `preset`, `brief.with(preset: reading)`, and
 // a document that lays out its own page spreads one, `#set page(..card)`, so the page is visibly
-// set where it is composed. Both set a line 6.4in long, which averages about 88 characters at
+// set where it is composed. Each sets a line 6.4in long, which averages about 88 characters at
 // `sz.body`: a longer line is harder to follow from its end to the start of the next, and
 // Butterick's Practical Typography gives 45–90 characters for an average line. `card` holds as
-// many lines as the margins below leave at its head and foot, and `reading` has wide margins all
-// round, for a document read at length.
+// many lines as its margins leave with a footer under them, `reading` has wide margins all round,
+// for a document read at length, and `plain` is a page with no header and no footer, whose text
+// runs as near its head and foot as any ink may.
 //
 // Sized so that PRINTING AT 100% IS SAFE. The page is exactly US Letter, so
 // "actual size" needs no scaling — but consumer printers cannot print to the
@@ -133,7 +134,10 @@
 // than anything else on the page — measured at 0.23in while the margin claimed
 // 0.5in, which is inside the dead band on most hardware. footer-descent is
 // pinned here rather than left at its 30%-of-margin default, so the clearance
-// is a fixed number instead of a consequence of the margin.
+// is a fixed number instead of a consequence of the margin. `plain` has no room
+// for a footer: one set on it prints about 0.23in from the edge, so a template
+// that sets one is given `footer: none` with it. One that heads its pages widens
+// the top margin for that itself.
 #let reading = (
   paper: "us-letter", margin: (x: 1.05in, top: 0.95in, bottom: 1.05in),
   footer-descent: 0.2in,
@@ -142,6 +146,7 @@
   paper: "us-letter", margin: (x: 1.05in, top: 0.55in, bottom: 0.75in),
   footer-descent: 0.12in,
 )
+#let plain = (paper: "us-letter", margin: (x: 1.05in, y: 0.5in))
 
 // The band at each edge every preset keeps its ink clear of: what press used before a printer was
 // measured. A calibration's band wider than it at an edge widens the margin there by as much.
