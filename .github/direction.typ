@@ -57,6 +57,8 @@
   unit-sides: unit(a, "ok", b, body, ..sides),
   units: units(unit(a, "ok", b, body), unit(b, "bad", c, body), unit(c, "warn", d, body)),
   units-grid: units(pack: "grid", unit(a, "ok", b, body), unit(b, "bad", c, body)),
+  units-three: units(across: 3, unit(a, "ok", b, body), unit(b, "bad", c, body),
+    unit(c, "warn", a, body), unit(a, "note", c, body)),
   chip: chip(a, "ok"),
   chip-bare: chip(a, "bad", boxed: false),
   chip-sides: chip(a, "ok", ..sides),

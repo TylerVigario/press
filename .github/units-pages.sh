@@ -1,6 +1,6 @@
 #!/bin/sh
 # units-pages.sh — a group under "stacks" that runs past its page reads in the order given from
-# page to page: each page's left column and then its right, the last page split between them.
+# page to page: down each of a page's columns in turn, the last page split between them.
 #
 #   sh .github/units-pages.sh
 #
@@ -8,11 +8,12 @@
 # row of two columns broken across the page, so a page read the top of both columns before the
 # rest of the left: six units read 1, 2, 4, 5, 3, 6. .github/units-pages.typ sets groups that run
 # past their page, each unit starting "Unit" and its number and ending "Endmark" and the same.
-# Read by where they are on the page, page by page, the left column and then the right, every
-# unit's start and end must come in the order given; a unit that fits in a column must start and
-# end in the same one, though typst's columns tell a part in the first page's right column that
-# what is left of the page is all of it; the group must run onto a page after the one it starts
-# on; and the units its last page starts must be in both its columns where there are two or more.
+# Read by where they are on the page, page by page, each column in turn, every unit's start and end
+# must come in the order given; a unit that fits in a column must start and end in the same one,
+# though typst's columns tell a part in the first page's later columns that what is left of the
+# page is all of it; the group must run onto a page after the one it starts on; and the units its
+# last page starts must be in as many of its columns as they fill, from the first, or from the one
+# the tail of a taller unit ends in.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -22,25 +23,27 @@ trap 'rm -rf "$tmp"' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-# Each case, its number of units, and the unit taller than a column, if any.
-for c in plain:6: unit:6: tall:4:2 foot:5: deep:4: deep-plain:4: long:17: em:6: percent:6:; do
-    case=${c%%:*} rest=${c#*:}
-    n=${rest%%:*} tall=${rest#*:}
+# Each case, its number of units and of columns, the unit taller than a column, 0 for none, and the
+# column its last page's first unit starts in, 0 the first.
+while read -r case n across tall from; do
     typst compile --root . --font-path fonts --ignore-system-fonts --input "case=$case" \
         .github/units-pages.typ "$tmp/$case.pdf"
-    # Each unit's start and end: its page, its column (0 the left, 1 the right), how far down,
-    # "start" or "end", and its number; in the order a reader meets them.
-    pdftotext -bbox "$tmp/$case.pdf" - | awk '
+    # Each unit's start and end: its page, its column, 0 the first, how far down, "start" or "end",
+    # and its number; in the order a reader meets them. The columns share the page between its
+    # margins, each as wide as the title, the page's first word, is from the paper's edge.
+    pdftotext -bbox "$tmp/$case.pdf" - | awk -v across="$across" '
         function attr(k) {
             match($0, k "=\"[0-9.]+\"")
             return substr($0, RSTART + length(k) + 2, RLENGTH - length(k) - 3) + 0
         }
-        /<page / { page++; mid = attr("width") / 2 }
+        /<page / { page++; width = attr("width") }
         /<word / {
             w = $0; sub(/.*">/, "", w); sub(/<\/word>.*/, "", w)
+            if (!edge) edge = attr("xMin")
             if ((prev == "Unit" || prev == "Endmark") && w ~ /^[0-9]+\.?$/) {
                 sub(/\./, "", w)
-                printf "%d %d %.2f %s %d\n", page, (attr("xMin") > mid), attr("yMin"),
+                printf "%d %d %.2f %s %d\n", page,
+                    int((attr("xMin") - edge) / ((width - 2 * edge + 9) / across)), attr("yMin"),
                     (prev == "Unit" ? "start" : "end"), w
             }
             prev = w
@@ -56,13 +59,29 @@ for c in plain:6: unit:6: tall:4:2 foot:5: deep:4: deep-plain:4: long:17: em:6: 
     first=$(awk 'NR == 1 { print $1 }' "$tmp/$case.at")
     last=$(awk 'END { print $1 }' "$tmp/$case.at")
     [ "$last" -gt "$first" ] || fail "$case: the group does not run past its page"
-    # The units the last page starts, in its left column and in its right.
-    sides=$(awk -v p="$last" '$1 == p && $4 == "start" { c[$2]++ }
-        END { printf "%d %d", c[0], c[1] }' "$tmp/$case.at")
-    left=${sides% *} right=${sides#* }
-    if [ $((left + right)) -ge 2 ] && { [ "$left" -eq 0 ] || [ "$right" -eq 0 ]; }; then
-        fail "$case: the last page starts $left units in its left column and $right in its right"
-    fi
+    # The columns the last page's units start in, and those they must.
+    sides=$(awk -v p="$last" '$1 == p && $4 == "start" && !c[$2]++ { printf "%s%d", s, $2; s = " " }
+        ' "$tmp/$case.at")
+    want=$(awk -v p="$last" -v from="$from" -v across="$across" '
+        $1 == p && $4 == "start" { n++ }
+        END { for (c = from; c < across && c < from + n; c++) { printf "%s%d", s, c; s = " " } }
+        ' "$tmp/$case.at")
+    [ "$sides" = "$want" ] ||
+        fail "$case: the last page starts units in its columns $sides, not $want, 0 the first"
     echo "units-pages: $case reads in order over pages $first to $last"
-done
+done <<'EOF'
+plain 6 2 0 0
+unit 6 2 0 0
+tall 4 2 2 0
+foot 5 2 0 0
+deep 4 2 0 0
+deep-plain 4 2 0 0
+long 17 2 0 0
+em 6 2 0 0
+percent 6 2 0 0
+three 12 3 0 0
+four-long 23 4 0 0
+three-tall 8 3 2 0
+four-tall 6 4 1 1
+EOF
 echo "units-pages: a group under \"stacks\" past its page reads in order, from page to page"

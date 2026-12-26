@@ -226,6 +226,9 @@
             "context": "Units under \"stacks\" past their page read in order, from page to page"
           },
           {
+            "context": "units() sets as many columns as across says, \"stacks\" split most level"
+          },
+          {
             "context": "A sheet across columns reads down each in turn, its last page balanced"
           },
           {
@@ -452,6 +455,9 @@
           },
           {
             "context": "Units under \"stacks\" past their page read in order, from page to page, on the oldest toolchain"
+          },
+          {
+            "context": "units() sets as many columns as across says, \"stacks\" split most level, on the oldest toolchain"
           },
           {
             "context": "A sheet across columns reads down each in turn, its last page balanced, on the oldest toolchain"

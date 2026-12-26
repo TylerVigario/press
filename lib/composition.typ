@@ -547,45 +547,50 @@
 // Lay out a set of units. This sets no page; it owns only how a GROUP packs,
 // which is the one thing every document was re-deriving by hand.
 //
-//   "stacks"  two columns, the units in the order given: the first down the left
-//             column and the rest down the right, split between two units where
-//             the columns' MEASURED heights come out most nearly level, and where
-//             two splits are as level, the left column the longer. Nothing is
-//             padded to match a neighbour, which is the failure of a row grid: a
-//             row is as tall as its tallest cell, so a short unit beside a long
-//             one leaves the gap under it. A group that runs past its page fills
-//             each page's left column and then its right, as sheet(across: 2)
-//             does, and its last page is split as a group that fits is. There a
-//             unit is kept whole where it fits in a column, and let break where it
-//             is taller than one.
+// `across` is how many columns they are in, two unless it says otherwise and one for `across: 1`,
+// `gutter` apart, as sheet(across:)'s are. `pack` is how they fill them:
+//
+//   "stacks"  the units in the order given, down each column and then the next,
+//             split between units where the tallest column's MEASURED height is the
+//             shortest it can be and the columns, so held, are most nearly level;
+//             where two splits are as level, an earlier column is the longer.
+//             Nothing is padded to match a neighbour, which is the failure of a row
+//             grid: a row is as tall as its tallest cell, so a short unit beside a
+//             long one leaves the gap under it. A group that runs past its page
+//             fills each page's columns in turn, as sheet(across:) does, and its
+//             last page is split as a group that fits is. There a unit is kept
+//             whole where it fits in a column, and let break where it is taller
+//             than one.
 //   "grid"    row-major cells. Keeps units aligned across a row — correct when
 //             the pairing means something, and the source of that gap when it
 //             does not.
-//   "single"  one column, full width.
 //
 // Balancing measures at the real column width inside `layout`, because a unit's
 // height depends on where it wraps. Counting source lines guesses at that and is
 // wrong wherever prose wraps differently from markup.
-#let units(..items, pack: "stacks", gutter: 9pt, spacing: 6pt) = {
+#let units(..items, pack: "stacks", across: 2, gutter: 9pt, spacing: 6pt) = {
   // Fail on an unknown value rather than falling through. `pack: "stack"` would
   // otherwise render the default and look deliberate, which is the failure mode
   // press is meant to make loud.
-  assert(pack in ("stacks", "grid", "single"),
-         message: "units(pack:) expects \"stacks\", \"grid\" or \"single\"; got \"" + pack + "\"")
+  assert(pack != "single", message: "units(pack: \"single\") is units(across: 1)")
+  assert(pack in ("stacks", "grid"),
+    message: "units(pack:) expects \"stacks\" or \"grid\"; got " + repr(pack))
+  assert(type(across) == int and across >= 1,
+    message: "units(across:) takes a number of columns, 1 or more; got " + repr(across))
   let us = _positional("units", items)
   // One column of units, `spacing` apart. Its gutter is the gap, as it is under "grid": units set
   // one after another as blocks would take the paragraph gap around each as well.
   let stack(col) = grid(columns: (1fr,), row-gutter: spacing, ..col)
 
   if us.len() == 0 { return }
-  if pack == "single" { return stack(us) }
+  if across == 1 { return stack(us) }
   if pack == "grid" {
-    return grid(columns: (1fr, 1fr), gutter: gutter, row-gutter: spacing, ..us)
+    return grid(columns: (1fr,) * across, gutter: gutter, row-gutter: spacing, ..us)
   }
 
   // pack == "stacks", guaranteed by the assert above.
   layout(size => {
-    let w = (size.width - gutter) / 2
+    let w = (size.width - gutter * (across - 1)) / across
     let hs = us.map(u => measure(box(width: w, u)).height)
     // A column's height on a full page, and on the page the group starts on, what is left of it.
     // Measured, as inside another group, the height has no end, and the group is one page.
@@ -596,45 +601,64 @@
     // percentage of the height the group is set in, where that has an end.
     let given = 0pt + 0% + spacing
     let gap-h = given.ratio * (if endless { 0pt } else { full }) + given.length.to-absolute()
-    // A column is as tall as its units and the gaps between them.
-    let tall(col) = col.sum(default: 0pt) + gap-h * calc.max(col.len() - 1, 0)
     let slack = 0.01pt
-    // The split of `hs` that puts its first `k` units left and the rest right, under `lead`, what
-    // the left column holds above them: nothing, or on a last page, the tail of a unit taller than
-    // a page and the gap after it. Each split from one unit on the left to all but one is tried,
-    // and a later split as level as an earlier one, within what rounding leaves, is taken, so the
-    // left column is the longer. The two columns hold the same units and gaps however they are
-    // split, so the most level split is also the one whose taller column is the shortest: where
-    // no other split fits a page, it does not.
-    let level(hs, lead: 0pt) = {
-      let gap(k) = calc.abs(lead + tall(hs.slice(0, k)) - tall(hs.slice(k)))
-      let k = 1
-      for j in range(2, hs.len()) {
-        if gap(j) <= gap(k) + slack { k = j }
+    // How `hs` splits into `n` columns, or one for each unit where there are fewer: the height of
+    // the tallest, and the unit each column starts with. `lead` is what the first column holds
+    // above its units: nothing, or on a last page, the tail of a unit taller than a page and the
+    // gap after it. The first pass finds the shortest the tallest column can be, so where that
+    // does not fit a page no split does. The second takes the most level split no taller, the one
+    // whose columns' heights, squared, come to the least, and of two as level, within what
+    // rounding leaves, the one whose last column starts later, so an earlier column is the longer.
+    // It takes both: the most level split of the units so far need not begin the best of them all.
+    // Heights are in points, as typst multiplies no two lengths.
+    let level(hs, n, lead: 0pt) = {
+      let (count, slack) = (hs.len(), slack.pt())
+      let upto = (0.0,)
+      for h in hs { upto.push(upto.last() + h.pt() + gap-h.pt()) }
+      // A column of the units from `i` up to `j`, as tall as they are and the gaps between them.
+      let tall(i, j) = upto.at(j) - upto.at(i) - gap-h.pt() + if i == 0 { lead.pt() } else { 0 }
+      let ends = range(1, count + 1)
+      // Under each number of units, from one on, what the columns so far make of them.
+      let least = ends.map(j => tall(0, j))
+      for c in range(1, calc.min(n, count)) {
+        least = ends.map(j => range(c, j).fold(calc.inf, (low, i) =>
+          calc.min(low, calc.max(least.at(i - 1), tall(i, j)))))
       }
-      k
+      let most = least.last() + slack
+      let best = ends.map(j => if tall(0, j) <= most { (calc.pow(tall(0, j), 2), (0,)) })
+      for c in range(1, calc.min(n, count)) {
+        best = ends.map(j => range(c, j).fold(none, (won, i) => {
+          let (held, t) = (best.at(i - 1), tall(i, j))
+          if held == none or t > most { return won }
+          let squares = held.at(0) + t * t
+          if won != none and squares > won.at(0) + slack { won } else {
+            (squares, held.at(1) + (i,))
+          }
+        }))
+      }
+      (tallest: least.last() * 1pt, starts: best.last().at(1))
     }
-    let fits(hs, k, room, lead: 0pt) = {
-      calc.max(lead + tall(hs.slice(0, k)), tall(hs.slice(k))) <= room + slack
+    // The units, or their cells, of each column of a split, as a column of their own.
+    let split(cells, starts) = {
+      starts.zip(starts.slice(1) + (cells.len(),)).map(((i, j)) => stack(cells.slice(i, j)))
     }
-    let k = level(hs)
-    if endless or fits(hs, k, first) {
-      return grid(columns: (1fr, 1fr), gutter: gutter, align: top,
-        stack(us.slice(0, k)), stack(us.slice(k)))
+    let whole = level(hs, across)
+    if endless or whole.tallest <= first + slack {
+      return grid(columns: (1fr,) * across, gutter: gutter, align: top, ..split(us, whole.starts))
     }
 
-    // A group that runs past what is left of its page fills each page's left column and then its
-    // right, as sheet(across: 2) does, so it reads in the order given from page to page. A unit
-    // is kept whole where it fits in a column, and let break where it is taller than one, as it
-    // is on a page. The group says which, by its own measure of a page: a row of typst's grid
-    // breaks wherever its column ends, and in the first page's right column typst's columns tell
-    // a part that what is left of the page is all of it, so a unit that fits would split there.
+    // A group that runs past what is left of its page fills each page's columns in turn, as
+    // sheet(across:) does, so it reads in the order given from page to page. A unit is kept whole
+    // where it fits in a column, and let break where it is taller than one, as it is on a page. The
+    // group says which, by its own measure of a page: a row of typst's grid breaks wherever its
+    // column ends, and in the first page's columns after the first typst tells a part that what is
+    // left of the page is all of it, so a unit that fits would split there.
     let cells = us.zip(hs).map(((u, h)) => grid.cell(breakable: h > full + slack, u))
     // The page and the column each unit starts in, at how far down it, filling as typst's columns
     // do: a column takes units while they fit, and a unit that does not fit starts the next one,
     // unless it is taller than a whole column: that starts where it is and runs on.
     let room(leaf) = if leaf == 0 { first } else { full }
-    let next(leaf, col) = if col == 0 { (leaf, 1) } else { (leaf + 1, 0) }
+    let next(leaf, col) = if col + 1 < across { (leaf, col + 1) } else { (leaf + 1, 0) }
     let (leaf, col, used) = (0, 0, 0pt)
     let at = ()
     for h in hs {
@@ -657,16 +681,18 @@
         used = start + rest
       }
     }
-    // The last page's units are split between its columns as a group that fits is, where the
-    // first of them starts in its left column: at its top, or under the tail of a unit taller
-    // than a page, which the left column holds above them.
-    let t = at.position(((l, c, s)) => l == leaf)
-    let lead = if t != none and at.at(t).at(1) == 0 { at.at(t).at(2) }
-    let k = if lead != none { level(hs.slice(t), lead: lead) }
-    columns(2, gutter: gutter, if k == none or not fits(hs.slice(t), k, room(leaf), lead: lead) {
-      stack(cells)
-    } else {
-      stack(cells.slice(0, t + k)); colbreak(); stack(cells.slice(t + k))
+    // The last page's units are split between its columns as a group that fits is: those after
+    // the last unit taller than a column, or all it starts where there is none. The first of them
+    // starts at the top of a column, or under the tail of that taller unit, which the column holds
+    // above it, and they are split between that column and the ones after it.
+    let t = at.len()
+    while t > 0 and at.at(t - 1).at(0) == leaf and hs.at(t - 1) <= full + slack { t -= 1 }
+    if t == at.len() { return columns(across, gutter: gutter, stack(cells)) }
+    let (_, from, lead) = at.at(t)
+    let last = level(hs.slice(t), across - from, lead: lead)
+    columns(across, gutter: gutter, if last.tallest > room(leaf) + slack { stack(cells) } else {
+      // The first column of the split runs on from the units before it.
+      split(cells, (0,) + last.starts.slice(1).map(i => t + i)).join(colbreak())
     })
   })
 }
