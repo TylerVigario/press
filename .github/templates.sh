@@ -14,11 +14,12 @@
 # name with a space in it. Either failing, or warning, fails the run: typst
 # exits 0 on a warning, so warnings are read from its output.
 #
-# Then base, which has no starter: base.typ applies it.
-#
 # First, that no template is built on another: a template's file in lib/ imports tokens.typ,
-# parts.typ and composition.typ, and nothing else. And that each applies _house, the rules every
-# template applies alike, once, so that a change to them reaches every template.
+# parts.typ and composition.typ, and nothing else. That each applies _house, the rules every
+# template applies alike, once, so that a change to them reaches every template. And that each has
+# a starter of its own name that applies it, and no starter is for anything else, so new.sh starts
+# a document from any template by the name a document applies it by. Given no name it starts a
+# brief, and a name that is no template's it refuses, saying the ones there are.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -38,14 +39,24 @@ compile() {   # <root> <font dir> <document> <what>
     echo "$4 compiles"
 }
 
+names=
 for f in lib/*.typ; do
     case $f in lib/tokens.typ|lib/parts.typ|lib/composition.typ) continue ;; esac
     other=$(grep '^#import' "$f" | grep -vxE '#import "(tokens|parts|composition)\.typ": \*' || true)
     [ -z "$other" ] || fail "$f is a template, built from tokens, parts and composition alone, but has: $other"
     n=$(grep -c '^ *show: _house\.with(' "$f" || true)
     [ "$n" = 1 ] || fail "$f is a template, and applies _house, the rules every template applies alike, once, not $n times"
+    t=$(basename "$f" .typ)
+    names="$names$t "
+    [ -f "template/$t.typ" ] || fail "$f is a template with no starter, template/$t.typ, for new.sh to copy"
 done
 echo "every template in lib/ is built from tokens, parts and composition alone, and applies _house once"
+for f in template/*.typ; do
+    t=$(basename "$f" .typ)
+    [ -f "lib/$t.typ" ] || fail "$f is a starter named for no template: there is no lib/$t.typ"
+    grep -q "^#show: $t\.with(" "$f" || fail "$f is $t's starter, and does not apply $t"
+done
+echo "every template has a starter of its own name, which applies it"
 
 repo="$tmp/repo"
 kit="assets/typst kit/press"
@@ -59,4 +70,12 @@ for f in template/*.typ; do
         || fail "new.sh did not point $t's copy's import at /$kit/lib.typ"
     compile "$repo" "$kit/fonts" "docs/$t/main.typ" "template/$t.typ, scaffolded by new.sh,"
 done
-compile . fonts .github/base.typ "base, applied by .github/base.typ,"
+(cd "$repo" && sh "$kit/tools/new.sh" docs/unnamed >/dev/null)
+cmp -s "$repo/docs/unnamed/main.typ" "$repo/docs/brief/main.typ" || fail "new.sh given no template does not start a brief"
+! out=$(cd "$repo" && sh "$kit/tools/new.sh" docs/x nosuch 2>&1) || fail "new.sh starts a document from no template"
+[ ! -e "$repo/docs/x" ] || fail "new.sh refuses a template there is none of, and makes its directory"
+case $out in
+    *"no nosuch template; press has: $names"*) ;;
+    *) fail "new.sh does not say which templates there are, $names: $out" ;;
+esac
+echo "new.sh starts a brief when it is given no template, and refuses a name that is none's"

@@ -37,7 +37,7 @@ audit are `just build calibration.typ` and `just check calibration.typ`, as abov
 below run their own tools. Those that touch what you changed are the ones to run first:
 
 - `audit-cases.sh`: the audit's known cases, `.github/audit-cases/`
-- `templates.sh`: each starter compiles in place and as `new.sh` scaffolds it
+- `templates.sh`: each template has a starter, which compiles in place and as `new.sh` scaffolds it
 - a layout check, such as `list-spacing.sh`, each with the `.typ` it measures
 
 CI runs each check that compiles with typst at the typst `tools/install-typst.sh` pins and again

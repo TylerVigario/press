@@ -41,7 +41,7 @@ needs it, built for both media, and offered to every document from the next rele
 | `lib.typ` | the one file a document imports, which imports every file in `lib/` |
 | `lib/` | `tokens.typ` (colours, faces, sizes, gaps, presets, the calibration and `printer()`, the version), `parts.typ`, `composition.typ`, and a file for each template, with the parts only it uses: `letter.typ` holds the letter's, `resume.typ` the résumé's `entry` |
 | `press.toml` | `version`, the version last released, and `typst`, the oldest typst press works with |
-| `template/` | the starters `tools/new.sh` copies, `main.typ` (applying `brief`), `letter.typ` (applying `letter`), `recipe.typ` (applying `recipe`) and `resume.typ` (applying `resume`); each imports `../lib.typ` so it compiles in place |
+| `template/` | the starters `tools/new.sh` copies, one for each template, named for it: `base.typ` applies `base`, and `brief.typ`, `letter.typ`, `recipe.typ` and `resume.typ` theirs; each imports `../lib.typ` so it compiles in place |
 | `calibration.typ` | the print calibration sheet, for US Letter or the paper its input `paper` names; imports `lib.typ` |
 | `fonts/` | the vendored faces, and `fonts/licenses/` with each one's licence text |
 | `tools/` | what every runner calls, just among them: `new.sh`, `build.sh`, `all.sh`, `watch.sh`, `clean.sh`; beneath them `stamp.sh`, `check.sh`, `report.sh`, and the audit's two Python passes, `ink-margin.py` and `line-overlap.py`, with `drawn.py`, which both read what a page draws with, and `inputs.sh`, which `build.sh`, `all.sh` and `watch.sh` read their `--input` options with; `settings.sh`, which `stamp.sh`, `check.sh` and `watch.sh` read a repository's `.press.toml` with, its zone and its folder of fonts; and `install-typst.sh`, which a repository's CI installs typst with, downloading through `fetch.sh`, which press's CI downloads its tools with too |
@@ -146,9 +146,9 @@ repository has.
 - **Every template's import line is an interface.** `new.sh` rewrites exactly
   `#import "../lib.typ": *` into the copy's root-relative path, and refuses if the line is not
   there. Keep the line as it is in each starter, or change them and `new.sh` together. A new
-  template is a file in `lib/`, imported by `lib.typ`, and a starter in `template/` that applies
-  it, which `new.sh`, `templates.sh` and the bundle pick up; add both to the files
-  `bundle-check.sh` requires.
+  template is a file in `lib/`, imported by `lib.typ`, and a starter in `template/` of the same
+  name that applies it, which `new.sh`, `templates.sh` and the bundle pick up; add both to the
+  files `bundle-check.sh` requires. `templates.sh` fails on a template with no starter of its name.
 - **Every build is audited through `check.sh`, from `stamp.sh`.** `stamp.sh` hands over the
   files its compile read and what typst printed (`PRESS_BUILT_DEPS`, `PRESS_BUILT_LOG`), with
   `PRESS_AUDIT=optional`, so a missing tool skips the audit with one line instead of failing,

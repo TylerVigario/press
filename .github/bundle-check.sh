@@ -49,7 +49,8 @@ for f in lib.typ press.toml .gitignore .gitattributes calibration.typ press.just
          README.md FONTS.md PRINTERS.md printers.csv LICENSE \
          lib/tokens.typ lib/parts.typ lib/composition.typ \
          lib/base.typ lib/brief.typ lib/letter.typ lib/recipe.typ lib/resume.typ \
-         template/main.typ template/letter.typ template/recipe.typ template/resume.typ \
+         template/base.typ template/brief.typ template/letter.typ template/recipe.typ \
+         template/resume.typ \
          tools/new.sh tools/build.sh tools/all.sh tools/watch.sh tools/clean.sh \
          tools/stamp.sh tools/check.sh tools/report.sh tools/install-typst.sh tools/fetch.sh \
          tools/inputs.sh tools/settings.sh \
