@@ -31,8 +31,10 @@ trap 'exit 143' TERM
 py=${PRESS_PYTHON:-python3}
 
 mkdir "$tmp/alone"
-for given in brief:none brief:gap brief:gutter recipe:none recipe:gap sources:none sources:color \
-    sources:caps sources:label-size sources:gap; do
+for given in brief:none brief:gap brief:gutter recipe:none recipe:gap letter:none \
+    letter:letterhead resume:none resume:headline-size resume:contact-size resume:contact-fill \
+    resume:dot-fill resume:rule-stroke sources:none sources:color sources:caps \
+    sources:label-size sources:label-weight sources:label-tracking sources:gap; do
     typst compile --root . --font-path fonts --ignore-system-fonts --format svg \
         --input part="${given%%:*}" --input arg="${given#*:}" \
         .github/part-values-alone.typ "$tmp/alone/${given%%:*}-${given#*:}-{p}.svg"
@@ -198,9 +200,10 @@ if alone:
             heads += 1
             if drawing(text) == drawing(page[part + "-none"]):
                 no("%s(%s:) draws the same as %s's defaults" % (part, arg, part))
-            if arg == "color" and "e4007c" not in re.findall(r'<use [^>]*\bfill="#([0-9a-f]{6})"',
-                                                            text):
-                no("%s(color:) given #e4007c sets no text in it" % part)
+            glyphs = re.findall(r'<use [^>]*\bfill="#([0-9a-f]{6})"', text)
+            if (arg in ("color", "letterhead", "contact-fill", "dot-fill")
+                    and "e4007c" not in glyphs):
+                no("%s(%s:) given #e4007c sets no text in it" % (part, arg))
     if heads == 0:
         no("nothing drawn alone was given a value")
 checked = sum(1 for r in records if r["kind"] in ("colour", "width", "on-fill"))

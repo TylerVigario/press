@@ -18,21 +18,23 @@
 // under the role, for organisations that carry a place. `flush: true` sets the dates at the
 // end of the line instead, on a role's last line, where a parser that reads a page's text in
 // the order it is written still reads them in order. A page never ends on a role: the entry
-// stays with what follows it, which it sets `gap`, part-gap, below it.
+// stays with what follows it, which it sets `gap`, part-gap, below it. `weight` is the role's, and
+// `dates-fill` the dates'.
 //
 //   #entry([Network technician], [Valley Broadband], [2021 – present])
-#let entry(role, org, dates, stacked: false, flush: false, gap: part-gap) = block(width: 100%,
-  above: 1em, below: gap, sticky: true, {
+#let entry(role, org, dates, stacked: false, flush: false, weight: 700, dates-fill: ink-soft,
+  above: 1em, gap: part-gap) = block(width: 100%, above: above, below: gap, sticky: true, {
+  let role = strong(delta: 0, text(weight: weight, role))
   let dash = context _between([—], role, org)
   if flush {
     // The dates, pushed to the line's end. Joined to an empty box, so dates that do not fit on
     // the line go to the next one whole and still at its end: a line drops space that starts it,
     // not a box.
-    let when = [#box(width: 0pt)#sym.wj#h(1fr)#sym.wj#box(text(fill: ink-soft, dates))]
-    if stacked { [#strong(role) #when \ #org] } else { [#strong(role)#dash#org #when] }
+    let when = [#box(width: 0pt)#sym.wj#h(1fr)#sym.wj#box(text(fill: dates-fill, dates))]
+    if stacked { [#role #when \ #org] } else { [#role#dash#org #when] }
   } else {
-    let when = box(text(fill: ink-soft)[#sym.dot.c #dates])
-    if stacked { [#strong(role) \ #org #when] } else { [#strong(role)#dash#org #when] }
+    let when = box(text(fill: dates-fill)[#sym.dot.c #dates])
+    if stacked { [#role \ #org #when] } else { [#role#dash#org #when] }
   }
 })
 
@@ -41,10 +43,11 @@
 // document's author, with the headline and a line of contact details under it; `centred` centres
 // it, and a letter that goes with it passes centred: true and the same face. A section is a
 // heading, `= Experience`, in the accent and ruled beneath, and a role is an entry(). `size` is
-// the body text, and the headline and the contact line are sized from it. A heading is set at
-// `heading-size`, 1.1 times `size` where it is auto, in `heading-weight`, its letters
-// `heading-tracking` apart, and the name at `name-size` in `name-weight`. `caps: false` keeps the
-// headings' case, which upper() would change.
+// the body text, and the headline and the contact line are sized from it, 1.1 and 0.95 times
+// `size`, where `headline-size` and `contact-size` are auto. A heading is set at `heading-size`,
+// 1.1 times `size` where it is auto, in `heading-weight`, its letters `heading-tracking` apart,
+// over a rule `rule-stroke` draws, and the name at `name-size` in `name-weight`. `caps: false`
+// keeps the headings' case, which upper() would change.
 // A set rule after the show rule changes a heading's gaps: `#show heading: set block(above: 8pt)`
 // for the space above, `below:` for the space under the rule, and `inset: (bottom: 2pt)` for the
 // space between the title and its rule. `contact` is a list of items, or one item alone.
@@ -59,7 +62,8 @@
 #let resume(
   title: none, author: (), headline: none, contact: (), face: face-text, centred: false,
   size: sz.body, accent: slate, caps: true, heading-size: auto, heading-weight: 700,
-  heading-tracking: 0.5pt, name-size: sz.title, name-weight: 700,
+  heading-tracking: 0.5pt, rule-stroke: 0.5pt, name-size: sz.title, name-weight: 700,
+  headline-size: auto, contact-size: auto, contact-fill: ink-soft, dot-fill: ink-faint,
   preset: (paper: "us-letter", margin: (x: 1.05in, y: 0.5in)), calibration: calibration,
   shapes: shapes, lang: auto, body,
 ) = {
@@ -78,21 +82,27 @@
   set list(indent: 0.65em, body-indent: 0.34em, spacing: 0.65em)
   set enum(spacing: 0.65em)
   let contact = if type(contact) == array { contact } else { (contact,) }
-  show heading: set block(above: 1.1em, below: 0.6em, inset: (bottom: 0.3em),
-    stroke: (bottom: _stroke-in(calibrated(calibration), 0.5pt, rule-mid)), sticky: true)
+  // The rule's width is found in context, as one given in em needs.
+  show: it => context {
+    show heading: set block(above: 1.1em, below: 0.6em, inset: (bottom: 0.3em),
+      stroke: (bottom: _stroked-in(calibrated(calibration), rule-stroke, rule-mid)), sticky: true)
+    it
+  }
   let heading-size = if heading-size == auto { 1.1 * size } else { heading-size }
   show heading: it => block(width: 100%, text(size: heading-size, weight: heading-weight,
     fill: accent, tracking: heading-tracking, if caps { upper(it.body) } else { it.body }))
 
+  let headline-size = if headline-size == auto { 1.1 * size } else { headline-size }
+  let contact-size = if contact-size == auto { 0.95 * size } else { contact-size }
   // The name's box ends at its descenders, not its baseline, so the gap under it clears a g or
   // a y at any body size.
   let head = block(width: 100%, above: 0pt, below: 1.2em, context stack(spacing: 0.6em,
     text(size: name-size, weight: name-weight, bottom-edge: "descender",
       _writer(what: "a résumé")),
-    ..if headline != none { (text(size: 1.1 * size, fill: accent, headline),) },
+    ..if headline != none { (text(size: headline-size, fill: accent, headline),) },
     ..if contact.len() > 0 {
-      (text(size: 0.95 * size, fill: ink-soft,
-        contact.join(_between(text(fill: ink-faint, sym.dot.c), ..contact))),)
+      (text(size: contact-size, fill: contact-fill,
+        contact.join(_between(text(fill: dot-fill, sym.dot.c), ..contact))),)
     },
   ))
   // The title is counted here when nothing in the document prints it.

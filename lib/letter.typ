@@ -14,23 +14,29 @@
 // outside, with no shelf copy to compare.
 
 
-// The writer's name, a line of contact details, and a rule beneath. A contact item is text or
-// a link; a link that shows its own address (link("mailto:…"), or link(url)[example.com])
-// reads the same on paper as on screen, so link-note adds no footnote to it. `face` sets a
-// letter in the face of the résumé it goes with, and align(center, letterhead(…)) centres the
-// name and contact line to match a résumé's centred header; the rule stays full width.
-#let letterhead(..contact, face: face-text) = block(width: 100%, above: 0pt, below: 22pt, context {
+// The writer's name, a line of contact details, and a rule beneath. A contact item is text or a
+// link; a link that shows its own address (link("mailto:…"), or link(url)[example.com]) reads the
+// same on paper as on screen, so link-note adds no footnote to it. `face` is its face, that of the
+// text around it where it is auto, and align(center, letterhead(…)) centres the name and contact
+// line to match a résumé's centred header; the rule stays full width. `size`, `weight` and `fill`
+// are the name's, and `dot-fill` colours the dots between contact items. `gap` is the space
+// between its lines, and `below` the space under its rule.
+#let letterhead(..contact, face: auto, size: sz.head, weight: 700, fill: ink,
+  contact-size: sz.small, contact-fill: ink-soft, dot-fill: ink-faint, rule-stroke: 0.75pt,
+  gap: 7pt, below: 22pt) = block(width: 100%, above: 0pt, below: below, context {
   // Where a letter starts, for continued().
   [#metadata(none)<press-letterhead>]
-  set text(font: face)
+  set text(..if face != auto { (font: face) })
   let items = _positional("letterhead", contact)
-  stack(spacing: 7pt,
-    text(size: sz.head, weight: 700, fill: ink, _writer()),
+  stack(spacing: gap,
+    text(size: size, weight: weight, fill: fill, _writer()),
     ..if items.len() > 0 {
-      (text(size: sz.small, fill: ink-soft,
-        items.join(_between(text(fill: ink-faint, sym.dot.c), ..items))),)
+      (text(size: contact-size, fill: contact-fill,
+        items.join(_between(text(fill: dot-fill, sym.dot.c), ..items))),)
     },
-    line(length: 100%, stroke: _stroke(0.75pt, rule-mid)),
+    ..if rule-stroke != none {
+      (line(length: 100%, stroke: _stroked(rule-stroke, rule-mid)),)
+    },
   )
 })
 
@@ -39,24 +45,29 @@
 // page by the letter it is a page of.
 #let dateline(date) = [#metadata(date)<press-dateline>#date]
 
-// The subject line. Each reference is kept whole, so an account number never breaks across a
-// line, and stays text a reader can copy.
-#let re(..refs, words: (re: [Re:])) = {
+// The subject line. Each reference is kept whole, so an account number never breaks across a line,
+// and stays text a reader can copy. `separator` stands between two.
+#let re(..refs, label-weight: 700, separator: [; ], above: 1.2em, below: 1.2em,
+  words: (re: [Re:])) = {
   let refs = _positional("re", refs)
-  block(above: 1.2em, below: 1.2em,
-    [#text(weight: 700, _words("re", words, "re").re) #refs.map(r => box(r)).join([; ])])
+  block(above: above, below: below, [#text(weight: label-weight, _words("re", words, "re").re) ]
+    + refs.map(r => box(r)).join(separator))
 }
 
 // What goes with the letter, one item to a line, under the singular word for one item and the
-// plural for more.
-#let enclosures(..items, words: (singular: [Enclosure], plural: [Enclosures])) = {
+// plural for more. `inset` sets the items in from the label.
+#let enclosures(..items, label-weight: 700, inset: (start: 1.2em, top: 2pt), above: 2em,
+  words: (singular: [Enclosure], plural: [Enclosures])) = {
   let items = _positional("enclosures", items)
   assert(items.len() > 0, message: "enclosures() needs at least one item")
   let w = _words("enclosures", words, "singular", "plural")
   let label = if items.len() == 1 { w.singular } else { w.plural }
-  block(above: 2em, breakable: false, {
-    text(weight: 700, label)
-    context pad(.._sided((start: 1.2em, top: 2pt)), items.join(linebreak()))
+  block(above: above, breakable: false, {
+    text(weight: label-weight, label)
+    context {
+      let sides = _sided(inset)
+      pad(..if type(sides) == dictionary { sides } else { (rest: sides) }, items.join(linebreak()))
+    }
   })
 }
 
@@ -76,7 +87,7 @@
 // makes the room on any.
 //
 //   #set page(..reading, numbering: "1 of 1", header: continued(), footer: none)
-#let continued(gutter: sides-gap) = context {
+#let continued(size: sz.fine, fill: ink-soft, gutter: sides-gap) = context {
   // Which pages have this header, for the last of a letter's.
   [#metadata(none)<press-continued>]
   let pages(mark) = query(mark).map(m => m.location().page())
@@ -90,7 +101,7 @@
     })
   }
   if first != here-page and n > 1 {
-    set text(size: sz.fine, fill: _cal(ink-soft))
+    set text(size: size, fill: _cal(fill))
     let dates = query(<press-dateline>).filter(m => m.location().page() <= here-page)
     let date = if dates.len() > 0 { _again(dates.last().value) }
     let (writer, number) = (_writer(), _numbered(n, total))
@@ -108,24 +119,27 @@
 // A letter: the reading page, the letterhead, and the date once; page two onward carries
 // continued()'s header. The body is the letter from the recipient on, ending with signature() and,
 // where it has them, enclosures(). `face` sets the letter, letterhead included, in the face of a
-// résumé it goes with, and `centred` centres the letterhead to match a centred head. `header` is
-// the header for page two onward, and none leaves it out. `numbering` is its pages', typst's own,
-// which the header prints, "Page 2". typst gives a contents list or a page reference the number
-// with no total, and there it is the number alone. `footer` is a footer, which a letter has none
-// of: its reader is outside, with no shelf copy to compare. The page has room for one line of it,
-// 0.5in or more from the paper's edge: a top margin under 0.8in, as card's is, is 0.8in where
-// there is a header. `contact` is a list of items, or one item alone. `preset` is the page,
-// reading by default: `preset: (..reading, paper: "a4")` sets the letter on A4. `calibration` is
-// the printer's numbers, which set its margins, inks, tints and rules: tokens.typ's `calibration`
-// says how. `shapes` is the shape each state draws: `shapes: (ok: "circle")` changes ok's, and
-// parts.typ's `shapes` gives press's. `lang` is the letter's language, `"es"` for Spanish: left
-// out, it is the document's own, typst's English unless it sets another.
+// résumé it goes with, and `centred` centres the letterhead to match a centred head. `letterhead`
+// is the letterhead, which letter calls with `contact`: letterhead.with(rule-stroke: 2pt) draws it
+// with any of letterhead()'s arguments, and none leaves it out, for paper that has one printed.
+// `header` is the header for page two onward, and none leaves it out. `numbering` is its pages',
+// typst's own, which the header prints, "Page 2". typst gives a contents list or a page reference
+// the number with no total, and there it is the number alone. `footer` is a footer, which a letter
+// has none of: its reader is outside, with no shelf copy to compare. The page has room for one
+// line of it, 0.5in or more from the paper's edge: a top margin under 0.8in, as card's is, is
+// 0.8in where there is a header. `contact` is a list of items, or one item alone. `preset` is the
+// page, reading by default: `preset: (..reading, paper: "a4")` sets the letter on A4.
+// `calibration` is the printer's numbers, which set its margins, inks, tints and rules:
+// tokens.typ's `calibration` says how. `shapes` is the shape each state draws: `shapes: (ok:
+// "circle")` changes ok's, and parts.typ's `shapes` gives press's. `lang` is the letter's
+// language, `"es"` for Spanish: left out, it is the document's own, typst's English unless it sets
+// another.
 //
 //   #show: letter.with(title: [Letter to the county], author: "Your Name",
 //     contact: ([Town, ST], link("mailto:you@example.com")), date: [15 October 2026])
 #let letter(
   title: none, author: (), contact: (), date: none, face: face-text, centred: false,
-  header: continued(), footer: none,
+  letterhead: letterhead, header: continued(), footer: none,
   numbering: (n, ..total) => if total.pos() == () [#n] else [Page #n],
   preset: reading, calibration: calibration, shapes: shapes, lang: auto, body,
 ) = {
@@ -150,8 +164,13 @@
   // The title is counted here when nothing in the document prints it.
   _title-start()
   writer.start
-  let head = letterhead(..if type(contact) == array { contact } else { (contact,) }, face: face)
-  if centred { align(center, head) } else { head }
+  assert(letterhead == none or type(letterhead) == function, message: "letter(letterhead:) takes "
+    + "letterhead, letterhead.with(…) or none, which letter calls with contact; got "
+    + str(type(letterhead)))
+  if letterhead != none {
+    let head = letterhead(..if type(contact) == array { contact } else { (contact,) })
+    if centred { align(center, head) } else { head }
+  }
   if date != none { dateline(date); parbreak() }
   body
 }

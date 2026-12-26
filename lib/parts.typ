@@ -641,8 +641,8 @@
 // grey printout as a chip's does; `shape` changes it, as chip(shape:) does. `caps: false` keeps its
 // label's case.
 #let callout(body, tone: "note", label: none, size: sz.body, shape: auto, caps: true, fill: auto,
-  stroke: (start: 3pt), inset: (x: 10pt, y: 8pt), label-size: sz.fine, color: auto,
-  gap: part-gap) = {
+  stroke: (start: 3pt), inset: (x: 10pt, y: 8pt), label-size: sz.fine, label-weight: 700,
+  label-tracking: 1.2pt, color: auto, gap: part-gap) = {
   let pair = tones.at(tone)
   let fill = if fill == auto { pair.at(1) } else { fill }
   let color = if color == auto { pair.at(0) } else { color }
@@ -656,7 +656,8 @@
         #let spacing = par.spacing
         #set par(spacing: gap)
         #if label != none [#text(size: label-size, block(sticky: true,
-          [#mark#eyebrow(label, color: color, caps: caps, size: label-size)])) #v(3pt)]
+          [#mark#eyebrow(label, color: color, caps: caps, size: label-size, weight: label-weight,
+            tracking: label-tracking)])) #v(3pt)]
         #text(size: size, _body(spacing, gap, [#if label == none { mark }#body]))
       ],
     )
@@ -666,14 +667,16 @@
 // Bordered panel — for grids where a tint would shout. Its label is kept with the body, as a
 // callout's is, and `caps: false` keeps its case.
 #let panel(body, label: none, color: slate, caps: true, fill: none, stroke: 0.6pt + rule-mid,
-  inset: 10pt, radius: 1pt, label-size: sz.fine, gap: part-gap) = context {
+  inset: 10pt, radius: 1pt, label-size: sz.fine, label-weight: 700, label-tracking: 1.2pt,
+  gap: part-gap) = context {
   let presets = _presets()
   block(width: 100%, fill: _cal-in(presets, fill), stroke: _stroked-in(presets, stroke, rule-mid),
     inset: _sided(inset), radius: radius, _on-tint(presets, fill)[
     #let spacing = par.spacing
     #set par(spacing: gap)
     #if label != none [#text(size: label-size, block(sticky: true,
-      eyebrow(label, color: color, caps: caps, size: label-size))) #v(4pt)]
+      eyebrow(label, color: color, caps: caps, size: label-size, weight: label-weight,
+        tracking: label-tracking))) #v(4pt)]
     #_body(spacing, gap, body)
   ])
 }
@@ -1127,15 +1130,15 @@
 //
 //   #addendum([2026-10-15 21:11], label: [Retold])[What was told the second time.]
 #let addendum(date, body, label: [Later], color: ink-faint, caps: true,
-  stroke: (start: 0.6pt), inset: (start: 0.8em), body-fill: ink-soft,
-  gap: part-gap) = context block(
+  stroke: (start: 0.6pt), inset: (start: 0.8em), label-weight: 700, label-tracking: 1.2pt,
+  body-fill: ink-soft, gap: part-gap) = context block(
   width: 100%, above: 0.9em, inset: _sided(inset), stroke: _stroked(stroke, color),
 )[
   #let spacing = par.spacing
   #set par(spacing: gap)
   #block(sticky: true, below: 0.75em, context eyebrow(
     [#label#_between([·], label, date)#date], color: color, caps: caps,
-    size: calc.min(sz.fine, text.size)))
+    size: calc.min(sz.fine, text.size), weight: label-weight, tracking: label-tracking))
   #text(fill: body-fill, _body(spacing, gap, body))
 ]
 
@@ -1170,7 +1173,7 @@
 }
 
 #let sources(..entries, label: none, color: slate, caps: true, label-size: sz.fine,
-  gap: part-gap, size: sz.micro, across: 2, gutter: 10pt) = {
+  label-weight: 700, label-tracking: 1.2pt, gap: part-gap, size: sz.micro, across: 2, gutter: 10pt) = {
   let entries = _positional("sources", entries)
   for e in entries {
     assert(type(e) == array and e.len() == 3 and type(e.at(0)) == str,
@@ -1191,7 +1194,8 @@
     // ends on it alone. It is set at its own size, so the gap under it is measured in that size.
     if label != none {
       text(size: label-size, block(sticky: true, below: gap,
-        eyebrow(label, color: color, caps: caps, size: label-size)))
+        eyebrow(label, color: color, caps: caps, size: label-size, weight: label-weight,
+          tracking: label-tracking)))
     }
     set text(size: size)
     let lines = for (i, (_, title, url)) in entries.enumerate() {
@@ -1481,8 +1485,8 @@
     { block(scan(blank)); place(top + left, body); if probe != none { metadata("press-probe") } })
 }
 
-#let tick(x, y) = place(top + left, dx: x, dy: y,
-  place(center + horizon, text(weight: 700, top-edge: "cap-height", bottom-edge: "baseline")[X]))
+#let tick(x, y, weight: 700) = place(top + left, dx: x, dy: y,
+  place(center + horizon, text(weight: weight, top-edge: "cap-height", bottom-edge: "baseline")[X]))
 
 
 // The writer's name, from the document's author. Called in context; `what` names the document
