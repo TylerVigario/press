@@ -334,8 +334,9 @@
       let tall = lines.enumerate().map(((i, l)) =>
         measure(block(width: w, part(l, last: i == lines.len() - 1))).height - head-h)
       // A column's height on a full page, and on the page the sheet starts on, what is left of it.
-      // Measured, as inside units(), the height has no end, and the sheet is one page.
-      let full = region.height
+      // Measured, as inside units(), or in a block kept whole, the height has no end, and the sheet
+      // is one page.
+      let full = if _whole.get() > 0 { calc.inf * 1pt } else { region.height }
       let first = if full.pt() == calc.inf { full } else {
         full - (here().position().y - _text-top())
       }
@@ -596,8 +597,9 @@
     let w = (size.width - gutter * (across - 1)) / across
     let hs = us.map(u => measure(box(width: w, u)).height)
     // A column's height on a full page, and on the page the group starts on, what is left of it.
-    // Measured, as inside another group, the height has no end, and the group is one page.
-    let full = size.height
+    // Measured, as inside another group, or in a block kept whole, the height has no end, and the
+    // group is one page.
+    let full = if _whole.get() > 0 { calc.inf * 1pt } else { size.height }
     let endless = full.pt() == calc.inf
     let first = if endless { full } else { full - (here().position().y - _text-top()) }
     // The gap between two units, as the grid below sets it: an em is of the text's size, and a
@@ -647,7 +649,13 @@
     }
     let whole = level(hs, across)
     if endless or whole.tallest <= first + slack {
-      return grid(columns: (1fr,) * across, gutter: gutter, align: top, ..split(us, whole.starts))
+      // Its first unit is kept whole, so the group starts on the page that unit fits on, as one
+      // that runs past its page does below. Were it to break, a group moved to the next page, where
+      // it fits, would start on the page before again, where it does not, and typst would go from
+      // one to the other and give up without settling it.
+      let kept = block(width: 100%, breakable: false, _held(us.first()))
+      return grid(columns: (1fr,) * across, gutter: gutter, align: top,
+        ..split((kept,) + us.slice(1).map(_held), whole.starts))
     }
 
     // A group that runs past what is left of its page fills each page's columns in turn, as
@@ -668,7 +676,7 @@
     let mark(name) = place(left, [#metadata(here())#name])
     let cells = us.zip(hs).enumerate().map(((i, (u, h))) => {
       let u = if i == after and i > 0 { mark(<press-units-after>) + u } else { u }
-      grid.cell(breakable: h > full + slack, u)
+      if h > full + slack { u } else { grid.cell(breakable: false, _held(u)) }
     })
     let run-on(col) = grid(columns: (1fr,), row-gutter: (0pt, spacing),
       grid.header(mark(<press-units-top>)), ..col)

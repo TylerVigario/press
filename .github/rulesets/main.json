@@ -232,6 +232,9 @@
             "context": "Units after one taller than a column are split from where typst ends it"
           },
           {
+            "context": "A group of units settles on the page its first unit fits on"
+          },
+          {
             "context": "A sheet across columns reads down each in turn, its last page balanced"
           },
           {
@@ -464,6 +467,9 @@
           },
           {
             "context": "Units after one taller than a column are split from where typst ends it, on the oldest toolchain"
+          },
+          {
+            "context": "A group of units settles on the page its first unit fits on, on the oldest toolchain"
           },
           {
             "context": "A sheet across columns reads down each in turn, its last page balanced, on the oldest toolchain"

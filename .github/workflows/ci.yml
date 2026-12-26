@@ -687,6 +687,15 @@ jobs:
       - *toolchain-poppler
       - run: sh .github/units-tail.sh
 
+  units-settle:
+    name: A group of units settles on the page its first unit fits on
+    runs-on: ubuntu-latest
+    timeout-minutes: *timeout
+    steps:
+      - *checkout
+      - *toolchain-poppler
+      - run: sh .github/units-settle.sh
+
   sheet-across:
     name: A sheet across columns reads down each in turn, its last page balanced
     runs-on: ubuntu-latest
@@ -1430,6 +1439,15 @@ jobs:
       - *checkout
       - *toolchain-oldest
       - run: sh .github/units-tail.sh
+
+  oldest-units-settle:
+    name: A group of units settles on the page its first unit fits on, on the oldest toolchain
+    runs-on: ubuntu-latest
+    timeout-minutes: *timeout
+    steps:
+      - *checkout
+      - *toolchain-oldest
+      - run: sh .github/units-settle.sh
 
   oldest-sheet-across:
     name: A sheet across columns reads down each in turn, its last page balanced, on the oldest toolchain
