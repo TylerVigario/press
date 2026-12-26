@@ -3,10 +3,11 @@
 // apply your repository's own template that wraps brief(), or copy brief() into your repository
 // and change your copy: press prefers none of them.
 //
-//   sh third_party/press/tools/new.sh docs/<name>    (or `just new docs/<name>`)
+//   sh third_party/press/tools/new.sh docs/<name> brief    (or `just new docs/<name> brief`)
 //
-// copies it to docs/<name>/main.typ, with the import below rewritten to where press sits.
-// In press's own tree the import is relative, ../lib.typ, so the starter compiles there.
+// copies it to docs/<name>/main.typ, with the import below rewritten to where press sits; new.sh
+// given no template starts a brief too. In press's own tree the import is relative, ../lib.typ,
+// so the starter compiles there.
 //
 // What only you can supply, a name, a date, an address, is marked unsourced(): it prints in
 // red, and every build says how many are left until each is replaced. The rest is an example to

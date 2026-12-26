@@ -6,8 +6,8 @@
 #   sh third_party/press/tools/new.sh docs/thing           -> docs/thing/main.typ
 #   sh third_party/press/tools/new.sh docs/thing letter    -> the same, from the letter template
 #
-# The second word names a starter in press's template/: main by default, letter, recipe or
-# resume.
+# The second word names the template to start from, each by its own name: base, brief, letter,
+# recipe or resume, and brief when it is left out. Its starter is that file in press's template/.
 #
 # The name is a directory, so it takes no .typ: a document grows chapters beside its
 # main.typ. The template imports press relatively, so it compiles where it stands; the copy
@@ -16,7 +16,7 @@
 # reads no file outside it.
 set -eu
 
-[ $# -eq 1 ] || [ $# -eq 2 ] || { echo "usage: sh <press>/tools/new.sh <directory> [starter]" >&2; exit 2; }
+[ $# -eq 1 ] || [ $# -eq 2 ] || { echo "usage: sh <press>/tools/new.sh <directory> [template]" >&2; exit 2; }
 n=$(printf '%s' "$1" | tr '\\' '/')
 n=${n%/}
 case $n in
@@ -32,7 +32,7 @@ esac
 # `cd ... && pwd` gives both in the shell's own form, so a symlinked directory above press and
 # Windows' C:/ paths line up.
 press=$(dirname "$0")/..
-t=${2:-main}
+t=${2:-brief}
 case $t in
     *[!a-z]* | '') t= ;;
 esac
@@ -56,5 +56,4 @@ esc=$(printf '%s' "$import" | sed 's/[&#\\]/\\&/g')
 sed "s#^\\#import \"\\.\\./lib\\.typ\": \\*#\\#import \"$esc\": *#" "$press/template/$t.typ" > "$n/main.typ"
 grep -q "^#import \"$import\": \\*" "$n/main.typ" \
     || { echo "press: the template's import line was not where new.sh expects it" >&2; exit 1; }
-if [ "$t" = main ]; then echo "press: made $n/main.typ, importing press from $import"
-else echo "press: made $n/main.typ from the $t template, importing press from $import"; fi
+echo "press: made $n/main.typ from the $t template, importing press from $import"

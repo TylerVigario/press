@@ -137,7 +137,7 @@ press's tools are plain `sh` scripts, called the same way from any runner:
 
 | tool | does |
 |---|---|
-| `sh third_party/press/tools/new.sh docs/guide` | scaffolds `docs/guide/main.typ` from the template, its import written for where press sits; add `letter`, `recipe` or `resume` for those templates |
+| `sh third_party/press/tools/new.sh docs/guide` | scaffolds `docs/guide/main.typ` from `brief`, its import written for where press sits; add `base`, `letter`, `recipe` or `resume` for another template |
 | `sh third_party/press/tools/build.sh docs/guide/main.typ` | builds and audits each document named to `print/<same path>.pdf` and says in one line what it made: new, changed, unchanged or cached, pages, words, size and the stamp; given several, ends with the count. `--check` first runs the audit alone, refusing without its tools; `--input key=value` gives the document an input |
 | `sh third_party/press/tools/all.sh [dir...]` | builds every document under the directories named (default `docs/`), not the files they are made of and not press's own, then the count; fails if any failed. `--check` audits them instead, and `--input` is given to each |
 | `sh third_party/press/tools/watch.sh docs/guide/main.typ` | recompiles on every save to `print/<same path>.watch.pdf`, a preview beside the stamped PDF; takes `--input` too |
@@ -433,7 +433,7 @@ the part prints, and a missing one is a compile error that names it. A template 
 or footer it places, `brief.with(footer: footer(edition: none))`, and its pages' numbering,
 `brief.with(numbering: "i")`, because a page rule written after its head would start a new page.
 
-**A document that lays out its own page** applies `base`:
+**A document that lays out its own page** applies `base`: `new.sh docs/poster base` starts one.
 `#show: base.with(title: [...], author: "...", preset: reading)` sets the page, names the document
 once, sets the body type, and installs the show rules for code and links, from press's
 defaults, and draws nothing. A set rule written after the show rule changes any of these for
@@ -558,7 +558,7 @@ contact line follow it. `heading-size:` sets the headings, 1.1 times `size` wher
 
 ### brief's conventions
 
-`brief` and its starter, `template/main.typ`, are written to six conventions for a document
+`brief` and its starter, `template/brief.typ`, are written to six conventions for a document
 someone acts on. They are brief's, not press's: the letter, recipe and résumé starters state
 their own, and a document of any other kind composes its pages as suits it.
 
