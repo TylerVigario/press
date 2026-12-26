@@ -12,8 +12,8 @@
 # must come in the order given; a unit that fits in a column must start and end in the same one,
 # though typst's columns tell a part in the first page's later columns that what is left of the
 # page is all of it; the group must run onto a page after the one it starts on; and the units its
-# last page starts must be in as many of its columns as they fill, from the first, or from the one
-# the tail of a taller unit ends in.
+# last page starts must be in as many of its columns as they fill, from the first, or after a unit
+# taller than a column, from the one the unit after it starts in.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -72,7 +72,7 @@ while read -r case n across tall from; do
 done <<'EOF'
 plain 6 2 0 0
 unit 6 2 0 0
-tall 4 2 2 0
+tall 4 2 2 1
 foot 5 2 0 0
 deep 4 2 0 0
 deep-plain 4 2 0 0
