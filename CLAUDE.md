@@ -209,6 +209,11 @@ repository has.
   its inks and its highlighted code alike, and a shape on it through `_shaped(pairs:)`, or a
   calibration whose fill darkens the tint leaves its text under 4.5:1 there: `tint-text.sh` and
   `highlight.sh` fail on that, and a new such part goes into `tint-text.typ` and `highlight.typ`.
+- **A part set at the body's size takes `1em`, never `sz.body`,** or it keeps press's 11pt in a
+  document set at a size of its own, and a face it names keeps press's there too. What is smaller
+  than the body, a label or a table, is a step of `sz`, so a small body never makes it smaller.
+  `document-face.sh` sets every template and each part set at the body's size in another face and
+  size; a new such part goes into `document-face.typ`.
 - **press's own calibration is computed twice,** each from `printers.csv`, the median of each
   printer's latest printing at normal quality, or press's numbers before it had a sheet where it
   records none: `calibration` in `lib/tokens.typ`, which every template takes by default, and
