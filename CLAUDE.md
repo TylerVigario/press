@@ -238,6 +238,14 @@ repository has.
   part is laid out, it starts on the same page, or typst goes from one layout to the other and gives
   up without settling it. `units-settle.sh` fails on both, and a new such part goes into
   `units-settle.typ`.
+- **A part takes no place on typst's first pass for a real one.** Nothing has a place then, and
+  `here().position()` gives the paper's top corner. A part that believed it found more room than a
+  page has, or took a link for one in the header, and was laid out another way on the next pass,
+  and typst gives up after five. So a part asks `_left` for the room its page has left and
+  `_in-furniture` whether it is in a header. typst knows a part from one pass to the next by the
+  line that made it, so a group that runs past its page is drawn by one line, whatever its columns
+  start with, or all it holds has no place again for a pass. `units-settle.sh` counts the passes
+  and fails on more: a new such part goes into it too.
 - **What a part only measures holds nothing that measures itself.** A sheet in columns measures each
   of its rows, and a unit or a group round it measures the sheet, so a `layout()` in every cell of
   what is measured ran ten times over, and a long list took seconds to build. A sheet's cells mark

@@ -104,6 +104,12 @@
   }
 }
 
+// What is left of a page `full` tall, from here down, read in context. On typst's first pass
+// nothing has a place, and typst gives the paper's top corner for one, above the page's text: there
+// is never more left than a page, or a group a little taller than one would be laid out as one that
+// fits, and typst, which gives up after five passes, would have one fewer to settle it in.
+#let _left(full) = calc.min(full, full - (here().position().y - _text-top()))
+
 // A table of any number of columns, two or twenty: `#sheet((auto, 1fr), ([Item], [Amount]), ..)`.
 //
 // `cols` is passed through to `table.columns` so the document keeps control of
@@ -346,9 +352,7 @@
       let tall = set-cells(false).enumerate().map(((i, l)) =>
         measure(block(width: w, part(l, last: i == lines.len() - 1))).height - head-h)
       // What is left of the page the sheet starts on.
-      let first = if endless { full } else {
-        full - (here().position().y - _text-top())
-      }
+      let first = if endless { full } else { _left(full) }
 
       // The page each row lands on, filling as typst's columns do: a column takes rows while they
       // fit, and the sheet moves on from a column too short for its header and first row. A row
@@ -612,7 +616,7 @@
     // group is one page.
     let full = if _whole.get() > 0 { calc.inf * 1pt } else { size.height }
     let endless = full.pt() == calc.inf
-    let first = if endless { full } else { full - (here().position().y - _text-top()) }
+    let first = if endless { full } else { _left(full) }
     // The gap between two units, as the grid below sets it: an em is of the text's size, and a
     // percentage of the height the group is set in, where that has an end.
     let given = 0pt + 0% + spacing
@@ -654,9 +658,9 @@
       }
       (tallest: least.last() * 1pt, starts: best.last().at(1))
     }
-    // The units, or their cells, of each column of a split, as a column of their own.
-    let split(cells, starts) = {
-      starts.zip(starts.slice(1) + (cells.len(),)).map(((i, j)) => stack(cells.slice(i, j)))
+    // Each column of a split, `made` of the units, or of their cells, it holds.
+    let columns-of(cells, starts, made) = {
+      starts.zip(starts.slice(1) + (cells.len(),)).map(((i, j)) => made(cells.slice(i, j)))
     }
     let whole = level(hs, across)
     if endless or whole.tallest <= first + slack {
@@ -666,7 +670,7 @@
       // one to the other and give up without settling it.
       let kept = block(width: 100%, breakable: false, _held(us.first()))
       return grid(columns: (1fr,) * across, gutter: gutter, align: top,
-        ..split((kept,) + us.slice(1).map(_held), whole.starts))
+        ..columns-of((kept,) + us.slice(1).map(_held), whole.starts, stack))
     }
 
     // A group that runs past what is left of its page fills each page's columns in turn, as
@@ -686,51 +690,60 @@
     while after > 0 and hs.at(after - 1) <= full + slack { after -= 1 }
     let mark(name) = place(left, [#metadata(here())#name])
     let cells = us.zip(hs).enumerate().map(((i, (u, h))) => {
-      let u = if i == after and i > 0 { mark(<press-units-after>) + u } else { u }
-      if h > full + slack { u } else { grid.cell(breakable: false, _held(u)) }
+      let over = h > full + slack
+      grid.cell(breakable: if over { auto } else { false }, {
+        if i == after and i > 0 { mark(<press-units-after>) }
+        if over { u } else { _held(u) }
+      })
     })
+    // The unit each column of the last page starts with, the first of them running on from the units
+    // before it: (0,) where the group only fills.
+    let last-page() = {
+      if after == hs.len() { return (0,) }
+      // The page the unit at `after` starts on, 0 the group's own, its column, 0 the first read,
+      // and how far down it.
+      let (leaf, col, start) = (0, 0, 0pt)
+      if after > 0 {
+        let placed(name) = query(name).filter(m => m.value == here()).map(m =>
+          m.location().position())
+        let p = placed(<press-units-after>).at(0, default: none)
+        let top = placed(<press-units-top>).find(t => p != none and t.page == p.page and t.x == p.x)
+        if top == none { return (0,) }
+        let o = here().position()
+        leaf = p.page - o.page
+        col = int(calc.round((p.x - o.x) / (w + gutter)))
+        if _dir() == rtl { col = across - 1 - col }
+        // In a page's own columns the group runs on beside itself, in none of its own.
+        if col not in range(across) { return (0,) }
+        start = p.y - top.y
+      }
+      // Where it and each unit after it start, filling as typst's columns do: a column takes units
+      // while they fit, and a unit that does not fit starts the next one.
+      let room(leaf) = if leaf == 0 { first } else { full }
+      let at = ()
+      for (i, h) in hs.slice(after).enumerate() {
+        let there = i == 0 and after > 0
+        while not there and start + h > room(leaf) + slack and (start > 0pt or leaf == 0) {
+          (leaf, col) = if col + 1 < across { (leaf, col + 1) } else { (leaf + 1, 0) }
+          start = 0pt
+        }
+        at.push((leaf, col, start))
+        start += h + gap-h
+      }
+      // The last page's units are split between its columns as a group that fits is. The first of
+      // them starts at the top of a column, or under the tail of a unit taller than one, which the
+      // column holds above it, and they are split between that column and the ones after it, the
+      // first of which runs on from the units before it.
+      let t = at.position(a => a.at(0) == leaf)
+      let (_, from, lead) = at.at(t)
+      let (starts,) = level(hs.slice(after + t), across - from, lead: lead)
+      (0,) + starts.slice(1).map(i => after + t + i)
+    }
+    // Drawn by one line, whatever starts where. typst knows a part from one pass to the next by the
+    // line that made it, so a unit another line drew, once the group knows where its last page is,
+    // would have no place for a pass, and a sheet in it would be laid out anew from the paper's top.
     let run-on(col) = grid(columns: (1fr,), row-gutter: (0pt, spacing),
       grid.header(mark(<press-units-top>)), ..col)
-    let filled = columns(across, gutter: gutter, run-on(cells))
-    if after == hs.len() { return filled }
-    // The page that unit starts on, 0 the group's own, its column, 0 the first read, and how far
-    // down it.
-    let (leaf, col, start) = (0, 0, 0pt)
-    if after > 0 {
-      let placed(name) = query(name).filter(m => m.value == here()).map(m => m.location().position())
-      let p = placed(<press-units-after>).at(0, default: none)
-      let top = placed(<press-units-top>).find(t => p != none and t.page == p.page and t.x == p.x)
-      if top == none { return filled }
-      let o = here().position()
-      leaf = p.page - o.page
-      col = int(calc.round((p.x - o.x) / (w + gutter)))
-      if _dir() == rtl { col = across - 1 - col }
-      // In a page's own columns the group runs on beside itself, in none of its own.
-      if col not in range(across) { return filled }
-      start = p.y - top.y
-    }
-    // Where it and each unit after it start, filling as typst's columns do: a column takes units
-    // while they fit, and a unit that does not fit starts the next one.
-    let room(leaf) = if leaf == 0 { first } else { full }
-    let at = ()
-    for (i, h) in hs.slice(after).enumerate() {
-      let there = i == 0 and after > 0
-      while not there and start + h > room(leaf) + slack and (start > 0pt or leaf == 0) {
-        (leaf, col) = if col + 1 < across { (leaf, col + 1) } else { (leaf + 1, 0) }
-        start = 0pt
-      }
-      at.push((leaf, col, start))
-      start += h + gap-h
-    }
-    // The last page's units are split between its columns as a group that fits is. The first of
-    // them starts at the top of a column, or under the tail of a unit taller than one, which the
-    // column holds above it, and they are split between that column and the ones after it.
-    let t = at.position(a => a.at(0) == leaf)
-    let (_, from, lead) = at.at(t)
-    let (starts,) = level(hs.slice(after + t), across - from, lead: lead)
-    // The first column of the split runs on from the units before it.
-    let starts = starts.slice(1).map(i => after + t + i)
-    columns(across, gutter: gutter, (run-on(cells.slice(0, starts.at(0, default: cells.len()))),
-      ..if starts.len() > 0 { split(cells, starts) }).join(colbreak()))
+    columns(across, gutter: gutter, columns-of(cells, last-page(), run-on).join(colbreak()))
   })
 }

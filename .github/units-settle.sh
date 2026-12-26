@@ -1,5 +1,6 @@
 #!/bin/sh
-# units-settle.sh — a group of units starts on the page its first unit fits on, and settles there.
+# units-settle.sh — a group of units starts on the page its first unit fits on, and settles there,
+# with typst's passes to spare.
 #
 #   sh .github/units-settle.sh
 #
@@ -11,6 +12,14 @@
 # the footer and off the page, and moved the group again. .github/units-settle.typ sets groups of
 # each kind of unit at several heights down a page. The build must print no warning, and compiling
 # asserts the page each group starts on, and that a unit holds all of what is in it.
+#
+# typst gives up after five passes, and a document needs some of them for itself, its page numbers
+# and its footnotes, so a group is to take as few as it can. A price list as tall as a page once
+# took four, and failed its build with a link in it, by what a part made of its place where it had
+# none: on the first pass, when nothing has, it was the paper's top corner, where units() found
+# more room than a page has and a link took itself to be in the header; and a part in a group had
+# none again whenever the group was laid out another way. .github/units-passes.typ is that list,
+# and each is set here at a length that one of these moved it on a later pass than it says.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -25,4 +34,19 @@ typst compile --root . --font-path fonts --ignore-system-fonts .github/units-set
     cat "$tmp/log" >&2
     fail "a group does not settle, starts on the wrong page, or runs out of a unit"
 }
-echo "units-settle: a group starts on the page its first unit fits on, and settles there"
+
+# passes <rows> <across> <links> <down> <last>: the last pass that moves anything in the list is
+# <last>, or one before it.
+passes() {
+    last=$(typst eval --root . --font-path fonts --ignore-system-fonts --input "rows=$1" \
+        --input "across=$2" --input "links=$3" --input "down=$4" --in .github/units-passes.typ \
+        'query(<last>).first().value' 2>/dev/null) || last=
+    list="a list of $1 rows, $2 across, a link in every $3, ${4}pt down,"
+    [ -n "$last" ] || fail "$list does not compile"
+    [ "$last" -le "$5" ] || fail "$list moves on pass $last, and is to stand by pass $5"
+}
+passes 20 1 3 0 1
+passes 47 1 3 0 1
+passes 49 1 3 120 1
+passes 98 2 1000 120 2
+echo "units-settle: a group starts on the page its first unit fits on, and settles in two passes"

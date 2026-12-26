@@ -999,11 +999,14 @@
   if height != auto { (header: _margin("top"), footer: height - _margin("bottom")) }
 }
 
-// Whether what is in context sits in its page's header or footer.
+// Whether what is in context sits in its page's header or footer. On typst's first pass nothing has
+// a place, and typst gives the paper's top corner for one: it is taken to be in the text, where most
+// is.
 #let _in-furniture() = {
   let furniture = _furniture()
   if furniture == none { return false }
-  let y = here().position().y
+  let (x, y, ..) = here().position()
+  if x == 0pt and y == 0pt { return false }
   y < furniture.header or y > furniture.footer
 }
 
