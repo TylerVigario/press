@@ -1006,6 +1006,14 @@
   y < furniture.header or y > furniture.footer
 }
 
+// A link's address as every part of press's prints it, without its scheme or a trailing slash.
+#let _printed(address) = {
+  for prefix in ("mailto:", "https://", "http://") {
+    address = address.trim(prefix, at: start, repeat: false)
+  }
+  address.trim("/", at: end, repeat: false)
+}
+
 // A template installs link-note for every link, so a document's own rule for links runs first
 // and link-note then meets the same link again. It marks what it holds, as code does, and leaves
 // a link already inside a link-note alone: the document's choice stands, and the link is drawn
@@ -1016,11 +1024,7 @@
   // The address as it prints, and whether the link's text already is it.
   let (address, bare) = (none, false)
   if type(it.dest) == str {
-    address = it.dest
-    for prefix in ("mailto:", "https://", "http://") {
-      address = address.trim(prefix, at: start, repeat: false)
-    }
-    address = address.trim("/", at: end, repeat: false)
+    address = _printed(it.dest)
     let body = if it.body.has("text") { it.body.text.trim("/", at: end, repeat: false) }
     bare = body in (it.dest.trim("/", at: end, repeat: false), address)
   }
@@ -1165,10 +1169,10 @@
 // numbers of the keys it names, small and faint, so a sentence reads past them. A key no
 // `sources()` gives, or one given twice, in one list or in two, is a compile error naming it.
 // The list prints at `size`, `across` columns `gutter` apart, a source to a line: its number,
-// its title and its address, printed without `https://` so it reads and types from paper, while
-// its link holds it whole. An address of `none` prints the title alone. `label` heads the list,
-// set as a panel's label is, `gap` above the list, and stays on the page with the list's first line;
-// `caps: false` keeps its case.
+// its title and its address, printed as link-note prints one, without `https://` or a trailing
+// slash, so it reads and types from paper, while its link holds it whole. An address of `none`
+// prints the title alone. `label` heads the list, set as a panel's label is, `gap` above the list,
+// and stays on the page with the list's first line; `caps: false` keeps its case.
 //
 //   Most of the county's wells were tested in the spring #src("wells", "survey").
 //
@@ -1216,7 +1220,7 @@
     set text(size: size)
     let lines = for (i, (_, title, url)) in entries.enumerate() {
       [#(before + i + 1). #title#if url != none [#_between([·], title)#link(url,
-        url.trim("https://", at: start))] \ ]
+        _printed(url))] \ ]
     }
     if across == 1 { lines } else { columns(across, gutter: gutter, lines) }
   }
