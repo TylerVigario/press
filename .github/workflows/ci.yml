@@ -678,6 +678,15 @@ jobs:
       - *toolchain-poppler
       - run: sh .github/units-across.sh
 
+  units-tail:
+    name: Units after one taller than a column are split from where typst ends it
+    runs-on: ubuntu-latest
+    timeout-minutes: *timeout
+    steps:
+      - *checkout
+      - *toolchain-poppler
+      - run: sh .github/units-tail.sh
+
   sheet-across:
     name: A sheet across columns reads down each in turn, its last page balanced
     runs-on: ubuntu-latest
@@ -1412,6 +1421,15 @@ jobs:
       - *checkout
       - *toolchain-oldest
       - run: sh .github/units-across.sh
+
+  oldest-units-tail:
+    name: Units after one taller than a column are split from where typst ends it, on the oldest toolchain
+    runs-on: ubuntu-latest
+    timeout-minutes: *timeout
+    steps:
+      - *checkout
+      - *toolchain-oldest
+      - run: sh .github/units-tail.sh
 
   oldest-sheet-across:
     name: A sheet across columns reads down each in turn, its last page balanced, on the oldest toolchain

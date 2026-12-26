@@ -109,9 +109,10 @@
   }
 } else if case == "after" {
   // A column is 300pt. The first unit is taller, and broken over two it takes its padding in each,
-  // 40pt more than it measures whole, so the second goes to page two, and the third, the one unit
-  // units() reckons starts there, to that page's second column. A column with no unit in it, after
-  // the third, would run on to page three and take what follows the group with it.
+  // 40pt more than it measures whole, so the second does not fit under it and starts page two, and
+  // the third that page's second column. Reckoned by what the first measures whole, the third would
+  // be the only unit to start there, and a column with no unit in it, set after it, would run on to
+  // page three and take what follows the group with it.
   units(block(width: 100%, inset: 20pt, stack(..(block(height: 20pt),) * 15)), u(0, 1, 230),
     u(0, 2, 100))
   block(height: 30pt, breakable: false)[#metadata(0)<after>]

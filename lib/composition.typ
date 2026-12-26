@@ -590,6 +590,9 @@
 
   // pack == "stacks", guaranteed by the assert above.
   layout(size => {
+    // The gutter as a length, a percentage of it being of the width the group is set in.
+    let given = 0pt + 0% + gutter
+    let gutter = given.ratio * size.width + given.length.to-absolute()
     let w = (size.width - gutter * (across - 1)) / across
     let hs = us.map(u => measure(box(width: w, u)).height)
     // A column's height on a full page, and on the page the group starts on, what is left of it.
@@ -653,46 +656,62 @@
     // group says which, by its own measure of a page: a row of typst's grid breaks wherever its
     // column ends, and in the first page's columns after the first typst tells a part that what is
     // left of the page is all of it, so a unit that fits would split there.
-    let cells = us.zip(hs).map(((u, h)) => grid.cell(breakable: h > full + slack, u))
-    // The page and the column each unit starts in, at how far down it, filling as typst's columns
-    // do: a column takes units while they fit, and a unit that does not fit starts the next one,
-    // unless it is taller than a whole column: that starts where it is and runs on.
-    let room(leaf) = if leaf == 0 { first } else { full }
-    let next(leaf, col) = if col + 1 < across { (leaf, col + 1) } else { (leaf + 1, 0) }
-    let (leaf, col, used) = (0, 0, 0pt)
-    let at = ()
-    for h in hs {
-      let start = if used > 0pt { used + gap-h } else { 0pt }
-      if h <= full + slack {
-        while start + h > room(leaf) + slack and not (start == 0pt and leaf > 0) {
-          (leaf, col) = next(leaf, col)
-          start = 0pt
-        }
-        at.push((leaf, col, start))
-        used = start + h
-      } else {
-        at.push((leaf, col, start))
-        let rest = h
-        while start + rest > room(leaf) + slack {
-          rest -= calc.max(room(leaf) - start, 0pt)
-          (leaf, col) = next(leaf, col)
-          start = 0pt
-        }
-        used = start + rest
-      }
-    }
-    // The last page's units are split between its columns as a group that fits is: those after
-    // the last unit taller than a column, or all it starts where there is none. The first of them
-    // starts at the top of a column, or under the tail of that taller unit, which the column holds
-    // above it, and they are split between that column and the ones after it.
-    let t = at.len()
-    while t > 0 and at.at(t - 1).at(0) == leaf and hs.at(t - 1) <= full + slack { t -= 1 }
-    if t == at.len() { return columns(across, gutter: gutter, stack(cells)) }
-    let (_, from, lead) = at.at(t)
-    let last = level(hs.slice(t), across - from, lead: lead)
-    columns(across, gutter: gutter, if last.tallest > room(leaf) + slack { stack(cells) } else {
-      // The first column of the split runs on from the units before it.
-      split(cells, (0,) + last.starts.slice(1).map(i => t + i)).join(colbreak())
+    //
+    // Where a unit taller than a column ends, only typst knows, once it has broken it: each piece
+    // takes the unit's padding again, and a line that does not fit at a column's end leaves its
+    // room empty. So the unit after the last such one, at `after`, holds a mark at its top, and a
+    // head drawn again in each column marks the column's top, which in a padded block is not the
+    // page's. A mark takes no room and names this group. The units from `after` on are split from
+    // where typst put it in the layout before, and until it has, they fill the columns too.
+    let after = hs.len()
+    while after > 0 and hs.at(after - 1) <= full + slack { after -= 1 }
+    let mark(name) = place(left, [#metadata(here())#name])
+    let cells = us.zip(hs).enumerate().map(((i, (u, h))) => {
+      let u = if i == after and i > 0 { mark(<press-units-after>) + u } else { u }
+      grid.cell(breakable: h > full + slack, u)
     })
+    let run-on(col) = grid(columns: (1fr,), row-gutter: (0pt, spacing),
+      grid.header(mark(<press-units-top>)), ..col)
+    let filled = columns(across, gutter: gutter, run-on(cells))
+    if after == hs.len() { return filled }
+    // The page that unit starts on, 0 the group's own, its column, 0 the first read, and how far
+    // down it.
+    let (leaf, col, start) = (0, 0, 0pt)
+    if after > 0 {
+      let placed(name) = query(name).filter(m => m.value == here()).map(m => m.location().position())
+      let p = placed(<press-units-after>).at(0, default: none)
+      let top = placed(<press-units-top>).find(t => p != none and t.page == p.page and t.x == p.x)
+      if top == none { return filled }
+      let o = here().position()
+      leaf = p.page - o.page
+      col = int(calc.round((p.x - o.x) / (w + gutter)))
+      if _dir() == rtl { col = across - 1 - col }
+      // In a page's own columns the group runs on beside itself, in none of its own.
+      if col not in range(across) { return filled }
+      start = p.y - top.y
+    }
+    // Where it and each unit after it start, filling as typst's columns do: a column takes units
+    // while they fit, and a unit that does not fit starts the next one.
+    let room(leaf) = if leaf == 0 { first } else { full }
+    let at = ()
+    for (i, h) in hs.slice(after).enumerate() {
+      let there = i == 0 and after > 0
+      while not there and start + h > room(leaf) + slack and (start > 0pt or leaf == 0) {
+        (leaf, col) = if col + 1 < across { (leaf, col + 1) } else { (leaf + 1, 0) }
+        start = 0pt
+      }
+      at.push((leaf, col, start))
+      start += h + gap-h
+    }
+    // The last page's units are split between its columns as a group that fits is. The first of
+    // them starts at the top of a column, or under the tail of a unit taller than one, which the
+    // column holds above it, and they are split between that column and the ones after it.
+    let t = at.position(a => a.at(0) == leaf)
+    let (_, from, lead) = at.at(t)
+    let (starts,) = level(hs.slice(after + t), across - from, lead: lead)
+    // The first column of the split runs on from the units before it.
+    let starts = starts.slice(1).map(i => after + t + i)
+    columns(across, gutter: gutter, (run-on(cells.slice(0, starts.at(0, default: cells.len()))),
+      ..if starts.len() > 0 { split(cells, starts) }).join(colbreak()))
   })
 }

@@ -229,6 +229,9 @@
             "context": "units() sets as many columns as across says, \"stacks\" split most level"
           },
           {
+            "context": "Units after one taller than a column are split from where typst ends it"
+          },
+          {
             "context": "A sheet across columns reads down each in turn, its last page balanced"
           },
           {
@@ -458,6 +461,9 @@
           },
           {
             "context": "units() sets as many columns as across says, \"stacks\" split most level, on the oldest toolchain"
+          },
+          {
+            "context": "Units after one taller than a column are split from where typst ends it, on the oldest toolchain"
           },
           {
             "context": "A sheet across columns reads down each in turn, its last page balanced, on the oldest toolchain"
