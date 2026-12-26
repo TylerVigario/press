@@ -102,7 +102,7 @@ cp "$repo/$own/one.ttf" "$tmp/outside/"
 cat > "$repo/docs/note.typ" <<'TYP'
 #import "/third_party/press/lib.typ": *
 #show: brief.with(title: [Note], author: "Sam Example",
-  title-block: title-block.with(face: ("Sample Display", ..face-display)))
+  title-block: title-block.with(face: ("Sample Display", ..face-text)))
 
 #let own = text.with(font: "Sample Display")
 Words in press's faces, #own[regular], #own(weight: 700)[bold], #own(stretch: 75%)[condensed],
@@ -220,7 +220,7 @@ echo "repo-fonts: a character only the repository's face draws is not missing, a
 cat > docs/gear.typ <<'TYP'
 #import "/third_party/press/lib.typ": *
 #show: brief.with(title: [Gear], author: "Sam Example",
-  title-block: title-block.with(face: ("Sample Display", ..face-display)))
+  title-block: title-block.with(face: ("Sample Display", ..face-text)))
 A gear ⚙ press has no face for.
 TYP
 run sh "$press/tools/build.sh" docs/gear.typ

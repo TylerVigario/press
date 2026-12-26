@@ -4,15 +4,14 @@ Every face press vendors is Noto, one family whose faces are made to sit togethe
 
 | Family | Constant | Weights and styles vendored | Licence |
 |---|---|---|---|
-| Noto Sans | `face-text`, `face-sans`, `face-display` | Regular, Italic, Bold, BoldItalic | OFL-1.1 |
+| Noto Sans | `face-text` | Regular, Italic, Bold, BoldItalic | OFL-1.1 |
 | Noto Sans Mono | `face-mono` | Regular, Bold — **no italic** | OFL-1.1 |
 | Noto Sans Math | `face-math`, and the stacks' tail | Regular — **one weight** | OFL-1.1 |
 | Noto Sans Symbols 2 | the stacks' tail | Regular — **one weight** | OFL-1.1 |
 | Noto Sans Hebrew | the stacks' tail | Regular, Bold | OFL-1.1 |
 
-`face-sans` is `face-text`, kept so a document that names it builds. All are under the SIL Open
-Font License 1.1, which permits redistribution. Each project's licence text is in
-`fonts/licenses/`, and travels with the fonts in every release bundle.
+All are under the SIL Open Font License 1.1, which permits redistribution. Each project's licence
+text is in `fonts/licenses/`, and travels with the fonts in every release bundle.
 
 Each is its project's own release, its unhinted TTFs unchanged:
 

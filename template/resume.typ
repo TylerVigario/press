@@ -26,7 +26,7 @@
 //      headings follow it; the name keeps its own size.
 //
 // Delete the sections a résumé does not use. To send a letter with it, pass the letter the
-// same face (face: face-sans, here and there), and centre both heads (centred: true).
+// same face where you change it here (face: …), and centre both heads or neither (centred: true).
 // ---------------------------------------------------------------------------
 
 #import "../lib.typ": *
