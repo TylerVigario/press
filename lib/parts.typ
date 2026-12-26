@@ -822,7 +822,9 @@
     message: part + "(breakable:) takes auto, true or false; got " + repr(breakable))
   let drawn(over) = if over { made(true) } else { _held(made(false)) }
   if breakable != auto { drawn(breakable) } else {
-    layout(region => drawn(measure(block(width: region.width, made(false))).height > region.height))
+    // In a block kept whole a part is kept whole too, and is not measured again.
+    layout(region => drawn(_whole.get() == 0
+      and measure(block(width: region.width, made(false))).height > region.height))
   }
 }
 

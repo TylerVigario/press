@@ -238,6 +238,9 @@
             "context": "A sheet across columns reads down each in turn, its last page balanced"
           },
           {
+            "context": "A sheet in columns is not measured over again for each part round it"
+          },
+          {
             "context": "A sheet's row that does not fit starts the next page whole"
           },
           {
@@ -473,6 +476,9 @@
           },
           {
             "context": "A sheet across columns reads down each in turn, its last page balanced, on the oldest toolchain"
+          },
+          {
+            "context": "A sheet in columns is not measured over again for each part round it, on the oldest toolchain"
           },
           {
             "context": "A sheet's row that does not fit starts the next page whole, on the oldest toolchain"

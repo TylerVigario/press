@@ -238,6 +238,11 @@ repository has.
   part is laid out, it starts on the same page, or typst goes from one layout to the other and gives
   up without settling it. `units-settle.sh` fails on both, and a new such part goes into
   `units-settle.typ`.
+- **What a part only measures holds nothing that measures itself.** A sheet in columns measures each
+  of its rows, and a unit or a group round it measures the sheet, so a `layout()` in every cell of
+  what is measured ran ten times over, and a long list took seconds to build. A sheet's cells mark
+  their heights only where they are drawn and a page can end, and a part in a block kept whole is
+  not measured again. `sheet-work.sh` counts what typst lays out and fails on more.
 - **`banner()` is as tall wherever it stands.** What it draws above its words is `outset`, drawn
   outside its block: a block whose height depends on the page it lands on moves to another page
   and changes again, and typst gives up without settling it. `banner.sh` fails on any warning.
