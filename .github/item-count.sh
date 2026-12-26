@@ -47,7 +47,7 @@ count table 3 3 0
 count once 3 4 0
 count filled 3 2 0
 count page 3 3 1
-count header 5 3 0
+count title-block 5 3 0
 count forms 2 1 0
 count footer 3 4 0
 count section 3 4 0

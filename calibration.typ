@@ -27,7 +27,7 @@
 #import "lib.typ": *
 
 #let paper = sys.inputs.at("paper", default: "us-letter")
-// The paper's name as the header prints it, US Letter or ISO B4: typst's begins with a size or a
+// The paper's name as the title prints it, US Letter or ISO B4: typst's begins with a size or a
 // standard's or a country's letters.
 #let paper-name = {
   let (first, ..rest) = paper.split("-")

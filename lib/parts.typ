@@ -151,12 +151,12 @@
 
 // A title marked with unsourced() is counted once, wherever it prints, and where it prints
 // nowhere, as a letter's: typst's title() with the document's own title counts it, printing it;
-// else the first header(); else the footer() on the first page that has one; else the start of
-// the document, which every template marks. The others print it again.
+// else the first title-block(); else the footer() on the first page that has one; else the start
+// of the document, which every template marks. The others print it again.
 #let _titled() = query(title).any(t => t.body == auto or t.body == document.title)
 
 // The start of a template's document, where the title is counted when nothing prints it.
-#let _title-start() = context if (not _titled() and query(<press-header>).len() == 0
+#let _title-start() = context if (not _titled() and query(<press-title-block>).len() == 0
   and query(<press-footer>).len() == 0) {
   _marks(document.title).join()
 }
@@ -493,24 +493,25 @@
   )
 })
 
-// A document's header: its title where the line starts, `meta` where it ends, the left and the
+// A document's title block: its title where the line starts, `meta` where it ends, the left and the
 // right in English and the other way about in Hebrew, and a rule beneath. The title is the one the
 // document names itself with, set document(title:) or a template's title, so it is named once, as
-// footer() names it. It is in the face of the text around it, or in `face`: a display face. A
-// title that fits on one line keeps it, and `meta` wraps beside it. Beside a title too long for
-// one line, `meta` keeps its one line where it fits in half the line, and else the two share the
-// line in halves.
+// footer() names it. It is in the face of the text around it, or in `face`: a display face. A title
+// that fits on one line keeps it, and `meta` wraps beside it. Beside a title too long for one line,
+// `meta` keeps its one line where it fits in half the line, and else the two share the line in
+// halves.
 //
-//   #header(meta: [Site A · October 2026])
-#let header(meta: none, color: slate, face: auto, size: sz.title, weight: 700, fill: ink,
+//   #title-block(meta: [Site A · October 2026])
+#let title-block(meta: none, color: slate, face: auto, size: sz.title, weight: 700, fill: ink,
   meta-size: sz.fine, meta-fill: ink-soft, rule-stroke: 2pt, gap: part-gap,
   gutter: sides-gap) = context block(width: 100%, {
   // Its rule sits under the title by the part's own gap, whatever a template sets between
   // paragraphs.
   set par(spacing: gap)
-  // Tells footer(), the headers after it and the document's start that this one counts the title.
-  [#metadata(none)<press-header>]
-  let first = not _titled() and query(selector(<press-header>).before(here())).len() == 0
+  // Tells footer(), the title blocks after it and the document's start that this one counts the
+  // title.
+  [#metadata(none)<press-title-block>]
+  let first = not _titled() and query(selector(<press-title-block>).before(here())).len() == 0
   let named = if first { document.title } else { _again(document.title) }
   let title = text.with(..if face != auto { (font: face) }, size: size, weight: weight)
   _sides(title(fill: fill, named),
@@ -1332,22 +1333,22 @@
   if s == none { w.unstamped } else { [#w.updated #s] }
 }
 
-// A page's head, so a page opened anywhere in a long document says which section it is in: the
-// name of the section the page opens in where the line starts, `meta` where it ends, as far from it
-// as header() keeps its own, and a rule beneath. A section is a level-1 heading, `= Safety`, and a
-// page opens in one that starts at its top, or else in the last to start before it. One is at the
+// A page's head, so a page opened anywhere in a long document says which section it is in: the name
+// of the section the page opens in where the line starts, `meta` where it ends, as far from it as
+// title-block() keeps its own, and a rule beneath. A section is a level-1 heading, `= Safety`, and
+// a page opens in one that starts at its top, or else in the last to start before it. One is at the
 // top within a line and a half of it, so a heading its own rule draws lower on the page is taken
-// for one that starts partway down. A page that header() prints on says what it is there, and has
-// no running head; one before the first section has `meta` alone, or nothing where there is none.
-// An item in the name is counted in the heading, and one in `meta` once, though each page prints
-// it.
+// for one that starts partway down. A page that title-block() prints on says what it is there, and
+// has no running head; one before the first section has `meta` alone, or nothing where there is
+// none. An item in the name is counted in the heading, and one in `meta` once, though each page
+// prints it.
 //
-//   #show: brief.with(title: [Operator manual], running: running-head(meta: [v1.4.0]))
+//   #show: brief.with(title: [Operator manual], header: running-head(meta: [v1.4.0]))
 #let running-head(meta: none, color: slate, size: sz.fine, weight: 700, fill: ink-soft,
   meta-size: sz.fine, meta-fill: ink-soft, rule-stroke: 0.5pt, gap: 2pt,
   gutter: sides-gap) = context {
   let here-page = here().page()
-  if query(<press-header>).any(h => h.location().page() == here-page) { return }
+  if query(<press-title-block>).any(h => h.location().page() == here-page) { return }
   let sections = heading.where(level: 1)
   let next = query(selector(sections).after(here())).at(0, default: none)
   let opens = next != none and next.location().page() == here-page and {
@@ -1412,14 +1413,15 @@
 
 // A page's footer, so a page parted from the rest still says what it is and which edition: the
 // document's title, and its status where it has one, where the line starts; updated() and the
-// page's number where it ends, as far from them as header() keeps its meta from its title, however
-// long the title. The number is set as the page's own `numbering` sets it, "1 / 1" for the page of
-// the total, and the total is its own count's, where the numbering starts again. The title is the
-// one the document names itself with, set document(title:) or a template's title, as header() names
-// it. `edition` is what it says of the edition: none leaves it out, and updated(words: …) says it
-// in other words. A title marked with unsourced() counts once: typst's title() with the document's
-// own title counts it, or header(), or with neither, the footer on the first page that has one. A
-// status marked with it counts once too, on the first page with a footer.
+// page's number where it ends, as far from them as title-block() keeps its meta from its title,
+// however long the title. The number is set as the page's own `numbering` sets it, "1 / 1" for the
+// page of the total, and the total is its own count's, where the numbering starts again. The title
+// is the one the document names itself with, set document(title:) or a template's title, as
+// title-block() names it. `edition` is what it says of the edition: none leaves it out, and
+// updated(words: …) says it in other words. A title marked with unsourced() counts once: typst's
+// title() with the document's own title counts it, or title-block(), or with neither, the footer on
+// the first page that has one. A status marked with it counts once too, on the first page with a
+// footer.
 //
 //   #set page(..card, footer: footer(status: [draft]))
 #let footer(status: none, edition: updated(), size: sz.micro, fill: ink-faint,
@@ -1431,7 +1433,7 @@
   _count-page()
   let footers = query(<press-footer>)
   let first = footers.len() > 0 and footers.first().location().page() == here().page()
-  let counts = first and query(<press-header>).len() == 0 and not _titled()
+  let counts = first and query(<press-title-block>).len() == 0 and not _titled()
   let named = if counts { document.title } else { _again(document.title) }
   grid(columns: (1fr, auto), column-gutter: gutter,
     align(start)[#named#if status != none [#_between([·], document.title,

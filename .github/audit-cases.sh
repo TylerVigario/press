@@ -144,7 +144,7 @@ done
 echo "audit-cases: a build without the audit's tools still fails a line of code that wraps"
 
 # A title still to be named is one open item, though the footer prints it on every page: counted
-# once where a header prints it too, once where a head of the document's own prints it with
+# once where a title block prints it too, once where a head of the document's own prints it with
 # title(), and once where only the footer does, from a later page where the first has none, or
 # beside a title() with its own words. A letter and a résumé print it nowhere, and count it once.
 for c in pass-unsourced-title pass-unsourced-title-own-head pass-unsourced-title-footer \

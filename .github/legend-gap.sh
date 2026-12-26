@@ -1,5 +1,5 @@
 #!/bin/sh
-# legend-gap.sh — a brief's legend keeps its note apart from its chips, by the gap header() keeps
+# legend-gap.sh — a brief's legend keeps its note apart from its chips, by the gap title-block() keeps
 # between its title and its meta, however long the note.
 #
 #   sh .github/legend-gap.sh

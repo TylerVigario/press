@@ -6,21 +6,21 @@
 #import "parts.typ": *
 
 // The general-purpose document: a sheet, a guide, a brief. The title names the document once,
-// in the PDF's metadata and in header(), and footer() prints it beside the status, the stamp
-// and the page. `meta` sits where the header's line ends; `legend` is the line under it that
+// in the PDF's metadata and in title-block(), and footer() prints it beside the status, the stamp
+// and the page. `meta` sits where the title's line ends; `legend` is the line under it that
 // says what its colours mean: none, or the note and then the chips for the states its pages
 // carry, legend: ([Colour is state.], chip([SETTLED], "ok"), chip([DECIDE], "bad")), the note
 // kept apart from the chips by `gutter`, sides-gap, however long it is. `gap`, part-gap, is the
-// gap inside the head, between the header and the legend.
-// `header` is the header, which brief calls with `meta`: header.with(color: …) draws it with any
-// of header()'s arguments, and none leaves it out.
+// gap between the title block and the legend.
+// `title-block` is the title block, which brief calls with `meta`: title-block.with(color: …) draws
+// it with any of title-block()'s arguments, and none leaves it out.
 // `footer` is the footer: none leaves it out, footer(status: [draft]) gives it a status, and
 // footer(edition: …) other words. `numbering` is its pages', typst's own, which the footer prints:
 // "1 / 1" is the page of the total, "1 of 1" says it in words, and "i" is the number alone.
-// `running` is the head of each page after the first, running-head(), which says which section the
-// page opens in, for a document read or opened anywhere: brief widens the top margin where the
-// preset has no room for it, and none, the default, prints none. Each is passed here because a set
-// page rule after the header would start a new page.
+// `header` is the head of its pages, typst's own: running-head() says which section each page after
+// the first opens in, for a document read or opened anywhere. brief widens the top margin where the
+// preset has no room for it. none, the default, sets none, and leaves one the document set before
+// it. Each is passed here because a set page rule after the title block would start a new page.
 // `face` sets all the document prints but its code and equations, its title and its pages' heads
 // and feet among it: `face: ("Libre Franklin", ..face-text)` sets one press does not carry, with
 // press's after it for the characters it lacks. `size` is the body's, which each part set at the
@@ -45,17 +45,18 @@
 //
 //   = Reference — skip unless you need it <depth>
 #let brief(
-  title: none, author: (), meta: none, legend: none, header: header, footer: footer(),
-  numbering: "1 / 1", running: none, face: face-text, size: sz.body, preset: card,
+  title: none, author: (), meta: none, legend: none, title-block: title-block,
+  header: none, footer: footer(), numbering: "1 / 1", face: face-text, size: sz.body, preset: card,
   calibration: calibration, shapes: shapes, lang: auto, caps: true,
   depth: [Nothing past this point is needed: what comes before it is the whole job.],
   gap: part-gap, gutter: sides-gap, body,
 ) = {
   let writer = _author(author)
-  assert(type(running) != function,
-    message: "brief(running:) takes running-head(…), called, or none; got a function")
-  set page(.._page(if running == none { preset } else { _headed(preset) }, calibration),
-    numbering: numbering, footer: footer, ..if running != none { (header: running) })
+  assert(type(header) != function,
+    message: "brief(header:) takes the head of its pages, running-head(…), called, or none; got a "
+      + "function")
+  set page(.._page(if header == none { preset } else { _headed(preset) }, calibration),
+    numbering: numbering, footer: footer, ..if header != none { (header: header) })
   // press's rules for all a template sets, the same in each: its title and author, the
   // calibration, the shape each state draws, and how it sets code, equations, quotes, links and
   // the paragraph before a signature. _house, in parts.typ, says how.
@@ -87,18 +88,18 @@
   assert(legend == none or (type(legend) == array and legend.len() > 1),
     message: "brief(legend:) takes none, its default, or the note and then its chips: "
       + "legend: ([Colour is state.], chip([DONE], \"ok\"))")
-  assert(header == none or type(header) == function,
-    message: "brief(header:) takes header, header.with(…) or none, which brief calls with meta; "
-      + "got " + str(type(header)))
+  assert(title-block == none or type(title-block) == function,
+    message: "brief(title-block:) takes title-block, title-block.with(…) or none, which brief "
+      + "calls with meta; got " + str(type(title-block)))
   // The title is counted here when nothing in the document prints it.
   _title-start()
   writer.start
-  // The head, its header and legend, is one part, with the part's own gaps inside.
-  if header != none or legend != none {
+  // The head, its title block and legend, is one part, with the part's own gaps inside.
+  if title-block != none or legend != none {
     block(width: 100%, {
       set par(spacing: gap)
-      if header != none {
-        header(meta: meta)
+      if title-block != none {
+        title-block(meta: meta)
         v(4pt)
       }
       if legend != none {

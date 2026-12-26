@@ -23,7 +23,7 @@
   // marked; one that starts partway down that page, and runs on; one that opens a page; and the
   // depth layer, which brief starts on a page of its own under a line of its own.
   manual: [
-    #show: applied.with(running: head)
+    #show: applied.with(header: head)
     #outline()
     #pagebreak()
     = Safety #unsourced(kind: "estimate")[first]
@@ -38,7 +38,7 @@
   ],
   // No title on page one: a page before the first section, and one that a section opens.
   untitled: [
-    #show: applied.with(header: none, running: head)
+    #show: applied.with(title-block: none, header: head)
     Before any section.
     #pagebreak()
     = Safety
@@ -46,7 +46,7 @@
   ],
   // The same with no meta: the page before the first section has nothing at its head.
   no-meta: [
-    #show: applied.with(header: none, running: running-head())
+    #show: applied.with(title-block: none, header: running-head())
     Before any section.
     #pagebreak()
     = Safety

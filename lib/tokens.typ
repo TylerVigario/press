@@ -107,8 +107,8 @@
 // document's own part sets its pieces apart by it, `set par(spacing: part-gap)`, as press's do.
 #let part-gap = 0.55em
 
-// The space between the two sides of a header, a footer or a legend, so neither runs into the
-// other: each part's `gutter`.
+// The space between the two sides of a title block, a page's head or foot, or a legend, so neither
+// runs into the other: each part's `gutter`.
 #let sides-gap = 9pt
 
 // Page geometry presets. A template takes one as its `preset`, `brief.with(preset: reading)`, and

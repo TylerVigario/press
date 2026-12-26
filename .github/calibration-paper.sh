@@ -6,8 +6,8 @@
 #
 # Run by CI on press's typst and on the oldest toolchain, with poppler. The sheet is audited on
 # US Letter, which it takes with no input, on US Executive, the smallest paper it fits, on A4 and on
-# larger, one of them wider than it is tall. On each its pages are that size, its header names it,
-# and the audit finds nothing but the gauges, which on both sides of a sheet reach all four edges.
+# larger, one of them wider than it is tall. On each its pages are that size, its title block names
+# it, and the audit finds nothing but the gauges, which on both sides of a sheet reach all four edges.
 # Nothing is on the gauge at the right edge but its own numbers, which the audit does not look for,
 # since a bar drawn over text is not text on text; and each ruler's last mark is 0.48in or more from
 # the edge, where a printer prints it.
@@ -33,7 +33,7 @@ sheet() {
         | awk '{ printf "%.0f x %.0f\n", $1, $3 }' | sort -u)
     [ "$got" = "$size" ] || { echo "paper $name: its pages are $got points, not $size"; return 1; }
     pdftotext -l 1 "$out.pdf" - | grep -qF "· $want · actual size" \
-        || { echo "paper $name: its header does not name $want"; return 1; }
+        || { echo "paper $name: its title block does not name $want"; return 1; }
     for page in 2 3; do
         for edge in top bottom left right; do
             grep -qF "page $page has ink 0.00in from its $edge edge" "$out.log" \

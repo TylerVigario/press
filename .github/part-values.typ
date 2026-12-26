@@ -25,7 +25,7 @@
 // Each part, given its arguments, a: what part-values.sh sets it on a page with.
 #let parts = (
   eyebrow: a => eyebrow([Label], ..a),
-  header: a => header(meta: [Meta], ..a),
+  title-block: a => title-block(meta: [Meta], ..a),
   // The section it names is the last to start before it.
   running-head: a => [
     = A section of some length
@@ -74,10 +74,10 @@
 // (part, argument, value, where #e4007c is drawn): each argument a part takes for what it draws.
 #let cases = (
   ("eyebrow", "weight", 400, ()), ("eyebrow", "tracking", 0pt, ()),
-  ("header", "weight", 400, ()), ("header", "fill", mag, ("text",)),
-  ("header", "meta-size", 14pt, ()), ("header", "meta-fill", mag, ("text",)),
-  ("header", "rule-stroke", 1pt + mag, ("stroke",)), ("header", "gap", 2em, ()),
-  ("header", "gutter", 5in, ()),
+  ("title-block", "weight", 400, ()), ("title-block", "fill", mag, ("text",)),
+  ("title-block", "meta-size", 14pt, ()), ("title-block", "meta-fill", mag, ("text",)),
+  ("title-block", "rule-stroke", 1pt + mag, ("stroke",)), ("title-block", "gap", 2em, ()),
+  ("title-block", "gutter", 5in, ()),
   ("running-head", "size", 14pt, ()), ("running-head", "weight", 400, ()),
   ("running-head", "fill", mag, ("text",)), ("running-head", "color", mag, ("stroke",)),
   ("running-head", "meta-size", 14pt, ()), ("running-head", "meta-fill", mag, ("text",)),
@@ -193,7 +193,7 @@
 #for (part, a, where, colour) in (
   ("colophon", (fill: warn), "text", warn),
   ("footer", (fill: warn), "text", warn),
-  ("header", (meta-fill: warn), "text", warn),
+  ("title-block", (meta-fill: warn), "text", warn),
   ("running-head", (fill: warn), "text", warn),
   ("running-head", (meta-fill: warn), "text", warn),
   ("link-note", (fill: warn), "text", warn),
@@ -209,7 +209,7 @@
   ("safety-message", (color: ok-tint), "fill", ok-tint),
   ("safety-message", (fill: ok-tint), "fill", ok-tint),
   ("safety-message", (stroke: 2pt), "stroke", safety-orange),
-  ("header", (rule-stroke: 1pt), "stroke", slate),
+  ("title-block", (rule-stroke: 1pt), "stroke", slate),
   ("running-head", (rule-stroke: 1pt), "stroke", slate),
   ("callout", (stroke: (left: 1pt)), "stroke", slate),
   ("heading-label", (rule-stroke: 1pt), "stroke", rule-hair),

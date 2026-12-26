@@ -1,5 +1,5 @@
 // A title still to be named, printed by footer() alone, on a document of three pages with no
-// header(): the audit still counts the one item, once. audit-cases.sh checks the count.
+// title-block(): the audit still counts the one item, once. audit-cases.sh checks the count.
 #import "/lib.typ": *
 
 #show: base.with(title: unsourced[Opening hours], author: "press")

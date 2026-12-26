@@ -43,7 +43,8 @@
   written
 } else {
   let template = (base: base, brief: brief, letter: letter, recipe: recipe, resume: resume).at(name)
-  let bare = if name in ("brief", "letter", "recipe") { (header: none) }
+  let bare = (brief: (title-block: none), recipe: (title-block: none), letter: (header: none)).at(
+    name, default: (:))
   show: template.with(title: [Banner], author: "press", calibration: given, ..bare)
   written
 }

@@ -36,7 +36,7 @@
 #import "../lib.typ": *
 
 // The document's name, set once: a PDF viewer shows it in its title bar and lists the file by
-// it, and the header and footer print it from here.
+// it, and the title block and footer print it from here.
 #show: brief.with(
   title: unsourced[Document title],
   author: unsourced[Your name],
