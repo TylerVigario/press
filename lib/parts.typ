@@ -1360,27 +1360,30 @@
   })
 }
 
-// The page's number in a footer, as the page's own `numbering` sets it, as typst's own footer
-// does: "i" prints ii, "1 / 1" and "1 of 1" print the total after it, and a function is given
-// both. A page with no numbering prints as "1 / 1" does. The total is typst's for the last count,
-// and for one before it the number of its last page, which may have no footer: the pages between
-// its last footer and the next count's first page are its own, that page taken for page 1 where
-// the next count's first footer comes after it.
-#let _page-number() = {
+// A page's number as the page's own `numbering` sets it, as typst's own footer does: "i" prints ii,
+// "1 / 1" and "1 of 1" print the total after it, and a function is given both. A page with no
+// numbering prints as "1 / 1" does. `total` is a function, called only where the total prints.
+#let _numbered(number, total) = {
   let shown = if page.numbering == none { "1 / 1" } else { page.numbering }
-  let (number, here-page) = (counter(page).get().first(), here().page())
   // A pattern of one number, given two, repeats it for the second: "i" would set 2 of 5 as iiv.
   // With another added after a mark, two numbers reach the mark only where the pattern has one.
   if type(shown) == str and "\u{0}" in numbering(shown + "\u{0}1", 1, 1) {
     return numbering(shown, number)
   }
+  numbering(shown, number, total())
+}
+
+// The number of the last page in this page's count. It is typst's total for the last count, and
+// for one before it the number of its last page, which may have no footer: the pages between its
+// last footer and the next count's first page are its own, that page taken for page 1 where the
+// next count's first footer comes after it.
+#let _page-total() = {
+  let here-page = here().page()
   let counts = _counts.final()
   let own = counts.position(c => c.first-page <= here-page and here-page <= c.last-page)
-  let total = if own == none or own == counts.len() - 1 { counter(page).final().first() } else {
-    let (count, next) = (counts.at(own), counts.at(own + 1))
-    count.last + calc.max(0, next.first-page - calc.max(1, next.first) - count.last-page)
-  }
-  numbering(shown, number, total)
+  if own == none or own == counts.len() - 1 { return counter(page).final().first() }
+  let (count, next) = (counts.at(own), counts.at(own + 1))
+  count.last + calc.max(0, next.first-page - calc.max(1, next.first) - count.last-page)
 }
 
 // A page's footer, so a page parted from the rest still says what it is and which edition: the
@@ -1409,7 +1412,8 @@
   grid(columns: (1fr, auto), column-gutter: gutter,
     align(start)[#named#if status != none [#_between([·], document.title,
       status)#if first { status } else { _again(status) }]],
-    align(end)[#if edition != none [#edition#_between([·], edition)]#_page-number()])
+    align(end)[#if edition != none [#edition#_between([·], edition)]#_numbered(
+      counter(page).get().first(), _page-total)])
 }
 
 

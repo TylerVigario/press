@@ -144,7 +144,7 @@
   #body
 ] else if set-name == "letter" [
   #show: letter.with(..told, contact: (a, c, d), date: c,
-    header: continued(words: (page: word)))
+    header: continued(), numbering: (n, ..total) => [#word #n], footer: footer(status: c, edition: d))
   #body
   #pagebreak()
   #body

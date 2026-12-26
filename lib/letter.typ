@@ -66,24 +66,34 @@
 // to stand beside it there on one line, the date stands beside the page number instead, since a
 // header prints nearer the paper's edge by each line it wraps to. Page one is left to the
 // letterhead. In a document of several letters, each letter's first page is the one its
-// letterhead is on, left to it, and its pages are numbered from there; with no letterhead, from
-// the document's first.
+// letterhead is on, left to it, and its pages are numbered from there, to the page before the next
+// letterhead; with no letterhead, as the page's own count numbers them. The number is set as the
+// page's own `numbering` sets it, as in a footer, so its words are the numbering's, before it or
+// after: `(n, ..total) => [#n. oldal]` prints 2. oldal, and "1 of 1" prints 2 of 3. typst prints a
+// numbered page's number at its foot too, but for a page whose `footer` is none or its own.
 //
 // It prints 0.5in or more from the edge on a page with room for it, as reading has; letter()
 // makes the room on any.
 //
-//   #set page(..reading, header: continued())
-#let continued(gutter: sides-gap, words: (page: [Page])) = context {
-  let w = _words("continued", words, "page")
-  let here-page = here().page()
-  let heads = query(<press-letterhead>).map(m => m.location().page()).filter(q => q <= here-page)
-  let first = if heads.len() > 0 { heads.last() }
-  let n = if first != none { here-page - first + 1 } else { counter(page).get().first() }
+//   #set page(..reading, numbering: "1 of 1", header: continued(), footer: none)
+#let continued(gutter: sides-gap) = context {
+  // Which pages have this header, for the last of a letter's.
+  [#metadata(none)<press-continued>]
+  let pages(mark) = query(mark).map(m => m.location().page())
+  let (here-page, letters) = (here().page(), pages(<press-letterhead>))
+  let first = letters.filter(q => q <= here-page).at(-1, default: none)
+  let (n, total) = if first == none { (counter(page).get().first(), _page-total) } else {
+    // A letter ends before the next letterhead, or on the last page with this header.
+    (here-page - first + 1, () => {
+      let next = letters.find(q => q > here-page)
+      if next == none { pages(<press-continued>).last() - first + 1 } else { next - first }
+    })
+  }
   if first != here-page and n > 1 {
     set text(size: sz.fine, fill: _cal(ink-soft))
     let dates = query(<press-dateline>).filter(m => m.location().page() <= here-page)
     let date = if dates.len() > 0 { _again(dates.last().value) }
-    let (writer, number) = (_writer(), [#w.page #n])
+    let (writer, number) = (_writer(), _numbered(n, total))
     layout(region => {
       let side = (region.width - measure(date).width - 2 * gutter) / 2
       let (columns, align) = if measure(writer).width <= side {
@@ -96,31 +106,35 @@
 
 
 // A letter: the reading page, the letterhead, and the date once; page two onward carries
-// continued()'s header. The body is the letter from the recipient on, ending with signature()
-// and, where it has them, enclosures(). `face` sets the letter, letterhead included, in the
-// face of a résumé it goes with, and `centred` centres the letterhead to match a centred head.
-// `header` is the header for page two onward: none leaves it out, and continued(words: …)
-// gives it other words. The page has room for one line of it, 0.5in or more from the paper's
-// edge: a top margin under 0.8in, as card's is, is 0.8in where there is a header. `contact` is a
-// list of items, or one item alone. `preset` is the page, reading by default:
-// `preset: (..reading, paper: "a4")` sets the letter on A4. `calibration` is the printer's
-// numbers, which set its margins, inks, tints and rules: tokens.typ's `calibration` says how.
-// `shapes` is the shape each state draws: `shapes: (ok: "circle")` changes
-// ok's, and parts.typ's `shapes` gives press's. `lang` is the letter's language, `"es"` for
-// Spanish: left out, it is the document's own, typst's English unless it sets another.
+// continued()'s header. The body is the letter from the recipient on, ending with signature() and,
+// where it has them, enclosures(). `face` sets the letter, letterhead included, in the face of a
+// résumé it goes with, and `centred` centres the letterhead to match a centred head. `header` is
+// the header for page two onward, and none leaves it out. `numbering` is its pages', typst's own,
+// which the header prints, "Page 2". typst gives a contents list or a page reference the number
+// with no total, and there it is the number alone. `footer` is a footer, which a letter has none
+// of: its reader is outside, with no shelf copy to compare. The page has room for one line of it,
+// 0.5in or more from the paper's edge: a top margin under 0.8in, as card's is, is 0.8in where
+// there is a header. `contact` is a list of items, or one item alone. `preset` is the page,
+// reading by default: `preset: (..reading, paper: "a4")` sets the letter on A4. `calibration` is
+// the printer's numbers, which set its margins, inks, tints and rules: tokens.typ's `calibration`
+// says how. `shapes` is the shape each state draws: `shapes: (ok: "circle")` changes ok's, and
+// parts.typ's `shapes` gives press's. `lang` is the letter's language, `"es"` for Spanish: left
+// out, it is the document's own, typst's English unless it sets another.
 //
 //   #show: letter.with(title: [Letter to the county], author: "Your Name",
 //     contact: ([Town, ST], link("mailto:you@example.com")), date: [15 October 2026])
 #let letter(
   title: none, author: (), contact: (), date: none, face: face-text, centred: false,
-  header: continued(), preset: reading, calibration: calibration, shapes: shapes, lang: auto, body,
+  header: continued(), footer: none,
+  numbering: (n, ..total) => if total.pos() == () [#n] else [Page #n],
+  preset: reading, calibration: calibration, shapes: shapes, lang: auto, body,
 ) = {
   let writer = _author(author)
   // The header is above the body by 30% of the top margin, typst's own, or by as much less as keeps
   // its foot 0.63in from the paper's edge, and so a line's capitals, accents and all, 0.5in.
   let ascent(top) = if top == none { 30% } else { calc.min(0.3 * top, top - 0.63in) }
   let preset = if header == none { preset } else { _headed(preset, ascent: ascent) }
-  set page(.._page(preset, calibration), header: header)
+  set page(.._page(preset, calibration), numbering: numbering, header: header, footer: footer)
   // press's rules for all a template sets, the same in each: its title and author, the
   // calibration, the shape each state draws, and how it sets code, equations, quotes, links and
   // the paragraph before a signature. _house, in parts.typ, says how.
