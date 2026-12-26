@@ -804,6 +804,14 @@
 //
 // and `breakable: false` keeps every block whole, one taller than a page too.
 //
+// _held(body): `body` as a block kept whole holds it. _whole is how many such blocks the text here
+// is inside. In one, a sheet or a group of units in columns is laid out as it was measured, all in
+// one piece. By its own reckoning it might not fit, as typst can give it the block's height for a
+// page's, and it takes the block's padding for page already used, and it would run on past the
+// block and off the page.
+#let _whole = state("press-whole", 0)
+#let _held(body) = _whole.update(n => n + 1) + body + _whole.update(n => n - 1)
+
 // _fit(part, breakable, made): the block `made(breakable)` gives, where breakable is auto
 // kept whole where it fits on a page and let break where it is taller than one, as a sheet's
 // row is. A page's height is the height of the region it is laid out in; measured, as inside
@@ -812,8 +820,9 @@
 #let _fit(part, breakable, made) = {
   assert(breakable in (auto, true, false),
     message: part + "(breakable:) takes auto, true or false; got " + repr(breakable))
-  if breakable != auto { made(breakable) } else {
-    layout(region => made(measure(block(width: region.width, made(false))).height > region.height))
+  let drawn(over) = if over { made(true) } else { _held(made(false)) }
+  if breakable != auto { drawn(breakable) } else {
+    layout(region => drawn(measure(block(width: region.width, made(false))).height > region.height))
   }
 }
 

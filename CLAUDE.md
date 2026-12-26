@@ -231,6 +231,13 @@ repository has.
   drops what is off the first page's sheet, so pages are read in runs of one size. A new kind of
   SVG element or a new typst's way of drawing one goes into `drawn.py`, and `bleed.sh` holds a
   case for each kind there is.
+- **A part that lays itself out by the room its page has left asks `_whole` first,** as `units()`
+  and `sheet(across:)` do, and a part that keeps itself whole holds its content through `_held`, as
+  every one that goes through `_fit` does. In a block kept whole, typst can give the block's height
+  for the page's, and a sheet in columns ran on out of its unit and off the page. However such a
+  part is laid out, it starts on the same page, or typst goes from one layout to the other and gives
+  up without settling it. `units-settle.sh` fails on both, and a new such part goes into
+  `units-settle.typ`.
 - **`banner()` is as tall wherever it stands.** What it draws above its words is `outset`, drawn
   outside its block: a block whose height depends on the page it lands on moves to another page
   and changes again, and typst gives up without settling it. `banner.sh` fails on any warning.
