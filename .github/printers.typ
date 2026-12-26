@@ -3,7 +3,17 @@
 // normal quality and two in economy mode, one printed twice in each (recorded), or two at normal
 // quality (even). A case named for a call makes it, where printers.sh expects the build to stop.
 #import "/lib.typ": *
+#import "/lib/tokens.typ"
 
+// Every page preset tokens.typ names, found by the paper it sets, so a new one is here too, and
+// what calibrated() hands back for each. A page's bottom margin is its own, or its y's.
+#let pages = dictionary(tokens).pairs().filter(((_, v)) => type(v) == dictionary and "paper" in v)
+#let handed(name, given) = {
+  let presets = calibrated(given)
+  assert(name in presets, message: "calibrated() does not hand back the page preset " + name)
+  presets.at(name)
+}
+#let bottom(page) = page.margin.at("bottom", default: page.margin.at("y", default: 0pt))
 #let case = sys.inputs.at("case", default: "none")
 // Two lengths or numbers the same but for a float's last digits.
 #let near(a, b) = calc.abs(if type(a) == length { (a - b).pt() } else { a - b }) < 1e-6
@@ -28,7 +38,8 @@
     message: "calibration's ink and fill are " + repr((calibration.ink, calibration.fill))
       + ", where they should be warn's 5.30 and paper-tint's 1.07")
   assert.eq(printer(), calibration)
-  assert.eq(calibrated(calibration).card, card)
+  assert(pages.len() > 0, message: "tokens.typ names no page preset")
+  for (name, page) in pages { assert.eq(handed(name, calibration), page) }
 } else if case == "recorded" {
   // Each number the middle of the three printers' latest at normal quality, Alpha A1's of
   // 2026-12-01 and not its row of 2026-11-01 after it, quoted; each in economy mode the mean of the two,
@@ -43,12 +54,14 @@
   same(printer("Beta, B2"), reading(3, 12, 5, 5, 7, 1.1, 0.4, 0.5, 0.6, 0.4), "Beta, B2")
   same(printer("Gamma G3", mode: "economy"), reading(6, 16, 5, 8, 10, 1.7, 0.8, 0.6, 0.5, 0.8),
     "Gamma G3 in economy mode")
-  assert(near(calibrated(calibration).card.margin.bottom, card.margin.bottom + 14mm - 0.48in),
-    message: "card's bottom margin, set for the median, is "
-      + repr(calibrated(calibration).card.margin.bottom))
-  assert(near(calibrated(printer("Alpha A1")).card.margin.bottom,
-    card.margin.bottom + 17mm - 0.48in), message: "card's bottom margin, set for Alpha A1, is "
-      + repr(calibrated(printer("Alpha A1")).card.margin.bottom))
+  for (name, page) in pages {
+    for (of, given, band) in (("the median", calibration, 14mm),
+      ("Alpha A1", printer("Alpha A1"), 17mm)) {
+      let set-for = bottom(handed(name, given))
+      assert(near(set-for, bottom(page) + band - 0.48in), message: name
+        + "'s bottom margin, set for " + of + ", is " + repr(set-for))
+    }
+  }
 } else if case == "even" {
   same(calibration, reading(3.5, 14.5, 5.5, 5.5, 6.5, 1.15, 0.45, 0.55, 0.55, 0.45), "calibration")
 } else {
