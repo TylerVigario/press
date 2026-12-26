@@ -10,13 +10,17 @@
 // `gap` is the space between its pieces, part-gap, which typst sets as a paragraph's spacing or a
 // block's, and `gutter` the space between its two sides, sides-gap, as sheet(gutter:) is between
 // its columns. Where a part draws several pieces, the piece's name goes first, `label-size`, as
-// typst's own `body-indent`. In a part drawn as a box, `fill` is the box's and its text's colour
-// a piece's, `body-fill`; in a part that is only text, `fill` is the text's, as `text(fill:)` is.
-// `auto` follows the part's tone or its `color`. A fill is drawn through _cal and what the part
-// sets on it through _on-tint, and a stroke through _stroked, where one given a width alone takes
-// the colour the part draws that line in: so a calibration reaches each of press's colours a
-// document passes, and a colour of its own is drawn as it gives it. A stroke or an inset given
-// by its sides goes through _sided, so it takes `start` and `end` as well as typst's own.
+// typst's own `body-indent`. In a part drawn as a box, `fill` is the box's and its text's colour a
+// piece's, `body-fill`; in a part that is only text, `fill` is the text's, as `text(fill:)` is.
+// `auto` follows the part's tone or its `color`, and a `face` of auto is the text's around it. A
+// part whose text is the body's, as callout()'s is, sets it at 1em, so it is the size of the text
+// it is among, in a document's own size and inside another part alike; what is smaller than the
+// body, a label or a table, is a step of `sz`, which a smaller body leaves as it is. A fill is
+// drawn through _cal and what the part sets on it through _on-tint, and a stroke through _stroked,
+// where one given a width alone takes the colour the part draws that line in: so a calibration
+// reaches each of press's colours a document passes, and a colour of its own is drawn as it gives
+// it. A stroke or an inset given by its sides goes through _sided, so it takes `start` and `end`
+// as well as typst's own.
 
 // The direction the text here is read in, as typst takes it: the document's `text(dir:)`, or else
 // its language's, one of these right to left. Called in context. `direction.sh` fails where typst
@@ -490,14 +494,15 @@
 })
 
 // A document's header: its title where the line starts, `meta` where it ends, the left and the
-// right in English and the other way about in Hebrew, and a rule beneath. The title
-// is the one the document names itself with, set document(title:) or a template's title, so it
-// is named once, as footer() names it. A title that fits on one line keeps it, and `meta` wraps
-// beside it. Beside a title too long for one line, `meta` keeps its one line where it fits in
-// half the line, and else the two share the line in halves.
+// right in English and the other way about in Hebrew, and a rule beneath. The title is the one the
+// document names itself with, set document(title:) or a template's title, so it is named once, as
+// footer() names it. It is in the face of the text around it, or in `face`: a display face. A
+// title that fits on one line keeps it, and `meta` wraps beside it. Beside a title too long for
+// one line, `meta` keeps its one line where it fits in half the line, and else the two share the
+// line in halves.
 //
 //   #header(meta: [Site A · October 2026])
-#let header(meta: none, color: slate, face: face-display, size: sz.title, weight: 700, fill: ink,
+#let header(meta: none, color: slate, face: auto, size: sz.title, weight: 700, fill: ink,
   meta-size: sz.fine, meta-fill: ink-soft, rule-stroke: 2pt, gap: part-gap,
   gutter: sides-gap) = context block(width: 100%, {
   // Its rule sits under the title by the part's own gap, whatever a template sets between
@@ -507,12 +512,12 @@
   [#metadata(none)<press-header>]
   let first = not _titled() and query(selector(<press-header>).before(here())).len() == 0
   let named = if first { document.title } else { _again(document.title) }
-  _sides(text(font: face, size: size, weight: weight, fill: fill, named),
+  let title = text.with(..if face != auto { (font: face) }, size: size, weight: weight)
+  _sides(title(fill: fill, named),
     text(size: meta-size, fill: meta-fill, meta), gutter)
   // The rule clears the title's descenders: it sits as far under the face's descender line as the
   // gap alone would put it under the baseline, and what follows moves down with it.
-  let depth = measure(text(font: face, size: size, weight: weight, top-edge: "baseline",
-    bottom-edge: "descender")[g]).height
+  let depth = measure(title(top-edge: "baseline", bottom-edge: "descender")[g]).height
   v(-3pt + depth)
   line(length: 100%, stroke: _stroked(rule-stroke, color))
 })
@@ -622,8 +627,8 @@
 #let heading-label(it, fill: auto, size: sz.fine, weight: 700, tracking: 1.2pt,
   rule-stroke: 0.7pt + rule-hair, caps: true) = context block(breakable: false, {
   let fill = if fill == auto { _section-color() } else { fill }
-  // The label sits over its hairline by the part's own gap, at the body size as the heading's
-  // gaps are: the heading's own block spacing would reach the hairline too.
+  // The label sits over its hairline by the part's own gap, a length of press's as its size is: the
+  // heading's own block spacing would reach the hairline too.
   set block(spacing: 0.55 * sz.body)
   v(3pt)
   let shape = _section-shape()
@@ -640,7 +645,7 @@
 // tone's shape goes before its label, or before its body where it has none, so its state reads on a
 // grey printout as a chip's does; `shape` changes it, as chip(shape:) does. `caps: false` keeps its
 // label's case.
-#let callout(body, tone: "note", label: none, size: sz.body, shape: auto, caps: true, fill: auto,
+#let callout(body, tone: "note", label: none, size: 1em, shape: auto, caps: true, fill: auto,
   stroke: (start: 3pt), inset: (x: 10pt, y: 8pt), label-size: sz.fine, label-weight: 700,
   label-tracking: 1.2pt, color: auto, gap: part-gap) = {
   let pair = tones.at(tone)
@@ -860,7 +865,7 @@
 // too, and its letters are 1.5 times the message's, as 8.2.3 has them. `color` is the panel's and
 // the border's; `symbol` is what goes before the word: auto, the alert symbol where the word takes
 // one; none; or content of the document's own.
-#let safety-message(signal, body, symbol: auto, caps: true, size: sz.body, color: auto, fill: white,
+#let safety-message(signal, body, symbol: auto, caps: true, size: 1em, color: auto, fill: white,
   stroke: 1pt, inset: (x: 8pt, y: 7pt), label-fill: auto, label-size: 1.5em, label-weight: 700,
   label-style: auto, label-tracking: 0.6pt, label-inset: (x: 8pt, y: 5pt), breakable: auto,
   words: (danger: [Danger], warning: [Warning], caution: [Caution], notice: [Notice])) = {
@@ -1056,7 +1061,7 @@
 
 // Numbered entry: marker, title, explanation. Kept whole where it fits on a page, and let break
 // where it is taller than one; `breakable` is as code()'s.
-#let item(n, title, body, color: slate, size: sz.body, breakable: auto, weight: 700,
+#let item(n, title, body, color: slate, size: 1em, breakable: auto, weight: 700,
   body-indent: 5pt, below: 6pt, gap: part-gap) = context _fit("item",
   breakable, b => block(width: 100%, breakable: b, inset: (bottom: below))[
   #let spacing = par.spacing
@@ -1078,7 +1083,7 @@
 //
 //   #steps(([Shut the water off], [Turn the valve at the street a quarter turn.]),
 //     ([Open the box], [Lift the lid with the hook end of the key.], warn))
-#let steps(..given, color: slate, size: sz.body, start: 1, breakable: auto, weight: 700,
+#let steps(..given, color: slate, size: 1em, start: 1, breakable: auto, weight: 700,
   body-indent: 5pt + 0.25em, spacing: 0.8em + 6pt, gap: part-gap) = {
   let given = _positional("steps", given)
   assert(given.len() > 0 and given.all(s => type(s) == array and s.len() in (2, 3)),
@@ -1097,7 +1102,7 @@
 
 // a → b → c, for pipelines, in the direction the language is read: from right to left in Hebrew,
 // each arrow pointing on to the next.
-#let flow(..steps, stroke: 0.6pt + rule-mid, inset: (x: 9pt, y: 6pt), radius: 1pt, size: sz.body,
+#let flow(..steps, stroke: 0.6pt + rule-mid, inset: (x: 9pt, y: 6pt), radius: 1pt, size: 1em,
   arrow-fill: ink-faint) = align(center)[
   #context box(inset: _sided(inset), stroke: _stroked(stroke, rule-mid), radius: radius)[
     #let steps = _positional("flow", steps)
@@ -1331,7 +1336,7 @@
   let sections = heading.where(level: 1)
   let next = query(selector(sections).after(here())).at(0, default: none)
   let opens = next != none and next.location().page() == here-page and {
-    next.location().position().y < _margin("top") + 1.5 * sz.body
+    next.location().position().y < _margin("top") + 1.5 * text.size
   }
   let own = if opens { next } else {
     query(selector(sections).before(here())).at(-1, default: none)

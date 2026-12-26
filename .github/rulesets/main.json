@@ -193,6 +193,9 @@
             "context": "A résumé's headings and name take the size, weight and tracking given"
           },
           {
+            "context": "A document's face sets all it prints, and its size its body and parts"
+          },
+          {
             "context": "A colophon's hairline stays on the page with its words"
           },
           {
@@ -416,6 +419,9 @@
           },
           {
             "context": "A résumé's headings and name take the size, weight and tracking given, on the oldest toolchain"
+          },
+          {
+            "context": "A document's face sets all it prints, and its size its body and parts, on the oldest toolchain"
           },
           {
             "context": "A colophon's hairline stays on the page with its words, on the oldest toolchain"

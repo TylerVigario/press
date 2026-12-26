@@ -6,30 +6,31 @@
 #import "parts.typ": *
 
 // A recipe card: the card page, a header naming the dish with its yield, method and time, and a
-// line of introduction under it. The body is the cook and then the reference: the ingredients
-// and the method first, then the reference, and writein() for what the cook changed. A card
-// marks where its reference starts with typst's own label, <depth>, on the heading that opens
-// it, and recipe starts it on a page of its own under `depth`, a line saying page one is the
-// whole cook; none prints no line. A pointer into the reference is typst's own page reference,
-// #ref(<label>, form: "page"), as in a brief: recipe numbers its pages so that typst can. A
-// section is a heading, `= Method`, drawn as a band, heading-band, and `==` is a labelled hairline
-// under it, heading-label, which a rule of the card's own draws otherwise, as in a brief;
-// `caps: false` keeps the headings' case, which upper() would change. `header` is the header,
-// which recipe calls with the yield, method and time as its `meta`: header.with(color: …) draws it
-// with any of header()'s arguments, and none leaves it out. `footer` is the footer: none leaves it
-// out. `numbering` is its pages', typst's own, which the footer prints, as in a brief. `preset` is
-// the page, and `calibration` is the printer's numbers, which set its margins, inks, tints and
-// rules: tokens.typ's `calibration` says how. `shapes` is the shape each state draws: `shapes: (ok:
-// "circle")` changes ok's, and parts.typ's `shapes` gives press's. `lang` is the card's language,
-// `"es"` for Spanish: left out, it is the document's own, typst's English unless it sets another.
-// `gap`, part-gap, is the gap inside the head, between the header and the introduction.
+// line of introduction under it. The body is the cook and then the reference: the ingredients and
+// the method first, then the reference, and writein() for what the cook changed. A card marks
+// where its reference starts with typst's own label, <depth>, on the heading that opens it, and
+// recipe starts it on a page of its own under `depth`, a line saying page one is the whole cook;
+// none prints no line. A pointer into the reference is typst's own page reference, #ref(<label>,
+// form: "page"), as in a brief: recipe numbers its pages so that typst can. A section is a
+// heading, `= Method`, drawn as a band, heading-band, and `==` is a labelled hairline under it,
+// heading-label, which a rule of the card's own draws otherwise, as in a brief; `caps: false`
+// keeps the headings' case, which upper() would change. `header` is the header, which recipe calls
+// with the yield, method and time as its `meta`: header.with(color: …) draws it with any of
+// header()'s arguments, and none leaves it out. `footer` is the footer: none leaves it out.
+// `numbering` is its pages', typst's own, which the footer prints, as in a brief. `face` and
+// `size` are the card's, as a brief's are. `preset` is the page, and `calibration` is the
+// printer's numbers, which set its margins, inks, tints and rules: tokens.typ's `calibration` says
+// how. `shapes` is the shape each state draws: `shapes: (ok: "circle")` changes ok's, and
+// parts.typ's `shapes` gives press's. `lang` is the card's language, `"es"` for Spanish: left out,
+// it is the document's own, typst's English unless it sets another. `gap`, part-gap, is the gap
+// inside the head, between the header and the introduction.
 //
 //   #show: recipe.with(title: [Black beans], yield: [serves 8], method: [stovetop],
 //     time: [about 40 min], intro: [A pot of beans for the week.])
 #let recipe(
   title: none, author: (), yield: none, method: none, time: none, intro: none, header: header,
-  footer: footer(), numbering: "1 / 1", preset: card, calibration: calibration, shapes: shapes,
-  lang: auto, caps: true,
+  footer: footer(), numbering: "1 / 1", face: face-text, size: sz.body, preset: card,
+  calibration: calibration, shapes: shapes, lang: auto, caps: true,
   depth: [Nothing past this point is needed to cook. Page 1 is the whole job.],
   gap: part-gap, body,
 ) = {
@@ -40,7 +41,7 @@
   // the paragraph before a signature. _house, in parts.typ, says how.
   show: _house.with(title: title, author: writer.meta, calibration: calibration,
     shapes: shapes)
-  set text(font: face-text, size: sz.body, fill: ink, ..if lang != auto { (lang: lang) })
+  set text(font: face, size: size, fill: ink, ..if lang != auto { (lang: lang) })
   // Paragraphs further apart than a list's items, and items than lines, so each reads as one:
   // a paragraph ends where its gap shows, and the one after a list is not its last item's.
   set par(leading: 0.52em, spacing: 0.8em)
@@ -51,7 +52,7 @@
   // heading-label, in the section's colour, slate unless section(color:) says otherwise; a rule of
   // the document's own draws either otherwise. Its gaps are the paragraph gap at the body size,
   // since a heading's own em is its larger size.
-  show heading: set block(above: 0.8 * sz.body, below: 0.8 * sz.body)
+  show heading: set block(above: 0.8 * size, below: 0.8 * size)
   show heading.where(level: 1): heading-band.with(caps: caps)
   show heading.where(level: 2): heading-label.with(caps: caps)
   show <depth>: it => {

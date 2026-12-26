@@ -570,6 +570,15 @@ jobs:
       - *toolchain-poppler
       - run: sh .github/resume-values.sh
 
+  document-face:
+    name: A document's face sets all it prints, and its size its body and parts
+    runs-on: ubuntu-latest
+    timeout-minutes: *timeout
+    steps:
+      - *checkout
+      - *toolchain-poppler
+      - run: sh .github/document-face.sh
+
   colophon-break:
     name: A colophon's hairline stays on the page with its words
     runs-on: ubuntu-latest
@@ -1286,6 +1295,15 @@ jobs:
       - *checkout
       - *toolchain-oldest
       - run: sh .github/resume-values.sh
+
+  oldest-document-face:
+    name: A document's face sets all it prints, and its size its body and parts, on the oldest toolchain
+    runs-on: ubuntu-latest
+    timeout-minutes: *timeout
+    steps:
+      - *checkout
+      - *toolchain-oldest
+      - run: sh .github/document-face.sh
 
   oldest-colophon-break:
     name: A colophon's hairline stays on the page with its words, on the oldest toolchain

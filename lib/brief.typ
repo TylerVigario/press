@@ -21,14 +21,18 @@
 // page opens in, for a document read or opened anywhere: brief widens the top margin where the
 // preset has no room for it, and none, the default, prints none. Each is passed here because a set
 // page rule after the header would start a new page.
-// `preset` is the page, and `calibration` is the printer's numbers, which set its margins, inks,
-// tints and rules: tokens.typ's `calibration` says how. `shapes` is the shape each state draws:
-// `shapes: (ok: "circle")` changes ok's, and parts.typ's `shapes` gives press's. `lang` is the
-// document's language, `"es"` for Spanish: left out, it is the document's own, typst's English
-// unless it sets another. A section is a heading, `= How it works`, drawn as a band, heading-band,
-// and `==` is a labelled hairline under it, heading-label, which a rule of the document's own draws
-// otherwise: #show heading.where(level: 1): heading-band.with(fill: navy). `caps: false` keeps the
-// headings' case, which upper() would change.
+// `face` sets all the document prints but its code and equations, its title and its pages' heads
+// and feet among it: `face: ("Libre Franklin", ..face-text)` sets one press does not carry, with
+// press's after it for the characters it lacks. `size` is the body's, which each part set at the
+// body's size takes, callout's among them; a label, a table, a unit and a page's head and foot
+// keep sizes of their own. `preset` is the page, and `calibration` is the printer's numbers, which
+// set its margins, inks, tints and rules: tokens.typ's `calibration` says how. `shapes` is the
+// shape each state draws: `shapes: (ok: "circle")` changes ok's, and parts.typ's `shapes` gives
+// press's. `lang` is the document's language, `"es"` for Spanish: left out, it is the document's
+// own, typst's English unless it sets another. A section is a heading, `= How it works`, drawn as
+// a band, heading-band, and `==` is a labelled hairline under it, heading-label, which a rule of
+// the document's own draws otherwise: #show heading.where(level: 1): heading-band.with(fill:
+// navy). `caps: false` keeps the headings' case, which upper() would change.
 //
 //   #show: brief.with(title: [Rack power], author: "Your name", meta: [Site A · October 2026])
 //
@@ -42,8 +46,8 @@
 //   = Reference — skip unless you need it <depth>
 #let brief(
   title: none, author: (), meta: none, legend: none, header: header, footer: footer(),
-  numbering: "1 / 1", running: none, preset: card, calibration: calibration, shapes: shapes,
-  lang: auto, caps: true,
+  numbering: "1 / 1", running: none, face: face-text, size: sz.body, preset: card,
+  calibration: calibration, shapes: shapes, lang: auto, caps: true,
   depth: [Nothing past this point is needed: what comes before it is the whole job.],
   gap: part-gap, gutter: sides-gap, body,
 ) = {
@@ -57,7 +61,7 @@
   // the paragraph before a signature. _house, in parts.typ, says how.
   show: _house.with(title: title, author: writer.meta, calibration: calibration,
     shapes: shapes)
-  set text(font: face-text, size: sz.body, fill: ink, ..if lang != auto { (lang: lang) })
+  set text(font: face, size: size, fill: ink, ..if lang != auto { (lang: lang) })
   // Paragraphs further apart than a list's items, and items than lines, so each reads as one:
   // a paragraph ends where its gap shows, and the one after a list is not its last item's.
   set par(leading: 0.52em, spacing: 0.8em)
@@ -68,7 +72,7 @@
   // heading-label, in the section's colour, slate unless section(color:) says otherwise; a rule of
   // the document's own draws either otherwise. Its gaps are the paragraph gap at the body size,
   // since a heading's own em is its larger size.
-  show heading: set block(above: 0.8 * sz.body, below: 0.8 * sz.body)
+  show heading: set block(above: 0.8 * size, below: 0.8 * size)
   show heading.where(level: 1): heading-band.with(caps: caps)
   show heading.where(level: 2): heading-label.with(caps: caps)
   show <depth>: it => {
