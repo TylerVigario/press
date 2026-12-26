@@ -16,8 +16,8 @@
 // as code()'s. One that breaks keeps its label with the lead, as a callout does. Its tone's shape
 // goes before its label, as a callout's does, and `shape` changes it.
 #let unit(label, tone, lead, body, caps: true, breakable: auto, shape: auto, fill: paper-tint,
-  stroke: (start: 2.5pt), inset: (x: 8pt, y: 6.5pt), size: sz.fine, color: auto, lead-weight: 700,
-  gap: part-gap) = {
+  stroke: (start: 2.5pt), inset: (x: 8pt, y: 6.5pt), size: sz.fine, label-weight: 700,
+  label-tracking: 1.2pt, color: auto, lead-weight: 700, gap: part-gap) = {
   let pair = tones.at(tone)
   let color = if color == auto { pair.at(0) } else { color }
   context {
@@ -30,7 +30,7 @@
       #set par(spacing: gap)
       #text(size: size, block(sticky: true,
         [#_shaped("unit", tone, shape, pairs: pairs, color: color)#eyebrow(label, color: color,
-          caps: caps, size: size)]))
+          caps: caps, size: size, weight: label-weight, tracking: label-tracking)]))
       #v(2.5pt)
       #text(size: size, weight: lead-weight)[#lead]
       #if body != none [ #v(2.5pt) #text(size: size, _body(spacing, gap, body)) ]
@@ -70,16 +70,17 @@
 
 // A question with its note, under its number in a filled badge — for anything the reader must
 // answer. Kept whole where it fits on a page, and let break where it is taller than one;
-// `breakable` is as code()'s.
+// `breakable` is as code()'s. `color` is the badge's, and `number-fill` the number's in it, white:
+// a badge in a light colour takes a dark one.
 #let decision(n, q, note, color: bad, breakable: auto, size: sz.fine, weight: 700,
-  badge-inset: (x: 4.5pt, y: 3pt), note-fill: ink-soft, below: 5.5pt,
-  gap: part-gap) = context _fit("decision",
+  number-fill: white, badge-inset: (x: 4.5pt, y: 3pt), badge-radius: 50%, note-fill: ink-soft,
+  below: 5.5pt, gutter: 6pt, gap: part-gap) = context _fit("decision",
   breakable, b => block(width: 100%, breakable: b, inset: (bottom: below))[
   #let spacing = par.spacing
   #set par(spacing: gap)
-  #grid(columns: (auto, 1fr), gutter: 6pt, align: start + top,
-    box(fill: _cal(color), radius: 50%, inset: _sided(badge-inset),
-      text(size: size, weight: weight, fill: white)[#n]),
+  #grid(columns: (auto, 1fr), gutter: gutter, align: start + top,
+    box(fill: _cal(color), radius: badge-radius, inset: _sided(badge-inset),
+      _on-tint(_presets(), color, text(size: size, weight: weight, fill: number-fill)[#n])),
     [
       #text(size: size, weight: weight)[#q]
       #v(1.5pt)
@@ -102,9 +103,6 @@
     top.ratio * page.height + top.length.to-absolute()
   }
 }
-
-// The line a pen writes on, under a signature, a date or a note.
-#let _hand-line = context line(length: 100%, stroke: _stroke(0.5pt, ink))
 
 // A table of any number of columns, two or twenty: `#sheet((auto, 1fr), ([Item], [Amount]), ..)`.
 //
@@ -484,9 +482,10 @@
 //
 //   `width` is the ink line's length, 2.6in by default. A relative width is of the room the line
 //   has, which beside a date line is what the date leaves: `width: 100%` fills a grid's cell.
-//   `dated` is true for the date line beside the name's, "below" for it under the name, with a
-//   pen's room above it, or false for none. The date line is 1.4in either way, so it never reads
-//   as a second line to sign.
+//   `height` is the room to sign above it, and `stroke` draws it and the date's.
+//   `dated` is true for the date line beside the name's, `gutter` from it, "below" for it under the
+//   name, with `date-height`, a pen's room, above it, or false for none. The date line is
+//   `date-width` either way, 1.4in, so it never reads as a second line to sign.
 //
 // Two signers side by side, each with a date, fit any of press's measures:
 //
@@ -497,8 +496,9 @@
 //   #signature(name: [Pat Example])
 //   #signature(name: [Sam Example], dated: false)
 #let signature(
-  name: auto, closing: none, signed: true, dated: true, width: 2.6in, gap: part-gap,
-  words: (date: [Date]),
+  name: auto, closing: none, signed: true, dated: true, width: 2.6in, height: 0.55in,
+  stroke: 0.5pt + ink, caption-gap: 5pt, date-width: 1.4in, date-height: _pen, gutter: 0.4in,
+  gap: part-gap, words: (date: [Date]),
 ) = block(breakable: false, context {
   // An unknown arrangement fails rather than falling through to one that looks deliberate.
   assert(dated in (true, false, "below"),
@@ -523,19 +523,20 @@
     if closing != none { parbreak() }
     name
   } else {
-    let slot(caption) = stack(spacing: 5pt, _hand-line, caption)
+    let slot(caption) = stack(spacing: caption-gap,
+      ..if stroke != none { (line(length: 100%, stroke: _stroked(stroke, ink)),) }, caption)
     let date = slot(_words("signature", words, "date").date)
-    v(0.55in)
+    v(height)
     layout(size => {
       // The room the ink line has: all of it, or what a date line beside it leaves.
-      let room = if dated == true { size.width - 1.8in } else { size.width }
+      let room = if dated == true { size.width - gutter - date-width } else { size.width }
       let ink = if type(width) == ratio { width * room }
         else if type(width) == relative { width.ratio * room + width.length.to-absolute() }
         else { width.to-absolute() }
       if dated == "below" {
-        stack(block(width: ink, slot(name)), _pen, block(width: 1.4in, date))
+        stack(block(width: ink, slot(name)), date-height, block(width: date-width, date))
       } else {
-        grid(columns: if dated { (ink, 0.4in, 1.4in) } else { (ink,) },
+        grid(columns: if dated { (ink, gutter, date-width) } else { (ink,) },
           slot(name), ..if dated { ([], date) } else { () })
       }
     })

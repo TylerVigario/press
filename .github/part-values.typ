@@ -59,7 +59,15 @@
     ..a),
   sheet-paragraphs: a => sheet((1fr,), ([Note],), [One.#parbreak()Two.], ..a),
   signature: a => signature(name: [Pat Example], closing: [Yours,], signed: false, ..a),
-  entry: a => [#entry([Role], [Organisation], [2021 – present], ..a) What the role did.],
+  // Signed in ink, its date line beside the name's, and under it.
+  signature-ink: a => signature(name: [Pat Example], closing: [Yours,], ..a),
+  signature-below: a => signature(name: [Pat Example], dated: "below", ..a),
+  // Each between lines of text, so the gaps around it are drawn.
+  entry: a => [Before. #entry([Role], [Organisation], [2021 – present], ..a) What the role did.],
+  re: a => [Before. #re([Account 1], [Visit 2], ..a) After.],
+  enclosures: a => [Before. #enclosures([One], [Two], ..a)],
+  letterhead: a => [#letterhead([Town], [555-0100], ..a) After.],
+  tick: a => block(width: 40pt, height: 40pt, tick(20pt, 20pt, ..a)),
   // Page two of a letter whose pages are numbered from the first.
   continued: a => { counter(page).update(2); dateline([1 May 2026]); continued(..a) },
 )
@@ -134,7 +142,31 @@
   ("sheet", "head-fill", mag, ("fill",)), ("sheet", "stripe-fill", mag, ("fill",)),
   ("sheet", "head-weight", 400, ()), ("sheet", "blank-height", 16mm, ()),
   ("sheet", "blank-stroke", 1pt + mag, ("stroke",)), ("sheet-paragraphs", "gap", 2em, ()),
-  ("signature", "gap", 2em, ()), ("entry", "gap", 2em, ()), ("continued", "gutter", 3in, ()),
+  ("callout", "label-weight", 400, ()), ("callout", "label-tracking", 0pt, ()),
+  ("panel", "label-weight", 400, ()), ("panel", "label-tracking", 0pt, ()),
+  ("unit", "label-weight", 400, ()), ("unit", "label-tracking", 0pt, ()),
+  ("addendum", "label-weight", 400, ()), ("addendum", "label-tracking", 0pt, ()),
+  ("decision", "number-fill", mag, ("text",)), ("decision", "badge-radius", 0pt, ()),
+  ("decision", "gutter", 20pt, ()), ("tick", "weight", 400, ()),
+  ("signature", "gap", 2em, ()), ("signature-ink", "stroke", 1pt + mag, ("stroke",)),
+  ("signature-ink", "height", 1in, ()), ("signature-ink", "caption-gap", 12pt, ()),
+  ("signature-ink", "date-width", 2in, ()), ("signature-ink", "gutter", 1in, ()),
+  ("signature-below", "date-width", 2in, ()), ("signature-below", "date-height", 20mm, ()),
+  ("entry", "gap", 2em, ()), ("entry", "above", 3em, ()), ("entry", "weight", 400, ()),
+  ("entry", "dates-fill", mag, ("text",)),
+  ("re", "label-weight", 400, ()), ("re", "separator", [, ], ()), ("re", "above", 3em, ()),
+  ("re", "below", 3em, ()),
+  ("enclosures", "label-weight", 400, ()), ("enclosures", "inset", 20pt, ()),
+  ("enclosures", "above", 4em, ()),
+  ("continued", "gutter", 3in, ()), ("continued", "size", 14pt, ()),
+  ("continued", "fill", mag, ("text",)),
+  // Last, as a letterhead numbers the pages after it, continued()'s among them.
+  ("letterhead", "face", face-mono, ()), ("letterhead", "size", 20pt, ()),
+  ("letterhead", "weight", 400, ()), ("letterhead", "fill", mag, ("text",)),
+  ("letterhead", "contact-size", 14pt, ()), ("letterhead", "contact-fill", mag, ("text",)),
+  ("letterhead", "dot-fill", mag, ("text",)),
+  ("letterhead", "rule-stroke", 1pt + mag, ("stroke",)), ("letterhead", "gap", 20pt, ()),
+  ("letterhead", "below", 40pt, ()),
 )
 // A page of one part, given its arguments, its record beside it: the footer in the page's footer,
 // and every page numbered 1 of 1, its footnotes from 1, so two pages differ only where the part
@@ -183,6 +215,12 @@
   ("heading-label", (rule-stroke: 1pt), "stroke", rule-hair),
   ("sheet", (stroke: 1pt), "stroke", rule-hair),
   ("sheet", (blank-stroke: 1pt), "stroke", rule-hair),
+  ("letterhead", (contact-fill: warn), "text", warn),
+  ("letterhead", (rule-stroke: 1pt), "stroke", rule-mid),
+  ("signature-ink", (stroke: 1pt), "stroke", ink),
+  ("signature-ink", (stroke: 1pt + warn), "stroke", warn),
+  ("entry", (dates-fill: warn), "text", warn),
+  ("continued", (fill: warn), "text", warn),
   ("colophon", (fill: own-ink), "text", own-ink),
   ("code", (fill: own-tint), "fill", own-tint),
   ("panel", (stroke: 0.6pt + own-ink), "stroke", own-ink),
@@ -214,6 +252,8 @@
   ("colophon", (rule-stroke: 0.1pt + rule-hair), "rule-hair"),
   ("safety-message", (stroke: 0.1pt), "rule-mid"),
   ("writein", (stroke: 0.1pt + ink), "ink"),
+  ("signature-ink", (stroke: 0.1pt), "ink"),
+  ("letterhead", (rule-stroke: 0.1pt), "rule-mid"),
   ("running-head", (rule-stroke: 0.1pt), "slate"),
   ("heading-label", (rule-stroke: 0.1pt + rule-hair), "rule-hair"),
   ("sheet", (stroke: 0.1pt + rule-hair), "rule-hair"),
@@ -259,6 +299,7 @@
   // Its panel is not its fill, so its word is one that black sets, which reads on both.
   ("safety-message", safety-message("warning", fill: grey, inks)),
   ("chip", chip([Label], "warn", fill: grey)),
+  ("decision", decision(1, [Question], [Note], color: grey, number-fill: ink-faint)),
   ("code", code-with(fill: grey)),
   ("heading-band", {
     show heading.where(level: 1): heading-band.with(fill: grey, body-fill: ink, caps: false)
@@ -270,6 +311,8 @@
   page(height: auto, [#context [#metadata((page: here().page(), kind: "on-fill", part: part,
     fill: hex(grey)))<part-value>]#made])
 }
+// A part given no line draws none.
+#page(height: auto, [#letterhead(rule-stroke: none) #signature(name: [Pat Example], stroke: none)])
 #page(height: auto, [#callout(fill: navy)[Body] #code-with(fill: none)
   #callout(fill: gradient.linear(ok-tint, warn-tint))[Body]])
 // A sheet's blank row is blank-height tall, whatever a cell's padding: compiling asserts it.
