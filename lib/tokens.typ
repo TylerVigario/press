@@ -76,13 +76,10 @@
 // that carry what Noto Sans does not: Noto Sans Math the arrows and operators,
 // Noto Sans Symbols 2 the ticks, crosses, boxes and warning signs, and Noto Sans
 // Hebrew the Hebrew. Mono falls back to Noto Sans rather than to a serif: the
-// wrong width beats the wrong species. face-sans is face-text, kept so a document
-// that names it builds; face-math sets equations, which typst would otherwise set
-// in its own serif math face.
+// wrong width beats the wrong species. face-math sets equations, which typst would
+// otherwise set in its own serif math face.
 #let _tail = ("Noto Sans Math", "Noto Sans Symbols 2", "Noto Sans Hebrew")
 #let face-text = ("Noto Sans", .._tail)
-#let face-sans = face-text
-#let face-display = ("Noto Sans", .._tail)
 #let face-mono = ("Noto Sans Mono", "Noto Sans", .._tail)
 #let face-math = ("Noto Sans Math",)
 

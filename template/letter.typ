@@ -25,8 +25,9 @@
 //   4. SIGNED IN INK, OR NOT. Keep signature()'s lines for a letter you print and sign;
 //      pass `signed: false` for a typed sign-off on a letter sent as a file.
 //
-// Delete the parts a letter does not use: re(), enclosures(). To match a résumé, pass its face
-// (face: face-sans), and centre the letterhead to match a centred head (centred: true).
+// Delete the parts a letter does not use: re(), enclosures(). To match a résumé set in a face of
+// its own, pass the letter the same one (face: …), and centre the letterhead to match a centred
+// head (centred: true).
 // ---------------------------------------------------------------------------
 
 #import "../lib.typ": *

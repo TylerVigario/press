@@ -280,9 +280,9 @@ the title or a page's head and foot. A display face goes where it is to be used:
 #show: brief.with(
   title: [Guide],
   author: "Sam Example",
-  title-block: title-block.with(face: ("Libre Franklin", ..face-display)),
+  title-block: title-block.with(face: ("Libre Franklin", ..face-text)),
 )
-#show heading: set text(font: ("Libre Franklin", ..face-display))
+#show heading: set text(font: ("Libre Franklin", ..face-text))
 ```
 
 The folder's path is from the repository's root, and a build fails on one that is not there or is
@@ -525,14 +525,14 @@ document reads, so a changed data file builds the document again and moves its s
 script to run first, and an unchanged one leaves it cached.
 
 **A letter** applies `letter`: `new.sh docs/to-landlord letter` starts one.
-`#show: letter.with(title:, author:, contact:, date:)` **names the writer and the date once**,
-sets the reading page and the letterhead, and heads page two onward with the writer, the date
-and the page; the letter carries no build stamp, since its reader is outside. The body is the
-letter from the recipient on, ending with `signature`, which keeps the closing, and the
-paragraph before it, on the same page as lines for an ink signature and a date, or a typed
-sign-off with `signed: false`. `re` keeps reference numbers together and `enclosures` lists
-what goes with the letter. To match a résumé, pass its face (`face: face-sans`) and centre the
-letterhead (`centred: true`). A letter that composes its own page uses the same parts:
+`#show: letter.with(title:, author:, contact:, date:)` **names the writer and the date once**, sets
+the reading page and the letterhead, and heads page two onward with the writer, the date and the
+page; the letter carries no build stamp, since its reader is outside. The body is the letter from
+the recipient on, ending with `signature`, which keeps the closing, and the paragraph before it, on
+the same page as lines for an ink signature and a date, or a typed sign-off with `signed: false`.
+`re` keeps reference numbers together and `enclosures` lists what goes with the letter. To match a
+résumé set in a `face` of its own, pass the letter the same one, and centre the letterhead under a
+centred head (`centred: true`). A letter that composes its own page uses the same parts:
 `letterhead`, `dateline` and `continued()`.
 
 **A recipe** applies `recipe`: `new.sh recipes/black-beans recipe` starts a card.
@@ -695,24 +695,22 @@ well. `start` and `end` are for press's parts: typst's own `block` and `box` do 
 | `continued(size: sz.fine, fill: ink-soft, gutter: sides-gap)` | A header for page two onward of a letter: writer, date, page, each kept apart from the next however long the writer's name. The date is at the centre, or beside the page where the name is too long to share the line with it there. `set page(..reading, header: continued())`; `card`'s top margin has no room for it, which `letter` makes. In a document of several letters, each letter's first page, the one its `letterhead` is on, is left to it, and its pages are numbered from there, to the page before the next. The number is set as the page's `numbering` sets it, `"1 / 1"` where it has none. A page given a numbering takes `footer: none` with it, or a footer of its own, as typst prints the number at its foot otherwise. |
 | `entry(role, org, dates, stacked: false, flush: false, weight: 700, dates-fill: ink-soft, above: 1em, gap: part-gap)` | A résumé's role: role, organisation and dates in one paragraph and in that order on the line, the dates after the organisation and kept whole, so a parser reads them in order however it reads a page; `stacked` puts the organisation and its dates on a line of their own. `flush: true` sets the dates at the end of the line instead, which a parser that groups a page's text by where it stands reads after every role. It stays with what follows, so no page ends on a role. |
 
-**Tokens.** Colours `ink`, `ink-soft`, `ink-faint`, `rule-hair`, `rule-mid`, `paper-tint`,
-`slate`, `slate-tint`, `steel`, `ok`/`warn`/`bad` each with a `-tint`, and a safety message's
-`safety-red`, `safety-orange`, `safety-yellow` and `safety-blue`, ANSI Z535.1's as near as a screen
-shows them. Faces `face-text`, `face-display` and `face-sans` (Noto Sans), `face-mono` (Noto Sans
-Mono) and `face-math` (Noto Sans Math) — use these, never the names of press's fonts as strings; a
-face the repository brings goes by its family's name. Sizes `sz.micro` 8.6 · `fine` 9.4
-· `small` 10.2 · `body` 11 · `lead` 12.5 · `head` 14.5 · `title` 21 · `hero` 28. Gaps
-`part-gap`, 0.55em, between a part's pieces, and `sides-gap`, 9pt, between the two sides of a
-title block, a page's head or foot, or a legend: a document's own part sets its pieces apart as
-press's do, with `set par(spacing: part-gap)`. Page presets
-`card`, as many lines as a page with a footer holds, `reading`, wide margins for a document read
-at length, and `plain`, a page with no header and no footer, its text half an inch from the paper's
-head and foot (`brief.with(preset: plain, footer: none)`), each with a line of about 88 characters
-at `sz.body`, spread with `#set page(..card)`, and
-`calibration`, the printer's numbers they are set for, which every template takes by default;
-`print-shop`, a shop's, whose pages bleed; `printer()` gives each printer press records, and
-`calibrated(calibration)` hands back every preset set for a printer's own.
-When the vocabulary does not fit, build it in the document.
+**Tokens.** Colours `ink`, `ink-soft`, `ink-faint`, `rule-hair`, `rule-mid`, `paper-tint`, `slate`,
+`slate-tint`, `steel`, `ok`/`warn`/`bad` each with a `-tint`, and a safety message's `safety-red`,
+`safety-orange`, `safety-yellow` and `safety-blue`, ANSI Z535.1's as near as a screen shows them.
+Faces `face-text` (Noto Sans), `face-mono` (Noto Sans Mono) and `face-math` (Noto Sans Math) — use
+these, never the names of press's fonts as strings; a face the repository brings goes by its
+family's name. Sizes `sz.micro` 8.6 · `fine` 9.4 · `small` 10.2 · `body` 11 · `lead` 12.5 · `head`
+14.5 · `title` 21 · `hero` 28. Gaps `part-gap`, 0.55em, between a part's pieces, and `sides-gap`,
+9pt, between the two sides of a title block, a page's head or foot, or a legend: a document's own
+part sets its pieces apart as press's do, with `set par(spacing: part-gap)`. Page presets `card`, as
+many lines as a page with a footer holds, `reading`, wide margins for a document read at length, and
+`plain`, a page with no header and no footer, its text half an inch from the paper's head and foot
+(`brief.with(preset: plain, footer: none)`), each with a line of about 88 characters at `sz.body`,
+spread with `#set page(..card)`, and `calibration`, the printer's numbers they are set for, which
+every template takes by default; `print-shop`, a shop's, whose pages bleed; `printer()` gives each
+printer press records, and `calibrated(calibration)` hands back every preset set for a printer's
+own. When the vocabulary does not fit, build it in the document.
 
 ### Traps
 
