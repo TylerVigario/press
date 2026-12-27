@@ -19,7 +19,9 @@
 # none: on the first pass, when nothing has, it was the paper's top corner, where units() found
 # more room than a page has and a link took itself to be in the header; and a part in a group had
 # none again whenever the group was laid out another way. .github/units-passes.typ is that list,
-# and each is set here at a length that one of these moved it on a later pass than it says.
+# and each is set here at a length that one of these moved it on a later pass than it says. One
+# that fits a page without its footnotes and not with them moves on the second, since the first is
+# the one that finds the notes.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -46,7 +48,8 @@ passes() {
     [ "$last" -le "$5" ] || fail "$list moves on pass $last, and is to stand by pass $5"
 }
 passes 20 1 3 0 1
-passes 47 1 3 0 1
-passes 49 1 3 120 1
+passes 49 1 3 0 1
+passes 47 1 3 0 2
+passes 49 1 3 120 2
 passes 98 2 1000 120 2
 echo "units-settle: a group starts on the page its first unit fits on, and settles in two passes"

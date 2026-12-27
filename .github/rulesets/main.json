@@ -232,6 +232,9 @@
             "context": "Units after one taller than a column are split from where typst ends it"
           },
           {
+            "context": "A part kept whole, and a group of units, stays with its footnotes"
+          },
+          {
             "context": "A group of units settles on the page its first unit fits on"
           },
           {
@@ -470,6 +473,9 @@
           },
           {
             "context": "Units after one taller than a column are split from where typst ends it, on the oldest toolchain"
+          },
+          {
+            "context": "A part kept whole, and a group of units, stays with its footnotes, on the oldest toolchain"
           },
           {
             "context": "A group of units settles on the page its first unit fits on, on the oldest toolchain"

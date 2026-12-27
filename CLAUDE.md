@@ -246,6 +246,15 @@ repository has.
   line that made it, so a group that runs past its page is drawn by one line, whatever its columns
   start with, or all it holds has no place again for a pass. `units-settle.sh` counts the passes
   and fails on more: a new such part goes into it too.
+- **A part that holds footnotes and is kept whole stands in a block of its own in the page.** typst
+  sets the notes of all that fits a page first, and lays the page out again in the room they leave,
+  and only a block kept whole, in no `layout()`, grid or other block, takes its notes with it to the
+  next page (typst/typst#5314). So a part goes through `_fit`, which sets it in such a block, and
+  counts its notes in its height; and `units()` breaks the columns of a group that has notes itself,
+  a page at a time, by the room they take. Which notes a part holds, typst knows only from its
+  last pass, so a part finds them between two marks. A mark holds nothing that changes, and a
+  `layout()`'s function uses nothing that does, or typst takes it for another, which has no place
+  yet. `part-notes.sh` fails on a note on another page: a new part that is kept whole goes into it.
 - **What a part only measures holds nothing that measures itself.** A sheet in columns measures each
   of its rows, and a unit or a group round it measures the sheet, so a `layout()` in every cell of
   what is measured ran ten times over, and a long list took seconds to build. A sheet's cells mark
