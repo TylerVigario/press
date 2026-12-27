@@ -96,10 +96,17 @@
 // stays around the body, so a body of one paragraph sits as it did, and the part's other pieces
 // with it. The body is as wide as the part: typst aligns a thing within the block it is in, so a
 // flow in a body only as wide as its widest line would centre on that line, not on the part.
-#let _body(spacing, gap, body) = block(width: 100%, spacing: gap, {
-  set par(spacing: spacing)
-  body
-})
+//
+// A mark says where the body starts under the part's label. typst leaves it there where all of the
+// body goes on to the next page, and a group of units() at its top reads from it what that page had
+// left.
+#let _body(spacing, gap, body) = {
+  place(left, dy: gap, [#metadata(none)<press-body>])
+  block(width: 100%, spacing: gap, {
+    set par(spacing: spacing)
+    body
+  })
+}
 
 // unsourced()'s marks in content, wherever in it they are, without the words they mark: what a
 // title or a name counts where neither prints.
@@ -891,44 +898,77 @@
   (text-w - gap * (page.columns - 1)) / page.columns
 }
 
+// The first two notes of a page that has two, one under the other, or none where no page does.
+// While a group in columns moves, typst gives the notes of its pages in turn and in no order down
+// them, so the two are found by where they are, among those near: a document can have hundreds.
+#let _notes-pair(printed) = {
+  let at(e) = e.location().position()
+  let column(e) = { let p = at(e); (p.page, p.x) }
+  let seen = (:)
+  for (i, e) in printed.enumerate() {
+    let key = repr(column(e))
+    if key in seen {
+      let near = printed.slice(seen.at(key), calc.min(i + 40, printed.len()))
+      return near.filter(o => column(o) == column(e)).sorted(key: o => at(o).y).slice(0, 2)
+    }
+    seen.insert(key, i)
+  }
+}
+
 // The text size typst set its last pass's notes at, `printed`: the one that puts the first two on a
 // page as far apart as they are. Where no page has two, a note reaches from its place to the foot
 // of its page's text, so it is the one that makes the first `from` that page on as tall. One that
 // goes on to the next page reaches the foot with a part of itself and passes for one set smaller,
-// so it is then never less than the text's here.
+// so a size less than the text's here is taken only where the next note is of that size too.
 #let _notes-size(printed, width, from: 1) = {
   let at(e) = e.location().position()
-  let pair = none
-  for i in range(1, printed.len()) {
-    let (a, b) = (at(printed.at(i - 1)), at(printed.at(i)))
-    if a.page == b.page and a.x == b.x and a.y < b.y { pair = i - 1; break }
+  // The size at which `one` takes `apart`, and as much as `gap` says over it.
+  let size-of(one, apart, gap: size => 0pt) = {
+    let off(size) = _notes-height((one.note,), width, size: size) - gap(size) - apart
+    let close(size) = calc.abs(off(size).pt()) < 0.01
+    if close(1em) { return text.size }
+    // A note of one line is as tall as its text; one that wraps wraps otherwise at another size.
+    let size = text.size * (apart / (off(1em) + apart))
+    if close(size) { return size }
+    let (low, high) = (text.size / 4, text.size * 4)
+    for _ in range(16) {
+      let mid = (low + high) / 2
+      if off(mid) > 0pt { high = mid } else { low = mid }
+    }
+    low
   }
-  let one = if pair != none { printed.at(pair) } else { printed.find(e => at(e).page >= from) }
+  let pair = _notes-pair(printed)
+  if pair != none {
+    let (one, next) = pair
+    return size-of(one, at(next).y - at(one).y)
+  }
   let paper = _page-size().last()
-  if one == none or pair == none and paper == auto { return 1em }
-  let next = if pair != none { at(printed.at(pair + 1)).y } else {
-    // As far down as a next note would start, but for the gap over it.
-    paper - _margin("bottom")
+  if paper == auto { return text.size }
+  // As far down as a next note would start, but for the gap over it.
+  let foot = paper - _margin("bottom")
+  let gap(size) = footnote.entry.gap.abs + footnote.entry.gap.em * size.to-absolute()
+  let sizes = ()
+  for e in printed {
+    if at(e).page < from { continue }
+    let size = size-of(e, foot - at(e).y, gap: gap)
+    if size >= text.size or sizes.any(s => calc.abs((s - size).pt()) < 0.01) { return size }
+    sizes.push(size)
+    if sizes.len() == 2 { break }
   }
-  let gap(size) = if pair != none { 0pt } else {
-    footnote.entry.gap.abs + footnote.entry.gap.em * size.to-absolute()
-  }
-  let apart = next - at(one).y
-  let off(size) = _notes-height((one.note,), width, size: size) - gap(size) - apart
-  let close(size) = calc.abs(off(size).pt()) < 0.01
-  if close(1em) or pair == none and off(1em) > 0pt { return 1em }
-  // A note of one line is as tall as its text; one that wraps wraps otherwise at another size.
-  let size = text.size * (apart / (off(1em) + apart))
-  if close(size) { return size }
-  let (low, high) = (text.size / 4, text.size * 4)
-  for _ in range(16) {
-    let mid = (low + high) / 2
-    if off(mid) > 0pt { high = mid } else { low = mid }
-  }
-  low
+  text.size
 }
-#let _foot(notes, width) = {
-  if notes == () { 0pt } else { _notes-rule(width) + _notes-height(notes, width) }
+
+// The room notes take at a page's foot as typst prints them, at the page's own text size and width,
+// where a part can set what it holds smaller and narrower: `height`, how tall a list of them is,
+// `rule`, the room the rule over the first takes, and `foot`, both, for a page that holds them
+// alone. `width` is the part's, and `from` as _notes-size takes it.
+#let _notes-printed(width, from: 1) = {
+  let across = _notes-width(width)
+  let size = _notes-size(query(footnote.entry), across, from: from)
+  let rule = _notes-rule(across, size: size)
+  let height(notes) = _notes-height(notes, across, size: size)
+  (height: height, rule: rule,
+    foot: notes => if notes == () { 0pt } else { rule + height(notes) })
 }
 
 // _pushed(me, notes, height, width, page): what comes right before a block kept whole that holds
@@ -950,7 +990,9 @@
 //
 // `short` is whether its page has less room than it takes. auto reads that from its notes' places,
 // which a part with more of its own beside it cannot: what is beside it can part them as well.
-#let _pushed(me, notes, height, width, page, short: auto) = {
+// `room` is what the page the part moved on from has left, where that is known: a block a little
+// taller than that is enough.
+#let _pushed(me, notes, height, width, page, short: auto, room: none) = {
   let printed = query(footnote.entry)
   let page-of(it) = it.location().page()
   // The page each number is on, and its note's.
@@ -963,17 +1005,29 @@
   let by = if last != none {
     if set-on.all(((number, note)) => note >= number) { last.value.by }
   } else if short {
-    let across = _notes-width(width)
-    let size = _notes-size(printed, across)
-    let foot(notes) = _notes-rule(across, size: size) + _notes-height(notes, across, size: size)
-    let left = calc.min(..set-on.flatten())
-    let held = printed.filter(e => page-of(e) == left).map(e => e.note)
+    let (foot, ..) = _notes-printed(width)
     let own = foot(notes)
-    let all = foot((held + notes).dedup(key: f => f.location()))
-    let most = page - (me.position().y - _margin("top")) - own
     // A little more than it takes, since its notes are measured here and not as typst set them.
-    let need = height + 0.1pt
-    calc.max(need + own, calc.min(need + all, most))
+    let need = height + own + 0.1pt
+    // What is above it on its page: nothing where it moved on and typst left `me` behind.
+    let at = me.position()
+    let above = if set-on.any(((number, _)) => number > at.page) { 0pt } else {
+      at.y - _margin("top")
+    }
+    let by = if set-on.all(((number, note)) => note >= number) {
+      // It is on the page it is to leave, and more than that has left will do. In a block with
+      // padding, `page` is less than the page's text by it, and the part no further down.
+      let text-h = _text-height()
+      let left = (if text-h == auto { page } else { text-h }) - above
+      above = 0pt
+      calc.min(need, left + 0.1pt)
+    } else if room != none { room + 0.1pt } else {
+      let left = calc.min(..set-on.flatten())
+      let held = printed.filter(e => page-of(e) == left).map(e => e.note)
+      let all = foot((held + notes).dedup(key: f => f.location()))
+      calc.max(need, calc.min(height + all + 0.1pt, page - above - own))
+    }
+    if above + by + own <= page { by }
   }
   let mark = if last != none or by != none [#metadata((of: me, by: by))<press-pushed>]
   if by == none { return (mark, _led) }
@@ -1010,7 +1064,10 @@
       let end = if not held and query(footnote) != () { mine(<press-fit-end>) }
       if end == none { () } else { _notes(me, end.location()) }
     }
-    let over(height, width, page) = height + _foot(notes(), width) > page
+    let over(height, width, page) = {
+      let notes = notes()
+      height + if notes == () { 0pt } else { (_notes-printed(width).foot)(notes) } > page
+    }
     // Its height, its width and its page's height on the last pass.
     let size = if notes() != () { mine(<press-fit-size>) }
     let alone = size != none and not over(..size.value.size)

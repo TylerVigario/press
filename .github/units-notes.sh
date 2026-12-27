@@ -11,6 +11,11 @@
 # .github/units-notes.typ sets such groups in each kind of place, and a page is to hold as many
 # units as fit it. The build must print no warning, which it does where typst gives up before they
 # settle. The notes are counted in a PDF without tags, which typst writes either way.
+#
+# In a unit() a group once measured its notes at the unit's text size and width, where typst prints
+# them at the page's, and left pages all but empty, with notes on the page before their numbers.
+# .github/units-notes-alone.typ sets one group in each document it is built as, and asserts the page
+# of every note and how many pages the group takes.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -20,15 +25,15 @@ trap 'rm -rf "$tmp"' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-# built <flag>...: the groups as a PDF, with no warning.
+# built <flag>... <document>: its groups as a PDF, with no warning.
 built() {
-    typst compile --root . --font-path fonts --ignore-system-fonts "$@" .github/units-notes.typ \
+    typst compile --root . --font-path fonts --ignore-system-fonts "$@" \
         "$tmp/out.pdf" 2> "$tmp/log" && [ ! -s "$tmp/log" ] || {
         cat "$tmp/log" >&2
         fail "a group with footnotes does not build, does not settle, or leaves a page part empty"
     }
 }
-built --no-pdf-tags
+built --no-pdf-tags .github/units-notes.typ
 pdftotext -raw "$tmp/out.pdf" "$tmp/out.txt"
 grep -o 'Note [0-9]*x[0-9]*' "$tmp/out.txt" | sort > "$tmp/printed" || :
 notes=$(typst eval --root . --font-path fonts --ignore-system-fonts --in .github/units-notes.typ \
@@ -36,5 +41,13 @@ notes=$(typst eval --root . --font-path fonts --ignore-system-fonts --in .github
 again=$(uniq -d "$tmp/printed" | wc -l)
 [ "$again" -eq 0 ] || fail "$again footnotes print more than once"
 [ "$(wc -l < "$tmp/printed")" -eq "$notes" ] || fail "not all of the $notes footnotes print"
-built
-echo "units-notes: each footnote of a group of units prints once, in a list or a grid too"
+built .github/units-notes.typ
+
+cases=$(typst eval --root . --font-path fonts --ignore-system-fonts \
+    --in .github/units-notes-alone.typ 'query(<cases>).first().value')
+case=0
+while [ "$case" -lt "$cases" ]; do
+    built --input "case=$case" .github/units-notes-alone.typ
+    case=$((case + 1))
+done
+echo "units-notes: each footnote of a group of units prints once, on its unit's page, in a part too"

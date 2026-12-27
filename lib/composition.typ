@@ -144,12 +144,14 @@
 // The page's height where typst last gave a part `full`, on a page whose notes took `less()`, which
 // is read only where `full` falls short. On a page after its first, what typst breaks itself, a
 // list or a grid, is given the page's height less the notes on it, where on its first, and in the
-// page itself, it is given it all. In a block with something `above` the part on each page, the
-// notes are not all that `full` falls short by, and only chance makes them so.
+// page itself, it is given it all. In a block with padding, as a unit() is, that is the page less
+// what is `above` the part on each page and as much again below it, as a part's padding is: where
+// the notes do not make up just that, what they take is not known to be missing.
 #let _page-full(full, less, above: 0pt) = {
-  if above > 0pt { return full }
   let text-h = _text-height()
-  if text-h == auto or full >= text-h { return full }
+  if text-h == auto { return full }
+  text-h -= 2 * above
+  if full >= text-h { return full }
   if calc.abs((full + less() - text-h).pt()) < 0.1 { text-h } else { full }
 }
 
@@ -604,16 +606,8 @@
           or at.page == foot-of-it.page and at.y < foot-of-it.y - slack) { return "kept" }
     }
 
-    // typst prints notes at the page's own text size and width, where a part can set what it holds
-    // smaller, and narrower.
-    let across-page = _notes-width(width)
-    let size = _notes-size(printed, across-page, from: me.page() - 1)
-    let height-of(notes) = _notes-height(notes, across-page, size: size)
-    let rule = _notes-rule(across-page, size: size)
-    let foot-on(page) = {
-      let there = printed.slice(from-page(page), from-page(page + 1)).map(e => e.note)
-      if there == () { 0pt } else { height-of(there) + rule }
-    }
+    let (height: height-of, rule, foot: under) = _notes-printed(width, from: me.page() - 1)
+    let foot-on(page) = under(printed.slice(from-page(page), from-page(page + 1)).map(e => e.note))
     // A page's height with no note on it. typst gives what it breaks a page after its first less
     // the notes there, and the last page of a table's cell as tall as what is on it: so none it
     // gave the sheet, its notes added back, is more than the page, and the sheet keeps the most it
@@ -991,33 +985,64 @@
     }
   }
   let us = us.enumerate().map(((i, u)) => [#metadata((group: me, unit: i))<press-unit>#u])
-  // The notes already on the page the group starts on, and those of a page's units and the rule
-  // over them, by the room each takes.
-  let before(width) = {
+  // The room typst's print of notes takes, for a group so wide. By it, `before` is what those
+  // already on the page the group starts on take, and `foot` adds the rule to what a page's take.
+  let printed(width) = _notes-printed(width, from: me.page() - 1)
+  let before(printed) = {
     let page = start-of().page
-    _notes-height(query(selector(footnote).before(me)).filter(f => type(f.body) != label
-      and f.location().page() == page), width)
+    (printed.height)(query(selector(footnote).before(me)).filter(f => type(f.body) != label
+      and f.location().page() == page))
   }
-  let foot(notes, width) = if notes == 0pt { 0pt } else { notes + _notes-rule(width) }
+  let foot(notes, printed) = if notes == 0pt { 0pt } else { notes + printed.rule }
   // Whether the group's first note is on a page before its number. A group on the next page has a
   // page's room, and what it puts beside its first unit there can fit the page before too, until
   // its notes do, and all of it moves on again without them. So it puts nothing there for a pass,
-  // and its first unit stays where it fits with its own notes, and is read from there.
+  // and its first unit stays where it fits with its own notes, and is read from there. One that
+  // still leaves its note behind does not fit there, and is pushed.
   let parted() = {
     let note = notes-of().flatten().at(0, default: none)
     note != none and query(footnote.entry).any(e => e.note.location() == note.location()
       and e.location().page() < note.location().page())
+  }
+  // The page a group moved on from, what is `left` of it, and the `gap` over the group there, or
+  // none where it moved from none, or typst does not say. The mark before the group stays under
+  // what is on that page. At the top of a part's body it goes along with the group, and the mark
+  // before the body, which is past the gap, says.
+  let room() = {
+    let on = start-of().page
+    let from = marks(<press-units-from>).at(0, default: none)
+    if from == none { return none }
+    let gap = (if block.above == auto { par.spacing } else { block.above }).to-absolute()
+    if from.page == on {
+      let body = query(selector(<press-body>).before(me)).at(-1, default: none)
+      if body == none { return none }
+      (from, gap) = (body.location().position(), 0pt)
+    }
+    if from.page < on {
+      (page: from.page, left: _text-height() - (from.y - _margin("top")), gap: gap)
+    }
+  }
+  // Whether that is less than the group's first unit takes, `first` tall, with its `notes` and
+  // those on that page already: then the group is pushed at once, a pass sooner than parted() has
+  // it.
+  let crowded(room, first, notes, printed) = {
+    if room == none { return false }
+    let there = query(selector(footnote).before(me)).filter(f => type(f.body) != label
+      and f.location().page() == room.page)
+    room.gap + first + (printed.foot)(there + notes) > room.left
   }
 
   // What the group's layout() measured on the last pass, and the page's height where it did.
   let sized() = {
     let last = query(selector(<press-units-size>).after(me)).find(m => m.value.group == me)
     if last == none { return none }
+    // Its padding, which the last pass shows where the group ran on to another page.
+    let seen = _seen(start-of(), () => marks(<press-units-top>))
     last.value + (full: _page-full(last.value.full, () => {
       let page = last.location().page()
-      _foot(query(footnote.entry).filter(e => e.location().page() == page).map(e => e.note),
-        last.value.width)
-    }, above: last.value.above))
+      let (foot, ..) = printed(last.value.width)
+      foot(query(footnote.entry).filter(e => e.location().page() == page).map(e => e.note))
+    }, above: if seen == none { last.value.above } else { seen }))
   }
 
   // What is above the group on each page, by where its columns started on the last pass.
@@ -1035,12 +1060,16 @@
     let last = sized()
     if last == none or notes.all(n => n == ()) { ("run", none, (:)) } else {
       let (first, tallest, full, width, ..) = last
-      if first + _foot(notes.first(), width) > full { ("run", none, (:)) } else {
+      let printed = printed(width)
+      if first + (printed.foot)(notes.first()) > full { ("run", none, (:)) } else {
         let left = _left(full, at: start-of(), above: above(full, unseen: last.above))
-        let need(tall, notes, before) = tall + foot(before + _notes-height(notes, width), width)
-        let before = before(width)
-        let (push, kept) = _pushed(me, notes.first(), first, width, full,
-          short: need(first, notes.first(), before) > left)
+        let need(tall, notes, before) = tall + foot(before + (printed.height)(notes), printed)
+        let before = before(printed)
+        let room = room()
+        let short = (need(first, notes.first(), before) > left
+          or parted() and (last.tried or crowded(room, first, notes.first(), printed)))
+        let (push, kept) = _pushed(me, notes.first(), first, width, full, short: short,
+          room: if room != none { room.left })
         if push != none and query(<press-pushed>).all(m => m.value.of != me) {
           (left, before) = (full, 0pt)
         }
@@ -1049,6 +1078,7 @@
       }
     }
   }
+  mark(<press-units-from>)
   push
   if how == "led" {
     // The rest, from beside it on, ends what _led begins.
@@ -1059,6 +1089,7 @@
   let drawn(size) = {
     let (start, notes) = (start-of(), notes-of())
     let noted = notes.any(n => n != ())
+    let printed = if noted { printed(size.width) } else { (height: notes => 0pt, rule: 0pt) }
     // The gutter as a length, a percentage of it being of the width the group is set in.
     let given = 0pt + 0% + gutter
     let gutter = given.ratio * size.width + given.length.to-absolute()
@@ -1071,16 +1102,23 @@
     // typst lays a page out again as it finds the notes on it, and gives what is in a list or a
     // grid less room each time. It knows a note by where its unit stands, so a group that filled
     // its columns otherwise each time would leave the notes of each on the page, over no number.
-    // So one with notes takes the height it had on the last pass, the same each time.
+    // So one with notes takes the height it had on the last pass, the same each time. It records
+    // the height typst gives it even where it is kept whole for a pass, and finds none of its
+    // notes: the part it is in may break on the next.
     let region-h = if held { calc.inf * 1pt } else { size.height }
     let endless = region-h.pt() == calc.inf
-    let last = if noted and not endless { sized() }
+    let seen = if noted or held { sized() }
+    let last = if not endless { seen }
     let full = if last == none { region-h } else { last.full }
     let above = if endless { 0pt } else {
       above(full, unseen: if last == none { auto } else { last.above })
     }
-    let first = if endless { full } else if how == "led" and parted() {
-      hs.first() + foot(before(size.width) + _notes-height(notes.first(), size.width), size.width)
+    // Whether its first unit has its page's columns to itself, as parted() says, which it has once.
+    let tried = last != none and last.tried
+    let apart = (how == "led" and parted() and not tried
+      and not crowded(room(), hs.first(), notes.first(), printed))
+    let first = if endless { full } else if apart {
+      hs.first() + foot(before(printed) + (printed.height)(notes.first()), printed)
     } else { _left(full, at: start, above: above) }
     // The gap between two units, as the grid below sets it: an em is of the text's size, and a
     // percentage of the height the group is set in, where that has an end.
@@ -1137,8 +1175,12 @@
     }
     let whole = level(hs, across)
     mark(<press-units-size>, held: (group: me, first: hs.first(), tallest: whole.tallest,
-      full: if last == none { region-h } else { calc.max(region-h, last.full) },
-      width: size.width, above: if last == none { 0pt } else { above }))
+      full: if seen == none { size.height } else { calc.max(size.height, seen.full) },
+      width: size.width, above: if last != none { above } else if held {
+        // No note has made the height less yet: what it is short by is padding, above and below.
+        calc.max(0pt, _short(size.height) / 2)
+      } else { 0pt },
+      tried: tried or apart))
     if how == "whole" or not noted and (endless or whole.tallest <= first + slack) {
       // Its first unit is kept whole, so the group starts on the page that unit fits on, as one
       // that runs past its page does below. Were it to break, a group moved to the next page, where
@@ -1163,8 +1205,8 @@
     // head drawn again in each column marks the column's top, which in a padded block is not the
     // page's. The units from `after` on are split from where typst put it in the layout before, and
     // until it has, they fill the columns too.
-    let taken = notes.map(n => _notes-height(n, size.width))
-    let over = hs.zip(taken).map(((h, n)) => h + foot(n, size.width) > full + slack)
+    let taken = notes.map(printed.height)
+    let over = hs.zip(taken).map(((h, n)) => h + foot(n, printed) > full + slack)
     let after = us.len()
     while after > 0 and not over.at(after - 1) { after -= 1 }
     // A first unit drawn already leaves its room here, unless it filled its page and the rest
@@ -1190,7 +1232,7 @@
         let h = hs.at(i)
         while not placed and not over.at(i) and (leaf == 0 or down > 0pt or col > 0) {
           let room = (if leaf == 0 { first } else { full }) + slack - foot(notes + taken.at(i),
-            size.width)
+            printed)
           if calc.max(tallest, down + h) <= room { break }
           (leaf, col, tallest, notes) = if col + 1 < across and calc.max(tallest, h) <= room {
             (leaf, col + 1, tallest, notes)
@@ -1230,7 +1272,7 @@
         }
       }
       if noted or after == 0 {
-        let taken = if noted and next == 0 { before(size.width) } else { 0pt }
+        let taken = if noted and next == 0 { before(printed) } else { 0pt }
         let at = fill(next, (next, 0, 0pt), taken, placed: how == "led")
         starts += breaks(next, at, (next, 0))
       }
@@ -1243,9 +1285,9 @@
         if _dir() == rtl { col = across - 1 - col }
         // In a page's own columns the group runs on beside itself, in none of its own.
         if col not in range(across) { return starts }
-        let tail = _notes-height(notes.slice(0, after).flatten().filter(f =>
-          f.location().page() == p.page), size.width)
-        if noted and leaf == 0 { tail += before(size.width) }
+        let tail = (printed.height)(notes.slice(0, after).flatten().filter(f =>
+          f.location().page() == p.page))
+        if noted and leaf == 0 { tail += before(printed) }
         starts += breaks(after, fill(after, (leaf, col, p.y - top.y), tail), (leaf, col))
       }
       starts
