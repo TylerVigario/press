@@ -732,6 +732,15 @@ jobs:
       - *toolchain-poppler
       - run: sh .github/units-settle.sh
 
+  padded-room:
+    name: A part in a padded block fills its page as it does outside one
+    runs-on: ubuntu-latest
+    timeout-minutes: *timeout
+    steps:
+      - *checkout
+      - *toolchain-poppler
+      - run: sh .github/padded-room.sh
+
   sheet-across:
     name: A sheet across columns reads down each in turn, its last page balanced
     runs-on: ubuntu-latest
@@ -1529,6 +1538,15 @@ jobs:
       - *checkout
       - *toolchain-oldest
       - run: sh .github/units-settle.sh
+
+  oldest-padded-room:
+    name: A part in a padded block fills its page as it does outside one, on the oldest toolchain
+    runs-on: ubuntu-latest
+    timeout-minutes: *timeout
+    steps:
+      - *checkout
+      - *toolchain-oldest
+      - run: sh .github/padded-room.sh
 
   oldest-sheet-across:
     name: A sheet across columns reads down each in turn, its last page balanced, on the oldest toolchain
