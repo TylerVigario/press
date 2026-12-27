@@ -697,20 +697,50 @@
   ])
 }
 
-// What a page gives at one of its edges, its margin or its bleed, as a length: typst gives one for
-// every edge or a dictionary of them, the inside edge the bound one, which is the left of an odd
-// page and the right of an even one, or the other way about where the page is bound on the right,
-// as typst binds a language written right to left. auto stays auto. Called in context.
-#let _at-edge(given, edge, page-number) = {
+// The page's width and height as it is read, each auto where it follows the page's content. typst
+// gives a page turned with `flipped: true` the width and height it had before, so a part reads them
+// here and never from `page`.
+#let _page-size() = if page.flipped { (page.height, page.width) } else { (page.width, page.height) }
+
+// The page's margin at a side, on a page bound at one its "left" the inside one. One typst sets
+// itself is 2.5/21 of the page's smaller side, A4's where neither is set, as typst's own.
+#let _margin(side) = {
+  let (width, height) = _page-size()
+  let given = page.margin
+  if type(given) == dictionary {
+    let bound = (left: "inside", right: "outside").at(side, default: side)
+    given = given.at(side, default: given.at(bound, default: auto))
+  }
+  if given == auto {
+    let sides = (width, height).filter(side => side != auto)
+    return 2.5 / 21 * if sides == () { 210mm } else { calc.min(..sides) }
+  }
+  let given = 0% + given
+  let of = if side in ("left", "right") { width } else { height }
+  given.length.to-absolute() + if of == auto { 0pt } else { given.ratio * of }
+}
+
+// How tall a page's text is, from its margin at the top to the one at the bottom, or auto.
+#let _text-height() = {
+  let height = _page-size().last()
+  if height == auto { auto } else { height - _margin("top") - _margin("bottom") }
+}
+
+// A page's bleed at one of its edges, as a length: typst gives one for every edge or a dictionary
+// of them, the inside edge the bound one, which is the left of an odd page and the right of an even
+// one, or the other way about where the page is bound on the right, as typst binds a language
+// written right to left. Called in context.
+#let _bleed(edge, page-number) = {
+  let given = page.bleed
   if type(given) == dictionary {
     let bound-right = if page.binding != auto { page.binding == right } else { _dir() == rtl }
     let inside = if calc.odd(page-number) != bound-right { "left" } else { "right" }
     given = given.at(edge, default: given.at(if edge == inside { "inside" } else { "outside" },
       default: 0pt))
   }
-  if given == auto { return auto }
   let given = given + 0% + 0pt
-  let of = if edge in ("left", "right") { page.width } else { page.height }
+  let (width, height) = _page-size()
+  let of = if edge in ("left", "right") { width } else { height }
   given.length.to-absolute() + if of == auto { 0pt } else { given.ratio * of }
 }
 
@@ -735,15 +765,10 @@
     assert(type(given) == length or (name == "height" and given == auto), message: "banner("
       + name + ":) takes a length; got " + repr(given))
   }
-  assert(type(page.width) == length, message: "banner() runs to the paper's edges, so its page "
-    + "takes a width; got " + repr(page.width))
-  let margin(edge) = {
-    let given = _at-edge(page.margin, edge, 1)
-    if given != auto { given } else {
-      2.5 / 21 * if page.height == auto { page.width } else { calc.min(page.width, page.height) }
-    }
-  }
-  let head = margin("top")
+  let paper = _page-size().first()
+  assert(type(paper) == length, message: "banner() runs to the paper's edges, so its page "
+    + "takes a width; got " + repr(paper))
+  let head = _margin("top")
   let height = if height == auto { 0pt } else { height.to-absolute() }
   let presets = _presets()
   let edges = _calibration(_calibration-state.final()).edges
@@ -756,7 +781,7 @@
   // a page, and over the space above it, `over`, where it does not. So the block is as tall either
   // way, and typst finds the page it stands on without the page changing its height.
   let over = calc.max(if body == none { 0pt } else { inset.to-absolute() },
-    height - tall(page.width - margin("left") - margin("right")))
+    height - tall(paper - _margin("left") - _margin("right")))
   // Kept whole, so it is drawn for the page it moves to.
   block(width: 100%, breakable: false, above: over + below, below: below,
     layout(region => context {
@@ -764,11 +789,11 @@
       let opens = at.y <= head + 0.5pt
       // How far the colour runs past the words' column at an edge, `room` away.
       let out(edge, room) = {
-        let bleed = _at-edge(page.bleed, edge, at.page)
+        let bleed = _bleed(edge, at.page)
         if bleed > 0pt { room + bleed } else { calc.max(0pt, room - edges.at(edge)) }
       }
       block(width: 100%, height: tall(region.width), fill: _cal-in(presets, fill), outset: (
-        left: out("left", at.x), right: out("right", page.width - at.x - region.width),
+        left: out("left", at.x), right: out("right", paper - at.x - region.width),
         top: if opens { out("top", at.y) } else { over },
         bottom: if opens and body == none { calc.min(0pt, height - head) } else { 0pt },
       ), std.align(align, words))
@@ -855,26 +880,6 @@
   (clearance.abs + clearance.em * size.to-absolute()
     + measure(footnote.entry.separator, width: width).height)
 }
-// The page's width and height, each auto where it follows the page's content.
-#let _page-size() = if page.flipped { (page.height, page.width) } else { (page.width, page.height) }
-// The page's margin at a side, on a page bound at one its "left" the inside one. One typst sets
-// itself is 2.5/21 of the page's smaller side, A4's where neither is set, as typst's own.
-#let _margin(side) = {
-  let (width, height) = _page-size()
-  let given = page.margin
-  if type(given) == dictionary {
-    let bound = (left: "inside", right: "outside").at(side, default: side)
-    given = given.at(side, default: given.at(bound, default: auto))
-  }
-  if given == auto {
-    let sides = (width, height).filter(side => side != auto)
-    return 2.5 / 21 * if sides == () { 210mm } else { calc.min(..sides) }
-  }
-  let given = 0% + given
-  let of = if side in ("left", "right") { width } else { height }
-  given.length.to-absolute() + if of == auto { 0pt } else { given.ratio * of }
-}
-
 // How wide typst prints a note: as a column of the page, or `width` on a page as wide as what is on
 // it.
 #let _notes-width(width) = {
