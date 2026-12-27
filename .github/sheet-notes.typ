@@ -2,10 +2,10 @@
 // .github/sheet-notes.sh: every kind of sheet, in one, two and three columns, read each way, with a
 // note of their own on the page above them and with none, in the page itself and in what typst
 // breaks across pages. Compiling asserts that each row's note is on the row's page, that a heading
-// right before a sheet is on its first row's, that a sheet in columns fills them, and that a column
-// is as wide on every page. Then come sheets whose page's notes typst shares with something beside
-// them, which press leaves to it. Of every sheet it asserts that each row is drawn once, on the
-// page and above its notes.
+// right before a sheet is on its first row's, that a sheet in columns fills them, that one with few
+// notes goes on from a page only where it is full, and that a column is as wide on every page. Then
+// come sheets whose page's notes typst shares with something beside them, which press leaves to it.
+// Of every sheet it asserts that each row is drawn once, on the page and above its notes.
 //
 // `--input part=0`, 1 or 2 takes a third of the kinds, for the script to build side by side, and
 // `--input part=lines` draws one sheet alone, whose lines name their rows, for it to count.
@@ -17,11 +17,14 @@
 
 #let mark(name, value) = [#metadata(value)#name]
 // The rows of a sheet, two cells to each, every other one with a note.
-#let rows = range(24).map(i => (
-  [Row #i#mark(<row>, i)#if calc.even(i) { footnote[Note #i.] }#if i == 17 [, a longer one]],
+#let rows-of(noted, long: none) = range(24).map(i => (
+  [Row #i#mark(<row>, i)#if noted(i) { footnote[Note #i.] }#if i == long [, a longer one]],
   [#mark(<second>, i)#(i * i)],
 ))
+#let rows = rows-of(calc.even, long: 17)
 #let r = rows.flatten()
+// Rows of one height with two notes among them, which typst keeps with their rows by itself.
+#let few = rows-of(i => i in (2, 5)).flatten()
 #let head = ([Part], [No.])
 #let s = sheet.with((1fr, auto), head)
 #let kinds = (
@@ -43,6 +46,13 @@
   cell: grid(columns: (1fr, 40pt), gutter: 6pt, s(..r), [Beside]),
   item: list([Lead #s(..r)], [Next]),
   steps: steps(([One], s(across: 2, ..r)), ([Two], [Next])),
+  few: s(across: 2, ..few),
+  few-in-panel: panel(s(across: 2, ..few)),
+  // From the page after the one its unit starts on, where little of that is left.
+  few-in-unit: unit([Label], "note", [Lead], s(across: 2, ..few)),
+  // Under a head on every page, which leaves so little of each that the sheet takes several.
+  few-in-cell: table(columns: 1, inset: (x: 5pt, top: 20pt, bottom: 5pt),
+    table.header(block(height: 20pt)[Each page]), s(across: 2, ..few)),
 )
 // What typst shares a page's notes between, and so breaks by itself.
 #let shared = (
@@ -51,7 +61,8 @@
   bottom: align(bottom, s(..r)),
 )
 #let across = (two-across: 2, three-across: 3, own-widths-across: 2, footer-once: 2, header-note: 2,
-  short: 2, steps: 2)
+  short: 2, steps: 2, few: 2, few-in-panel: 2, few-in-unit: 2,
+  few-in-cell: 2)
 
 #let part = sys.inputs.part
 #if part == "lines" {
@@ -104,8 +115,9 @@
         let off = printed.at(repr(f.location().position())) - page-of(f)
         assert(off == 0, message: says("a note is " + str(off) + " pages after its number"))
       }
-      // An item's words or a step's come between.
-      assert(name in ("item", "steps") or page-of(of(<head>).first()) == page-of(drawn.first()),
+      // An item's words or a step's come between, and a panel's edge or a table's head.
+      assert(name in ("item", "steps") or name.starts-with("few-in")
+          or page-of(of(<head>).first()) == page-of(drawn.first()),
         message: says("its heading is on another page than its first row"))
       let across = across.at(name, default: 1)
       let stood = drawn.map(m => (page-of(m), m.location().position().x)).map(((p, x)) => (p,
@@ -114,6 +126,25 @@
         let n = drawn.filter(m => page-of(m) == p).len()
         assert(stood.filter(((q, _)) => q == p).len() == calc.min(n, across),
           message: says("a page's columns are not all filled"))
+      }
+      // A page of few notes has no room, above them, for the row that starts the next.
+      if name.starts-with("few") {
+        let at = drawn.map(m => m.location().position())
+        let tall = calc.min(..at.windows(2).map(((a, b)) => b.y - a.y).filter(d => d > 0pt))
+        let below = (few: 0pt, few-in-panel: 10pt, few-in-unit: 6.5pt,
+          few-in-cell: 5pt).at(name)
+        for (i, (a, b)) in at.zip(at.slice(1)).enumerate() {
+          if a.page == b.page { continue }
+          let row = drawn.at(i + 1).value
+          // The rule over the notes and the space round it, and a note of one line under its gap.
+          let (own, held) = (row in (2, 5), str(a.page) in tops)
+          let notes = if own { 1.5em } + if own or held { 1em + 0.5pt } + if held { 0.5em }
+          let foot = (tops.at(str(a.page), default: 280pt - 36pt)
+            - (0pt + notes).to-absolute() - below)
+          let last = calc.max(a.y + tall, ..at.filter(c => c.page == a.page).map(c => c.y))
+          assert(last - 4pt + tall > foot, message: says("row " + str(row)
+            + " starts a page, where the one before has room for it"))
+        }
       }
       assert(of(<second>).map(m => calc.round(m.location().position().x.pt(), digits: 1)).dedup()
         .len() <= across, message: says("a column is wider on one page than on another"))
