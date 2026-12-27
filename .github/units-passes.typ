@@ -1,7 +1,8 @@
 // units-passes.typ — a price list in a group of units, for .github/units-settle.sh, which reads how
 // many of typst's passes it takes for everything to stand where it will. --input rows= is how many
 // rows the list has, across= its columns, links= that every so many rows hold a link, whose address
-// is a footnote, and down= how far down its page, in points, the group starts.
+// is a footnote, and down= how far down its page, in points, the group starts. --input above=noted
+// stands a unit with a footnote before it.
 #import "/lib.typ": *
 
 #let (rows, across, links, down) = ("rows", "across", "links", "down").map(k =>
@@ -18,6 +19,9 @@
 
 #show: brief.with(title: [Parts], author: "press")
 #v(down * 1pt)
+#if sys.inputs.at("above", default: none) == "noted" {
+  unit([Before], "note", [From #link("https://example.com")[the yard]], [Read this first.])
+}
 #units(
   sheet((1fr, auto), ([Part], [Price]), across: across, ..range(rows).map(row).flatten()),
   [Prices are for one.#places("after")],

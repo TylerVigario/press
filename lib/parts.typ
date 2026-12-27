@@ -813,17 +813,20 @@
 #let _whole = state("press-whole", 0)
 #let _held(body) = _whole.update(n => n + 1) + body + _whole.update(n => n - 1)
 
-// A block that only holds a part together: it takes nothing a document sets for every block.
-#let _bare(..given) = block(inset: 0pt, outset: 0pt, fill: none, stroke: none, ..given)
+// What a block that only holds a part together is given: nothing a document sets for every block.
+// Each such block is written where it is used, `block(.._bare, …)`, and never by one function for
+// all. typst knows a block from one pass to the next by the line that made it and how many that
+// line made before it, so one block more, of a part above, would leave every part after it with no
+// place for a pass.
+#let _bare = (inset: 0pt, outset: 0pt, fill: none, stroke: none)
 
-// A block kept whole, `body`, which takes a heading right before it to the next page with it. typst
-// moves such a block with its first footnote, where that does not fit, and leaves the heading at the
-// foot of the page before, unless the block is as sticky as the heading. That would hold it to what
-// comes after it as well, so one of no height ends it there, which has to hold something to.
-#let _led(body) = {
-  _bare(breakable: false, sticky: true, below: 0pt, body)
-  _bare(above: 0pt, height: 0pt, [#metadata(none)])
-}
+// What a block kept whole is given, and what comes right after it, for it to take a heading before
+// it to the next page with it. typst moves such a block with its first footnote, where that does
+// not fit, and leaves the heading at the foot of the page before, unless the block is as sticky as
+// the heading. That would hold it to what comes after it as well, so a block of no height ends it
+// there, which has to hold something to.
+#let _led = (breakable: false, sticky: true, below: 0pt)
+#let _led-end = block(.._bare, above: 0pt, height: 0pt, [#metadata(none)])
 
 // The footnotes typst's last pass set between two places, but for a note's second mark, which
 // prints no note of its own; the room they take at a page's foot, `width` wide, each with the gap
@@ -880,12 +883,14 @@
 // that fits a page first, and lays the page out again in the room they leave. A part that no longer
 // fits then starts the next page and leaves its notes on the one before (typst/typst#5314), unless
 // it is a block kept whole that stands in the page itself, which typst moves with them. A layout()
-// is none, so one that holds notes, by typst's last pass, is set in such a block.
+// is none, so one that holds notes, by typst's last pass, is set in such a block, and takes a
+// heading before it along, as `_led` says.
 #let _fit(part, breakable, made) = {
   assert(breakable in (auto, true, false),
     message: part + "(breakable:) takes auto, true or false; got " + repr(breakable))
   let drawn(over) = if over { made(true) } else { _held(made(false)) }
-  if breakable != auto { return drawn(breakable) }
+  if breakable == false { return block(.._bare, .._led, drawn(false)) + _led-end }
+  if breakable == true { return drawn(true) }
   context {
     let me = here()
     // In a block kept whole a part is kept whole too, and is not measured again.
@@ -898,12 +903,13 @@
       if end == none { () } else { _notes(me, end.location()) }
     }
     let alone = notes() != () and mine(<press-fit-over>) == none
-    _bare(breakable: not alone, layout(region => {
+    block(.._bare, ..if alone { _led } else { (breakable: true) }, layout(region => {
       let over = (not held and measure(block(width: region.width, made(false))).height
         + _foot(notes(), region.width) > region.height)
       if over [#metadata(me)<press-fit-over>]
       drawn(over)
     }))
+    if alone { _led-end }
     [#metadata(me)<press-fit-end>]
   }
 }

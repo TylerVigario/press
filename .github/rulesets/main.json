@@ -235,6 +235,9 @@
             "context": "A part kept whole, and a group of units, stays with its footnotes"
           },
           {
+            "context": "A heading stays with the part it is right before"
+          },
+          {
             "context": "A sheet's row stays with its footnotes"
           },
           {
@@ -479,6 +482,9 @@
           },
           {
             "context": "A part kept whole, and a group of units, stays with its footnotes, on the oldest toolchain"
+          },
+          {
+            "context": "A heading stays with the part it is right before, on the oldest toolchain"
           },
           {
             "context": "A sheet's row stays with its footnotes, on the oldest toolchain"

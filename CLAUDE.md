@@ -256,6 +256,14 @@ repository has.
   last pass, so a part finds them between two marks. A mark holds nothing that changes, and a
   `layout()`'s function uses nothing that does, or typst takes it for another, which has no place
   yet. `part-notes.sh` fails on a note on another page: a new part that is kept whole goes into it.
+  typst moves such a block alone, and would leave a heading right before it at the foot of the page,
+  so it takes `_led`, and `_led-end` comes after it. `part-heading.sh` fails on a heading left
+  behind, and a new such part goes into it too.
+- **Each block that only holds a part together is written where it is used,** `block(.._bare, …)`.
+  typst knows a block from one pass to the next by the line that made it and by how many that line
+  made before it. Made by one function for every part, a block more in one part, as a part takes
+  once its note is found, left every part below it with no place for a pass, one of the five typst
+  has. `units-settle.sh` counts it.
 - **A sheet whose notes typst parted is a table on each page.** typst has no way to keep a table's
   row with its notes, so once its last pass set one on another page than its row, `sheet()` takes
   the rows that fit each page above their notes and draws each page's as a block kept whole. What

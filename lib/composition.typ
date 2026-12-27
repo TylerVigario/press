@@ -627,13 +627,13 @@
             before: from, me: me, number: number, cols: plan.cols, last: plan.each or to == rows-n)
         })
         // Only the first can have a heading before it.
-        let kept(body) = if i == 0 { _led(body) } else { _bare(breakable: false, body) }
-        kept(_held({
+        block(.._bare, ..if i == 0 { _led } else { (breakable: false) }, _held({
           place(layout(s => mark(<press-sheet-size>, width: s.width, full: s.height)))
           mark(<press-sheet-page>)
           if across == 1 { parts.first() }
             else { grid(columns: (1fr,) * across, gutter: gutter, align: top, ..parts) }
         }))
+        if i == 0 { _led-end }
       }
     } else {
       layout(region => context {
@@ -941,7 +941,8 @@
     }
   }
   if how == "led" {
-    _bare(breakable: false, below: 0pt, grid(columns: (1fr,) * across, gutter: gutter,
+    // The rest, from beside it on, ends what _led begins.
+    block(.._bare, .._led, grid(columns: (1fr,) * across, gutter: gutter,
       mark(<press-units-start>) + _held(us.first())))
   }
 
@@ -1131,8 +1132,10 @@
     if beside { v(-hs.first()) }
     columns(across, gutter: gutter, columns-of(cells, starts(), run-on).join(colbreak()))
   }
-  _bare(breakable: how != "whole", ..if how == "led" { (above: 0pt) }, layout(size =>
+  let given = if how == "whole" { _led } else if how == "led" { (above: 0pt) }
+  block(.._bare, breakable: true, ..given, layout(size =>
     mark(if how == "led" { <press-units-rest> } else { <press-units-start> }) + drawn(size)))
+  if how == "whole" { _led-end }
   [#metadata((group: me, unit: us.len()))<press-unit>]
 }
 
