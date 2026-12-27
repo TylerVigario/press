@@ -855,20 +855,63 @@
   (clearance.abs + clearance.em * size.to-absolute()
     + measure(footnote.entry.separator, width: width).height)
 }
+// The page's width and height, each auto where it follows the page's content.
+#let _page-size() = if page.flipped { (page.height, page.width) } else { (page.width, page.height) }
+// The page's margin at a side, on a page bound at one its "left" the inside one. One typst sets
+// itself is 2.5/21 of the page's smaller side, A4's where neither is set, as typst's own.
+#let _margin(side) = {
+  let (width, height) = _page-size()
+  let given = page.margin
+  if type(given) == dictionary {
+    let bound = (left: "inside", right: "outside").at(side, default: side)
+    given = given.at(side, default: given.at(bound, default: auto))
+  }
+  if given == auto {
+    let sides = (width, height).filter(side => side != auto)
+    return 2.5 / 21 * if sides == () { 210mm } else { calc.min(..sides) }
+  }
+  let given = 0% + given
+  let of = if side in ("left", "right") { width } else { height }
+  given.length.to-absolute() + if of == auto { 0pt } else { given.ratio * of }
+}
+
+// How wide typst prints a note: as a column of the page, or `width` on a page as wide as what is on
+// it.
+#let _notes-width(width) = {
+  let paper = _page-size().first()
+  if paper == auto { return width }
+  let text-w = paper - _margin("left") - _margin("right")
+  let gutter = 0% + columns.gutter
+  let gap = gutter.ratio * text-w + gutter.length.to-absolute()
+  (text-w - gap * (page.columns - 1)) / page.columns
+}
+
 // The text size typst set its last pass's notes at, `printed`: the one that puts the first two on a
-// page as far apart as they are. Where no page has two, the text's here.
-#let _notes-size(printed, width) = {
+// page as far apart as they are. Where no page has two, a note reaches from its place to the foot
+// of its page's text, so it is the one that makes the first `from` that page on as tall. One that
+// goes on to the next page reaches the foot with a part of itself and passes for one set smaller,
+// so it is then never less than the text's here.
+#let _notes-size(printed, width, from: 1) = {
   let at(e) = e.location().position()
   let pair = none
   for i in range(1, printed.len()) {
     let (a, b) = (at(printed.at(i - 1)), at(printed.at(i)))
     if a.page == b.page and a.x == b.x and a.y < b.y { pair = i - 1; break }
   }
-  if pair == none { return 1em }
-  let apart = at(printed.at(pair + 1)).y - at(printed.at(pair)).y
-  let off(size) = _notes-height((printed.at(pair).note,), width, size: size) - apart
+  let one = if pair != none { printed.at(pair) } else { printed.find(e => at(e).page >= from) }
+  let paper = _page-size().last()
+  if one == none or pair == none and paper == auto { return 1em }
+  let next = if pair != none { at(printed.at(pair + 1)).y } else {
+    // As far down as a next note would start, but for the gap over it.
+    paper - _margin("bottom")
+  }
+  let gap(size) = if pair != none { 0pt } else {
+    footnote.entry.gap.abs + footnote.entry.gap.em * size.to-absolute()
+  }
+  let apart = next - at(one).y
+  let off(size) = _notes-height((one.note,), width, size: size) - gap(size) - apart
   let close(size) = calc.abs(off(size).pt()) < 0.01
-  if close(1em) { return 1em }
+  if close(1em) or pair == none and off(1em) > 0pt { return 1em }
   // A note of one line is as tall as its text; one that wraps wraps otherwise at another size.
   let size = text.size * (apart / (off(1em) + apart))
   if close(size) { return size }
@@ -1073,19 +1116,6 @@
 //
 // Keep links out of headings once a document has an outline: the contents repeat the
 // heading, and its footnote with it, so the address is noted twice.
-// The page's width and height, each auto where it follows the page's content.
-#let _page-size() = if page.flipped { (page.height, page.width) } else { (page.width, page.height) }
-// The page's margin at its "top" or "bottom". One typst sets itself is 2.5/21 of the page's smaller
-// side, A4's where neither is set, as typst's own.
-#let _margin(key) = {
-  let sides = _page-size().filter(side => side != auto)
-  let given = if type(page.margin) == dictionary { page.margin.at(key, default: auto) } else { page.margin }
-  if given == auto { return 2.5 / 21 * if sides == () { 210mm } else { calc.min(..sides) } }
-  let given = 0% + given
-  let height = _page-size().last()
-  given.length.to-absolute() + if height == auto { 0pt } else { given.ratio * height }
-}
-
 // How far down its page the header ends and the footer starts, the top margin's foot and the
 // bottom one's top. A page whose height follows its content has no bottom to measure from, and is
 // taken to have neither: none.

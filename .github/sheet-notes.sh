@@ -9,9 +9,11 @@
 # did not fit went on without its row. .github/sheet-notes.typ sets every kind of sheet at steps
 # down a page past its foot, and compiling asserts the page of every note, and that every row is
 # drawn once, above the notes. A sheet in columns once reckoned its pages without its notes, and
-# went on to another page while one had room, so compiling asserts that none has. The build must
-# print no warning, which it does where typst gives up before the rows settle. A line that names
-# its row is drawn where typst draws it in a sheet it breaks itself.
+# went on to another page while one had room, so compiling asserts that none has. One in text
+# smaller than the page's, as in a unit, once took a page's only note to be as small, and left the
+# page to the note alone. The build must print no warning, which it does where typst gives up
+# before the rows settle. A line that names its row is drawn where typst draws it in a sheet it
+# breaks itself.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -26,12 +28,12 @@ build() { # build <part> <file>: that part of sheet-notes.typ, which prints noth
         .github/sheet-notes.typ "$2" 2> "$tmp/$1.log" && [ ! -s "$tmp/$1.log" ]
 }
 
-# Side by side, each a third of the sheets.
-for part in 0 1 2; do
+# Side by side: each third of the sheets, and those of one note each.
+for part in 0 1 2 one; do
     { build "$part" "$tmp/$part.pdf" && : > "$tmp/$part.ok"; } &
 done
 wait
-for part in 0 1 2; do
+for part in 0 1 2 one; do
     [ -e "$tmp/$part.ok" ] ||
         { cat "$tmp/$part.log" >&2
           fail "a sheet's row is not with its footnotes, or the sheet does not settle"; }
