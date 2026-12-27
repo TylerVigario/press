@@ -1027,22 +1027,32 @@
   // How a group with notes is drawn, by its measure on the last pass. "whole", one that fits what
   // is left of its page with its notes, in one block, which typst keeps with them, as _fit says;
   // "led", one that runs past its page, its first unit in such a block and the rest from beside it
-  // on; or "run", one whose first unit is taller than a page with its notes, and breaks.
-  let how = {
+  // on; or "run", one whose first unit is taller than a page with its notes, and breaks. Before
+  // that block comes what _pushed gives, by the first unit's notes, and one pushed for the first
+  // time has a page of its own to fit.
+  let (how, push, kept) = {
     let notes = notes-of()
     let last = sized()
-    if last == none or notes.all(n => n == ()) { "run" } else {
+    if last == none or notes.all(n => n == ()) { ("run", none, (:)) } else {
       let (first, tallest, full, width, ..) = last
-      let all = before(width) + _notes-height(notes.flatten(), width)
-      if first + _foot(notes.first(), width) > full { "run" }
-        else if count == 1 or tallest + foot(all, width) <= _left(full, at: start-of(),
-          above: above(full, unseen: last.above)) { "whole" }
-        else { "led" }
+      if first + _foot(notes.first(), width) > full { ("run", none, (:)) } else {
+        let left = _left(full, at: start-of(), above: above(full, unseen: last.above))
+        let need(tall, notes, before) = tall + foot(before + _notes-height(notes, width), width)
+        let before = before(width)
+        let (push, kept) = _pushed(me, notes.first(), first, width, full,
+          short: need(first, notes.first(), before) > left)
+        if push != none and query(<press-pushed>).all(m => m.value.of != me) {
+          (left, before) = (full, 0pt)
+        }
+        let fits = count == 1 or need(tallest, notes.flatten(), before) <= left
+        (if fits { "whole" } else { "led" }, push, kept)
+      }
     }
   }
+  push
   if how == "led" {
     // The rest, from beside it on, ends what _led begins.
-    block(.._bare, .._led, grid(columns: (1fr,) * across, gutter: gutter,
+    block(.._bare, ..kept, grid(columns: (1fr,) * across, gutter: gutter,
       mark(<press-units-start>) + _held(us.first())))
   }
 
@@ -1243,7 +1253,7 @@
     if beside { v(-hs.first()) }
     columns(across, gutter: gutter, columns-of(cells, starts(), stack).join(colbreak()))
   }
-  let given = if how == "whole" { _led } else if how == "led" { (above: 0pt) }
+  let given = if how == "whole" { kept } else if how == "led" { (above: 0pt) }
   block(.._bare, breakable: true, ..given, layout(size =>
     mark(if how == "led" { <press-units-rest> } else { <press-units-start> }) + drawn(size)))
   if how == "whole" { _led-end }

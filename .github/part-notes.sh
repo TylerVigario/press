@@ -6,11 +6,12 @@
 # Run by CI on press's typst and on the oldest toolchain. typst sets the notes of all that fits a
 # page first, and lays the page out again in the room they leave. A unit() that no longer fitted
 # above its own note once started the next page and left the note on the one before, where nothing
-# says what it is for, and a group of units that ran past its page did so on every page: typst
-# moves a part with its notes only where it is a block kept whole in the page itself, and these
-# were drawn in a layout() or a grid. .github/part-notes.typ sets each such part, and groups of
-# units, at steps down a page past its foot, and compiling asserts the page of every note. The
-# build must print no warning, which it does where typst gives up before the notes settle.
+# says what it is for, and a group of units that ran past its page did so on every page: typst moves
+# a part with its notes only where it is a block kept whole in the page itself, and these were drawn
+# in a layout() or a grid. It moves one by its first note alone, too, so a part with several once
+# stayed and sent the rest on. .github/part-notes.typ sets each such part, and groups of units, at
+# steps down a page past its foot, and compiling asserts the page of every note. The build must
+# print no warning, which it does where typst gives up before the notes settle.
 set -eu
 cd "$(dirname "$0")/.."
 

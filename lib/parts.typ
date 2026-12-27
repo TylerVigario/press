@@ -931,6 +931,55 @@
   if notes == () { 0pt } else { _notes-rule(width) + _notes-height(notes, width) }
 }
 
+// _pushed(me, notes, height, width, page): what comes right before a block kept whole that holds
+// `notes`, and what that block is given. `me` is where the part starts, and `height`, `width` and
+// `page`, its page's height, are as the last pass laid them out.
+//
+// typst moves such a block to the next page only where its first footnote does not fit, and sends
+// the ones after it on alone; and in a part that breaks it sets the page before it finds any. So a
+// part whose number and note the last pass set on two pages is pushed: a block too tall for what
+// the page has left comes before it, and a space takes that back. typst moves the block, and with
+// it the part and a heading before it. The block is as tall as the part, its notes and those the
+// page holds already, which typst has not set yet where they are in the same part that breaks, but
+// no taller than the page it moves to has room for, under what is there and above its notes.
+//
+// On the next page nothing says why the part is there, so a mark does, and it stays pushed. Where
+// the page has room for it after all, or no page has for the block and the notes at once, the block
+// goes on and leaves the notes: the part is then pushed no more, for good, or typst would go from
+// one to the other and give up.
+//
+// `short` is whether its page has less room than it takes. auto reads that from its notes' places,
+// which a part with more of its own beside it cannot: what is beside it can part them as well.
+#let _pushed(me, notes, height, width, page, short: auto) = {
+  let printed = query(footnote.entry)
+  let page-of(it) = it.location().page()
+  // The page each number is on, and its note's.
+  let set-on = notes.map(f => {
+    let entry = printed.find(e => e.note.location() == f.location())
+    (page-of(f), page-of(if entry == none { f } else { entry }))
+  })
+  let short = if short != auto { short } else { set-on.any(((number, note)) => note != number) }
+  let last = query(selector(<press-pushed>).after(me)).find(m => m.value.of == me)
+  let by = if last != none {
+    if set-on.all(((number, note)) => note >= number) { last.value.by }
+  } else if short {
+    let across = _notes-width(width)
+    let size = _notes-size(printed, across)
+    let foot(notes) = _notes-rule(across, size: size) + _notes-height(notes, across, size: size)
+    let left = calc.min(..set-on.flatten())
+    let held = printed.filter(e => page-of(e) == left).map(e => e.note)
+    let own = foot(notes)
+    let all = foot((held + notes).dedup(key: f => f.location()))
+    let most = page - (me.position().y - _margin("top")) - own
+    // A little more than it takes, since its notes are measured here and not as typst set them.
+    let need = height + 0.1pt
+    calc.max(need + own, calc.min(need + all, most))
+  }
+  let mark = if last != none or by != none [#metadata((of: me, by: by))<press-pushed>]
+  if by == none { return (mark, _led) }
+  (mark + block(.._bare, .._led, height: by) + v(-by), _led + (above: 0pt))
+}
+
 // _fit(part, breakable, made): the block `made(breakable)` gives, where breakable is auto
 // kept whole where it fits on a page and let break where it is taller than one, as a sheet's
 // row is. A page's height is the height of the region it is laid out in; measured, as inside
@@ -942,8 +991,9 @@
 // fits then starts the next page and leaves its notes on the one before (typst/typst#5314), unless
 // it is a block kept whole that stands in the page itself, which typst moves with them. A layout()
 // is none, so one that holds notes, by typst's last pass, is set in such a block, and takes a
-// heading before it along, as `_led` says. One taller than its page, kept whole by `false`, does
-// not: sticky at the end of a list, it stops the build (typst/typst#8915).
+// heading before it along, as `_led` says, and every one of its notes, as `_pushed` does. One
+// taller than its page, kept whole by `false`, does not: sticky at the end of a list, it stops the
+// build (typst/typst#8915).
 #let _fit(part, breakable, made) = {
   assert(breakable in (auto, true, false),
     message: part + "(breakable:) takes auto, true or false; got " + repr(breakable))
@@ -953,22 +1003,30 @@
     let me = here()
     // In a block kept whole a part is kept whole too, and is not measured again.
     let held = _whole.get() > 0
-    let mine(name) = query(selector(name).after(me)).find(m => m.value == me)
+    let mine(name) = query(selector(name).after(me)).find(m => m.value.of == me)
     // typst takes a layout() whose function holds something new for another, and nothing in it has
     // a place yet, so the function finds the notes for itself.
     let notes() = {
       let end = if not held and query(footnote) != () { mine(<press-fit-end>) }
       if end == none { () } else { _notes(me, end.location()) }
     }
-    let alone = notes() != () and mine(<press-fit-over>) == none
-    block(.._bare, ..if alone { _led } else { (breakable: breakable == auto) }, layout(region => {
-      let over = (not held and measure(block(width: region.width, made(false))).height
-        + _foot(notes(), region.width) > region.height)
-      if over [#metadata(me)<press-fit-over>]
-      drawn(over and breakable == auto)
+    let over(height, width, page) = height + _foot(notes(), width) > page
+    // Its height, its width and its page's height on the last pass.
+    let size = if notes() != () { mine(<press-fit-size>) }
+    let alone = size != none and not over(..size.value.size)
+    let (before, given) = if alone { _pushed(me, notes(), ..size.value.size) } else {
+      (none, (breakable: breakable == auto))
+    }
+    before
+    block(.._bare, ..given, layout(region => {
+      if held { return drawn(false) }
+      let size = (measure(block(width: region.width, made(false))).height, region.width,
+        region.height)
+      [#metadata((of: me, size: size))<press-fit-size>]
+      drawn(breakable == auto and over(..size))
     }))
     if alone { _led-end }
-    [#metadata(me)<press-fit-end>]
+    [#metadata((of: me))<press-fit-end>]
   }
 }
 

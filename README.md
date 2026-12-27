@@ -738,14 +738,16 @@ own. When the vocabulary does not fit, build it in the document.
   `table`, or the words a `callout` or a `panel` holds can start the next page and leave its note
   behind, or stay and send its note on. An edit anywhere above can bring it about, and the audit
   fails on it: start what holds the number on the next page, with a `pagebreak()` before it, or move
-  it to where its note fits below it. The parts press keeps whole keep their notes with them, and a
-  heading right before them, a group of `units` too, but not inside a part that breaks, nor `steps`,
-  which is typst's list. A `sheet`'s rows keep theirs, in a part that breaks too, but for the few
-  places its row above names. A `figure` that holds a note keeps it, and can leave a heading right
-  before it at the foot of the page before.
-- **Many sheets in a row can fail to settle.** Where each one's footnotes move the next, typst,
-  which lays a document out five times at most, can stop before the last is right, and says "did not
-  converge", which the audit fails on. A `pagebreak()` before one of them starts it afresh.
+  it to where its note fits below it. The parts press keeps whole keep all of their notes with them,
+  and a heading right before them, each of `steps` and a group of `units` too, alone or inside a
+  part that breaks, but for one that a page would not hold with its notes twice. A `sheet`'s rows
+  keep theirs, in a part that breaks too, but for the few places its row above names. A `figure`
+  that holds a note keeps it, and can leave a heading right before it at the foot of the page
+  before.
+- **Many sheets, or parts kept whole, in a row can fail to settle.** Where each one's footnotes move
+  the next, typst, which lays a document out five times at most, can stop before the last is right,
+  and says "did not converge", which the audit fails on. A `pagebreak()` before one of them starts
+  it afresh.
 - **A table that crosses a page loses its header unless it uses `table.header`.** `sheet`
   does; a hand-rolled `table()` does not.
 - **Markdown habits break typst:** `**bold**` warns and vanishes (use one `*`), `+ thing` at a
