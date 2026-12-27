@@ -10,10 +10,11 @@
 # first does not blind it. Then the build, stamp.sh, audits as check does: it fails a fail case with
 # its PDF written, and without poppler it says the audit was skipped and succeeds. And: a pass that
 # cannot run fails the audit whatever the document accepts; open items and estimates are counted,
-# with the audit's tools or without them; a line of code that wraps fails the build without them
-# too; a title still to be named is counted once, however many pages print it, or none, and a
-# footer's status once; with no XML parser, or no python, check refuses and a build skips the
-# passes that need one, unrecorded; and an unchanged document is not compiled again.
+# with the audit's tools or without them; a line of code that wraps, and a footnote on another page
+# than its number, fail the build without them too; a title still to be named is counted once,
+# however many pages print it, or none, and a footer's status once; with no XML parser, or no
+# python, check refuses and a build skips the passes that need one, unrecorded; and an unchanged
+# document is not compiled again.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -129,19 +130,22 @@ grep -qF "has 2 open items" "$tmp/out" || { cat "$tmp/out" >&2; fail "a build wi
 grep -qF "prints 1 estimate," "$tmp/out" || { cat "$tmp/out" >&2; fail "a build without poppler did not count the estimate"; }
 echo "audit-cases: a build without the audit's tools still counts the open items and estimates"
 
-# A line of code that wraps is found from press's marks, which need only typst, so a build
-# without the audit's tools still fails it, as it fails the measuring grid.
+# A line of code that wraps is found from press's marks, and a footnote on another page than its
+# number from typst's own places for both, which need only typst, so a build without the audit's
+# tools still fails each, as it fails the measuring grid.
 for v in PRESS_PDFTOTEXT=/nonexistent/pdftotext PRESS_PDFFONTS=/nonexistent/pdffonts; do
     t=${v##*/}
-    # shellcheck disable=SC2086
-    ! env "$v" sh tools/stamp.sh \
-        .github/audit-cases/fail-code-wrap.typ "$tmp/b/wrap.pdf" $flags > "$tmp/out" 2>&1 \
-        || fail "a build without $t passed a line of code that wraps"
-    grep -qF "is too long for it and wraps" "$tmp/out" \
-        || { cat "$tmp/out" >&2; fail "a build without $t failed, but not for the line that wraps"; }
-    grep -qF "is not audited: " "$tmp/out" || { cat "$tmp/out" >&2; fail "a build without $t did not say it was not audited"; }
+    for c in fail-code-wrap fail-footnote-early; do
+        want=$(sed -n 's#^// expect: ##p' ".github/audit-cases/$c.typ")
+        # shellcheck disable=SC2086
+        ! env "$v" sh tools/stamp.sh ".github/audit-cases/$c.typ" "$tmp/b/$c.pdf" $flags > "$tmp/out" 2>&1 \
+            || fail "a build without $t passed $c"
+        grep -qF "$want" "$tmp/out" \
+            || { cat "$tmp/out" >&2; fail "a build without $t refused $c, but not for \"$want\""; }
+        grep -qF "is not audited: " "$tmp/out" || { cat "$tmp/out" >&2; fail "a build without $t did not say it was not audited"; }
+    done
 done
-echo "audit-cases: a build without the audit's tools still fails a line of code that wraps"
+echo "audit-cases: a build without the audit's tools still fails a line of code that wraps, and a footnote astray"
 
 # A title still to be named is one open item, though the footer prints it on every page: counted
 # once where a title block prints it too, once where a head of the document's own prints it with

@@ -1,7 +1,8 @@
 #!/bin/sh
 # check.sh — audit a built document for what typst lets through without a word: warnings that
 # exit 0, fonts that are not vendored, glyphs that vanish, ink too near the edge, text off the
-# paper, text on text, code that wraps, a PDF with no title.
+# paper, text on text, code that wraps, a footnote on another page than its number, a PDF with no
+# title.
 #
 # Run from the consumer root by build.sh --check, which any runner calls, and by stamp.sh after
 # every build:
@@ -135,8 +136,8 @@ eval "set -- \"\$@\" $own_flags"
 # then one line saying the audit was skipped and why, not a failure: building never depends
 # on these tools, and check itself still refuses without them. press's marks, which need only
 # typst, are read and reported before the tools are asked for, so a build without them still
-# counts the open items, and still fails while the measuring grid is on or a line of code wraps:
-# skip ends with the status so far.
+# counts the open items, and still fails while the measuring grid is on, a line of code wraps or a
+# footnote is not on its number's page: skip ends with the status so far.
 optional=
 [ "${PRESS_AUDIT:-}" != optional ] || optional=1
 skip() {
@@ -232,7 +233,7 @@ test -s "$tmp/sources" || { echo "press: typst listed no sources for $src" >&2; 
 # Only the document's own file accepts. An acceptance in a file it imports or includes, a
 # shared template, would speak for every document that uses the file; a finding that file
 # causes is the file's to fix, so such a line is refused.
-passes="warnings fonts glyphs ink-margin off-page text-on-text code-wrap untitled"
+passes="warnings fonts glyphs ink-margin off-page text-on-text code-wrap footnotes untitled"
 accepted=
 hit=
 skipped=
@@ -271,13 +272,16 @@ found() {
 # PRESS'S MARKS. press leaves marks for the audit: unsourced(), a value the document prints
 # without having read it from a source, marked with its kind; form(probe:), the measuring grid;
 # code(), a line of a code block too long for it; and a template, the calibration it was given,
-# the printer's band at each edge. typst lists them, and only where a source of the document's
-# own names one, as unsourced, probe: or calibration, or holds a code block, so no other document
-# is compiled again: typst eval, which takes no --deps, as a build passes, so the query runs
-# without it. Any mention of unsourced asks, a shorthand's `unsourced.with(...)` among them, and
-# a fence or any mention of raw, so a block made through `raw.with(...)` or a name given to raw
-# is read as one written `raw(...)` is: a query too many costs a compile, and one too few would
-# leave a document's open items uncounted, or pass a line of code that wraps.
+# the printer's band at each edge. typst lists them, and the footnotes with them, and only where a
+# source of the document's own names one, as unsourced, probe: or calibration, holds a code block,
+# or can hold a footnote, so no other document is compiled again: typst eval, which takes no
+# --deps, as a build passes, so the query runs without it. Any mention of unsourced asks, a
+# shorthand's `unsourced.with(...)` among them, and a fence or any mention of raw, so a block made
+# through `raw.with(...)` or a name given to raw is read as one written `raw(...)` is. A link asks
+# as a footnote does, since a template sets its address in one, and so do a bibliography, whose
+# style can cite in notes, text read through eval, and a package, whose files are not read here. A
+# query too many costs a compile, and one too few would leave a document's open items uncounted, or
+# pass a line of code that wraps or a footnote away from its number.
 #
 # Open items and estimates are counted, not failed: a draft carries them, and the count is what
 # keeps one from going out unnoticed. A missing value is not counted: nothing is left to do.
@@ -343,8 +347,18 @@ marks_query='{
     }
     n
   }
+  let entries = query(footnote.entry)
+  let astray = query(footnote).filter(f => type(f.body) != label).map(f => {
+    let at = f.location()
+    let pages = entries.filter(e => e.note.location() == at).map(page-of)
+    if page-of(f) in pages { return none }
+    let number = numbering(f.numbering, ..counter(footnote).at(at))
+    if type(number) != str { number = str(counter(footnote).at(at).last()) }
+    ("press-note", str(page-of(f)), str(pages.at(0, default: 0)), number).join(" ")
+  }).filter(n => n != none)
   let marks = query(metadata).map(m => m.value).filter(v => type(v) == str)
   marks.filter(v => v == "press-probe" or v.starts-with(regex("press-(code-wrap|edges) ")))
+  astray
   ("press-open " + str(count("open")), "press-estimate " + str(count("estimate")))
 }'
 press_marks() {
@@ -365,8 +379,10 @@ want=$(while IFS= read -r f; do
     if grep -q 'probe:' "$f"; then echo probe; fi
     if grep -q 'calibration' "$f"; then echo calibration; fi
     if grep -qE '```|(^|[^[:alnum:]_-])raw([^[:alnum:]_-]|$)' "$f"; then echo code; fi
+    if grep -qE 'footnote|link|://|bibliography|eval|@[[:alnum:]_-]+/' "$f"; then echo notes; fi
 done < "$tmp/sources")
 wraps=
+astray=
 # The floor at each edge, top, bottom, left and right: press's own calibration, or the widest band
 # at each edge among those a document's templates were given. press's own is lib/tokens.typ's: at
 # each edge, the median band of the latest normal printing of each printer printers.csv records,
@@ -402,6 +418,8 @@ if [ -n "$want" ]; then
     if marks=$(press_marks "$@"); then
         wraps=$(printf '%s\n' "$marks" | grep -o '"press-code-wrap [^"]*"' \
             | sed 's/^"press-code-wrap //; s/"$//' || true)
+        astray=$(printf '%s\n' "$marks" | grep -o '"press-note [^"]*"' \
+            | sed 's/^"press-note //; s/"$//' || true)
         declared=$(printf '%s\n' "$marks" | grep -o '"press-edges [^"]*"' \
             | sed 's/^"press-edges //; s/"$//' || true)
         if [ -n "$declared" ]; then
@@ -438,6 +456,10 @@ if [ -n "$want" ]; then
         case $want in
             *calibration*) echo "press: could not read the calibration of $pdf" >&2; rc=1 ;;
         esac
+        case $want in
+            *notes*) echo "press: could not tell whether $pdf has its footnotes on their numbers' pages" >&2
+                     rc=1 ;;
+        esac
     fi
 fi
 
@@ -453,6 +475,29 @@ if [ -n "$wraps" ]; then
     done
     echo "       it copies with a break in it; shorten it, or split it where its language allows" >&2
     found code-wrap
+fi
+
+# FOOTNOTES. typst sets the notes of all that fits a page first, and lays the page out again in the
+# room they leave, so what no longer fits above them can start the next page and leave its notes
+# behind (typst/typst#5314); and a note that does not fit itself goes to the next page alone. It
+# says nothing of either, and on paper neither page says where the other half is. $marks_query
+# compares the page each number is on with the page its note starts on, so a long note that runs on
+# to the next page is on its number's; a second number for one note is not asked, since the note
+# is the first one's. typst sets no note from a page's header, footer, background or foreground,
+# and prints the number all the same: page 0 is a note that is nowhere. This needs only typst too.
+if [ -n "$astray" ]; then
+    printf '%s\n' "$astray" | while IFS=' ' read -r p on number; do
+        case $on in
+            0) echo "press: $pdf: footnote $number on page $p has a number and no note: typst sets none" \
+                    "from a page's header, footer, background or foreground" >&2 ;;
+            *) echo "press: $pdf: footnote $number is on page $on, and its number on page $p" >&2 ;;
+        esac
+    done
+    if printf '%s\n' "$astray" | grep -qv '^[0-9]* 0 '; then
+        echo "       start what holds the number on the next page, with a pagebreak() before it, or move" \
+            "it to where its note fits below it" >&2
+    fi
+    found footnotes
 fi
 
 # The glyph check needs a grep that speaks PCRE, honours the (*UTF) verb, and knows

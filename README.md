@@ -143,7 +143,7 @@ press's tools are plain `sh` scripts, called the same way from any runner:
 | `sh third_party/press/tools/watch.sh docs/guide/main.typ` | recompiles on every save to `print/<same path>.watch.pdf`, a preview beside the stamped PDF; takes `--input` too |
 | `sh third_party/press/tools/clean.sh` | deletes `print/`; `.press-stamps` stays, so an unchanged page keeps its stamp |
 | `sh third_party/press/tools/stamp.sh <doc> <pdf> <flags>` | builds, stamping the PDF with when its content last changed and keeping the old time when nothing on the page changed; makes the output directory; then audits it, where the audit's tools are installed |
-| `sh third_party/press/tools/check.sh <doc> <pdf> third_party/press <flags>` | the audit alone, which refuses to run without its tools: typst warnings, fonts neither press nor the repository holds, characters no face draws, ink too near the edge, text off the paper, text printed on text, code that wraps, a PDF with no title |
+| `sh third_party/press/tools/check.sh <doc> <pdf> third_party/press <flags>` | the audit alone, which refuses to run without its tools: typst warnings, fonts neither press nor the repository holds, characters no face draws, ink too near the edge, text off the paper, text printed on text, code that wraps, a footnote on another page than its number, a PDF with no title |
 | `sh third_party/press/tools/install-typst.sh <dir>` | installs the typst press is built and audited with into `<dir>`, pinned by version and digest, on Linux x86_64 or aarch64: for a repository's CI (see In CI below) |
 | `sh third_party/press/tools/fetch.sh <url> <file>` | downloads a file, trying again where the server or the network failed, though not on a missing file, and says on stderr how each try went: the host that answered each hop, its status and the IDs it gave the request, and how long the last try took. `install-typst.sh` downloads typst with it |
 
@@ -157,7 +157,9 @@ it refuses. The audit also says how many open items a document still carries for
 to supply, and how many estimates it prints, each marked with `unsourced()`, and fails for
 neither: a draft carries them. A form page with its measuring grid on, `form(probe:)`, does
 fail it: the grid is for measuring. So does a line of a code block too long for it, which wraps:
-a command copies with a break in it, and on paper reads as two. A character no face draws fails
+a command copies with a break in it, and on paper reads as two. So does a footnote that starts on
+another page than its number, before it or after, and a number whose note is nowhere, as one in a
+page's header is: on paper neither page says where the other half is. A character no face draws fails
 it wherever it came from, typed, escaped or read from a data file: the audit compiles the
 document again as PDF/A-2b, which typst refuses for such a character. A document that places a
 PDF without `scan()` cannot be compiled that way, and only the characters typed in its own files
@@ -206,9 +208,9 @@ cannot accept for it, since a finding a shared file causes is that file's to fix
 
 Its findings still print, then a line saying they are accepted and why, and they do not fail
 the build. The passes are `warnings`, `fonts`, `glyphs`, `ink-margin`, `off-page`,
-`text-on-text`, `code-wrap` and `untitled`. An acceptance with no reason fails, and so does one
-its pass finds nothing for: left standing, it would hide that pass's next real finding. A pass that
-cannot run, for a missing or broken tool, fails the audit whatever the document accepts.
+`text-on-text`, `code-wrap`, `footnotes` and `untitled`. An acceptance with no reason fails, and so
+does one its pass finds nothing for: left standing, it would hide that pass's next real finding. A
+pass that cannot run, for a missing or broken tool, fails the audit whatever the document accepts.
 
 **A document's stamp is kept in `.press-stamps`**, at the repository's root beside `.press.toml`,
 which the repository commits with its documents. Each build writes its document's line, the
@@ -356,7 +358,8 @@ that needs an option is built by calling the tool.
 - **The audit** needs poppler (`pdffonts`, `pdftotext`, `pdftoppm`, `pdftocairo`, `pdfinfo`), a
   Python, and a grep with PCRE (GNU grep; on macOS, `brew install grep`); a build without them is
   not audited, though it still counts the open items and estimates, and fails while a form's
-  measuring grid is on or a line of a code block wraps, which need only typst.
+  measuring grid is on, a line of a code block wraps or a footnote is on another page than its
+  number, which need only typst.
   Where `PATH` finds the wrong one, name it: `PRESS_PDFTOTEXT`, `PRESS_PDFFONTS`,
   `PRESS_PDFTOPPM`, `PRESS_PDFTOCAIRO`, `PRESS_PDFINFO`, `PRESS_PYTHON`, `PRESS_GREP` (`ggrep`
   on macOS). The audit refuses a `pdftotext` that is not poppler's, and finds `pdftocairo` and
@@ -729,12 +732,13 @@ own. When the vocabulary does not fit, build it in the document.
   `caps: false` to the part, or to the template for its headings, whenever case means something.
 - **A link in a heading is footnoted twice once there is an outline.** The contents repeat the
   heading and its footnote. Keep links out of headings.
-- **A footnote can print on the page before its number.** typst sets a page's notes before it knows
-  what still fits above them. So at a page's foot a paragraph, a list, a table's row, or what a
-  `callout` or a `panel` holds can start the next page and leave its note behind, and nothing
-  catches it. Read the foot of each page that has notes. The parts press keeps whole keep their
-  notes with them, a group of `units` too, but not inside a part that breaks, nor `steps`, which is
-  typst's list.
+- **A footnote can print on another page than its number.** typst sets a page's notes before it
+  knows what still fits above them. So at a page's foot a paragraph, a list, a table's row, or
+  what a `callout` or a `panel` holds can start the next page and leave its note behind, or stay
+  and send its note on. An edit anywhere above can bring it about, and the audit fails on it: start
+  what holds the number on the next page, with a `pagebreak()` before it, or move it to where its
+  note fits below it. The parts press keeps whole keep their notes with them, a group of `units`
+  too, but not inside a part that breaks, nor `steps`, which is typst's list.
 - **A table that crosses a page loses its header unless it uses `table.header`.** `sheet`
   does; a hand-rolled `table()` does not.
 - **Markdown habits break typst:** `**bold**` warns and vanishes (use one `*`), `+ thing` at a
