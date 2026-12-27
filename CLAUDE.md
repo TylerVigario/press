@@ -293,15 +293,21 @@ repository has.
   the head and foot. It goes on so once it has begun, or it would go back and forth. typst gives a
   sheet a page's height less the notes on it on every page but the first of what holds the sheet,
   and in a table's cell less still on the last, so the sheet adds the notes back and keeps the most
-  it has seen: a height that went down again would set typst going back and forth. It takes the room
-  of a page to be its own, so where typst shares that out, in `columns()` or beside something else
-  with notes, it leaves the sheet to typst, marked, for good: drawn a page at a time there it lost
-  rows off the page's foot. `sheet-notes.sh` fails on a note on another page than its row, on a row
-  lost or over a note, and on a page left while it has room for the next row: a new place a sheet
-  can stand goes into it.
+  it has seen: a height that went down again would set typst going back and forth. In a part that
+  breaks, as a unit does, typst sets a page before it finds its notes, and a first page of the
+  sheet's that fits there but for its notes goes on and leaves them behind. The sheet then breaks
+  the page itself, with a mark before the break to reckon from: the mark says only where it is,
+  since a mark that holds a place changes with it and costs typst a pass. It takes the room of a
+  page to be its own, so where typst shares that out, in `columns()` or beside something else with
+  notes, it leaves the sheet to typst, marked, for good: drawn a page at a time there it lost rows
+  off the page's foot. `sheet-notes.sh` fails on a note on another page than its row, on a row lost
+  or over a note, and on a page left while it has room for the next row: a new place a sheet can
+  stand goes into it.
 - **A footnote prints at the page's text size, not at its number's.** A part that measures the notes
   it holds, in text of another size, measures them at `_notes-size`, which reads it from where
-  typst's last pass set them.
+  typst's last pass set them. Where no page has two notes, it reads it from how far one is above its
+  page's foot, so a check of it needs a document where no page has two: `sheet-notes.typ`'s part
+  `one`.
 - **What a part only measures holds nothing that measures itself.** A sheet in columns measures each
   of its rows, and a unit or a group round it measures the sheet, so a `layout()` in every cell of
   what is measured ran ten times over, and a long list took seconds to build. A sheet's cells mark

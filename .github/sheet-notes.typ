@@ -7,8 +7,10 @@
 // come sheets whose page's notes typst shares with something beside them, which press leaves to it.
 // Of every sheet it asserts that each row is drawn once, on the page and above its notes.
 //
-// `--input part=0`, 1 or 2 takes a third of the kinds, for the script to build side by side, and
-// `--input part=lines` draws one sheet alone, whose lines name their rows, for it to count.
+// `--input part=0`, 1 or 2 takes a third of the kinds, for the script to build side by side;
+// `--input part=one` takes sheets of one note each, in text smaller than the page's, in a document
+// where no page has two, so that their size shows only in how far each is above its page's foot;
+// and `--input part=lines` draws one sheet alone, whose lines name their rows, for it to count.
 #import "/lib.typ": *
 
 #set document(title: [Probe], author: "press")
@@ -17,8 +19,8 @@
 
 #let mark(name, value) = [#metadata(value)#name]
 // The rows of a sheet, two cells to each, every other one with a note.
-#let rows-of(noted, long: none) = range(24).map(i => (
-  [Row #i#mark(<row>, i)#if noted(i) { footnote[Note #i.] }#if i == long [, a longer one]],
+#let rows-of(noted, long: none, note: i => [Note #i.]) = range(24).map(i => (
+  [Row #i#mark(<row>, i)#if noted(i) { footnote(note(i)) }#if i == long [, a longer one]],
   [#mark(<second>, i)#(i * i)],
 ))
 #let rows = rows-of(calc.even, long: 17)
@@ -54,6 +56,16 @@
   few-in-cell: table(columns: 1, inset: (x: 5pt, top: 20pt, bottom: 5pt),
     table.header(block(height: 20pt)[Each page]), s(across: 2, ..few)),
 )
+// One note each, which typst prints at the page's size and width and not at those of the text it is
+// in. A long one can go on to the next page, or fit only where its row starts that page.
+#let one(row, ..note) = rows-of(i => i == row, ..note).flatten()
+#let words(n) = (note: _ => lorem(n))
+#let ones = (
+  one-in-unit: unit([Label], "note", [Lead], s(across: 2, ..one(2, ..words(40)))),
+  first-in-unit: unit([Label], "note", [Lead], s(across: 2, ..one(0, ..words(40)))),
+  long-in-unit: unit([Label], "note", [Lead], s(across: 2, ..one(2, ..words(70)))),
+  one-small: text(size: 6pt, s(across: 2, ..one(2))),
+)
 // What typst shares a page's notes between, and so breaks by itself.
 #let shared = (
   columns: columns(2, s(..r)),
@@ -62,7 +74,7 @@
 )
 #let across = (two-across: 2, three-across: 3, own-widths-across: 2, footer-once: 2, header-note: 2,
   short: 2, steps: 2, few: 2, few-in-panel: 2, few-in-unit: 2,
-  few-in-cell: 2)
+  few-in-cell: 2, one-in-unit: 2, first-in-unit: 2, long-in-unit: 2, one-small: 2)
 
 #let part = sys.inputs.part
 #if part == "lines" {
@@ -70,6 +82,16 @@
   s(..r, table.hline(y: 12, stroke: 1pt + rgb("#fe0001")),
     table.vline(x: 1, stroke: 1pt + rgb("#00fe01")),
     table.vline(x: 0, start: 4, end: 13, stroke: 1pt + rgb("#0100fe")))
+} else if part == "one" {
+  set text(size: 12pt)
+  for (name, body) in ones {
+    for down in (8, 16, 24, 40) {
+      pagebreak(weak: true)
+      block(height: down * 1pt, below: 0pt)[#mark(<case>, (name: name, down: down))]
+      [== Head #mark(<head>, none)]
+      [#body#mark(<foot>, none)]
+    }
+  }
 } else {
   let kinds = (kinds + shared).pairs().enumerate().filter(((k, _)) => str(calc.rem(k, 3)) == part)
   for (k, (name, body)) in kinds {
@@ -116,7 +138,7 @@
         assert(off == 0, message: says("a note is " + str(off) + " pages after its number"))
       }
       // An item's words or a step's come between, and a panel's edge or a table's head.
-      assert(name in ("item", "steps") or name.starts-with("few-in")
+      assert(name in ("item", "steps") or name.starts-with("few-in") or name.ends-with("in-unit")
           or page-of(of(<head>).first()) == page-of(drawn.first()),
         message: says("its heading is on another page than its first row"))
       let across = across.at(name, default: 1)
