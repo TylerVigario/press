@@ -238,6 +238,9 @@
             "context": "A heading stays with the part it is right before"
           },
           {
+            "context": "Each footnote of a group of units prints once, in a list or a grid too"
+          },
+          {
             "context": "A sheet's row stays with its footnotes"
           },
           {
@@ -485,6 +488,9 @@
           },
           {
             "context": "A heading stays with the part it is right before, on the oldest toolchain"
+          },
+          {
+            "context": "Each footnote of a group of units prints once, in a list or a grid too, on the oldest toolchain"
           },
           {
             "context": "A sheet's row stays with its footnotes, on the oldest toolchain"
