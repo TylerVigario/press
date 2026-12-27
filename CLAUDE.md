@@ -256,6 +256,19 @@ repository has.
   last pass, so a part finds them between two marks. A mark holds nothing that changes, and a
   `layout()`'s function uses nothing that does, or typst takes it for another, which has no place
   yet. `part-notes.sh` fails on a note on another page: a new part that is kept whole goes into it.
+- **A sheet whose notes typst parted is a table on each page.** typst has no way to keep a table's
+  row with its notes, so once its last pass set one on another page than its row, `sheet()` takes
+  the rows that fit each page above their notes and draws each page's as a block kept whole. What
+  typst did for the whole table is then the sheet's to do for each page, and what it adds goes into
+  both: the widths of auto columns by typst's own rule, `widths`, lines that name their rows,
+  `lines-of`, and the head and foot. It goes on so once it has begun, or it would go back and
+  forth. It takes the room of a page to be its own, so where typst shares that out, in `columns()`
+  or beside something else with notes, it leaves the sheet to typst, marked, for good: drawn a page
+  at a time there it lost rows off the page's foot. `sheet-notes.sh` fails on a note on another page
+  than its row, and on a row lost or over a note: a new place a sheet can stand goes into it.
+- **A footnote prints at the page's text size, not at its number's.** A part that measures the notes
+  it holds, in text of another size, measures them at `_notes-size`, which reads it from where
+  typst's last pass set them.
 - **What a part only measures holds nothing that measures itself.** A sheet in columns measures each
   of its rows, and a unit or a group round it measures the sheet, so a `layout()` in every cell of
   what is measured ran ten times over, and a long list took seconds to build. A sheet's cells mark

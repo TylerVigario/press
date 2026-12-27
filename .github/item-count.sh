@@ -42,6 +42,7 @@ count() {
 
 count lists 1 3 1
 count sheet 3 5 1
+count pages 5 2 1
 count columns 4 3 0
 count table 3 3 0
 count once 3 4 0

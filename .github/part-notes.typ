@@ -4,8 +4,8 @@
 // above them and with none. Compiling asserts that each note is on the page its number is on, or
 // where a part holds several, on that page or the next: typst moves a part with its first note, and
 // the others can follow. Then come lists that fit a page only without their notes, and it asserts
-// that each starts where it is, its first note with it: where a table breaks, typst can leave a
-// row's note on the page before the row, in press's sheet as in its own.
+// that each starts where it is, its first note with it: where typst's own table breaks, it can
+// leave a row's note on the page before the row.
 #import "/lib.typ": *
 
 #set document(title: [Probe], author: "press")

@@ -92,15 +92,16 @@
 // handwriting. A blank table row is otherwise only as tall as its inset, about 3 mm.
 #let _pen = 8mm
 
-// How far below the page's top edge its text area starts, as typst places it: a relative margin
-// is of the page's height, and auto is typst's 2.5/21 of the page's shorter side. Read in context.
-#let _text-top() = {
+// How far inside the page's `side`, top or bottom, its text area is, as typst places it: a relative
+// margin is of the page's height, and auto is typst's 2.5/21 of the page's shorter side. Read in
+// context.
+#let _text-edge(side) = {
   let m = page.margin
-  let top = if type(m) == dictionary { m.at("top", default: auto) } else { m }
-  if top == auto { 2.5 / 21 * calc.min(page.width, page.height) } else {
+  let edge = if type(m) == dictionary { m.at(side, default: auto) } else { m }
+  if edge == auto { 2.5 / 21 * calc.min(page.width, page.height) } else {
     // A length, a ratio or both, as one relative length.
-    let top = 0% + top
-    top.ratio * page.height + top.length.to-absolute()
+    let edge = 0% + edge
+    edge.ratio * page.height + edge.length.to-absolute()
   }
 }
 
@@ -111,7 +112,7 @@
 // settle it in.
 #let _left(full, at: auto) = {
   let at = if at == auto { here().position() } else { at }
-  calc.min(full, full - (at.y - _text-top()))
+  calc.min(full, full - (at.y - _text-edge("top")))
 }
 
 // A table of any number of columns, two or twenty: `#sheet((auto, 1fr), ([Item], [Amount]), ..)`.
@@ -146,6 +147,10 @@
 // inside its cells, so each cell measures its words there, and the sheet reads the heights back
 // on typst's next pass. `breakable: true` lets every row split, and `false` keeps every one
 // whole, so that one taller than a page runs off its foot, as the audit then says.
+//
+// A row's footnotes stay on its page. typst alone can part them where a table breaks, and where it
+// has, press breaks the sheet itself, and it is a table on each page: `paged`, below, says how, and
+// where that is typst's to do.
 //
 // `blank` adds that many empty rows after the given ones, each `blank-height` tall, room to write
 // in, for a log filled in by hand:
@@ -222,14 +227,16 @@
       + "order given, so its table.cell takes no x or y; typst's table places a cell by position")
     (body: at-size(body, ..style), fields: fields)
   } else { (body: at-size(..style)[#c], fields: (:)) }
-  // The head's first cell marks each print of it, on every page and in every column, with the
-  // sheet's number, so the audit counts an item in the head once. A head that is only measured is
-  // given none and marks nothing.
-  let head-cells(id) = head.enumerate().map(((i, h)) => {
+  // The head's first cell, and the foot's, marks each print of it, on every page and in every
+  // column, with the sheet's number, so the audit counts an item in it once. One that is only
+  // measured is given none and marks nothing.
+  let head-cells(me, number) = head.enumerate().map(((i, h)) => {
     let (body, fields) = unpack(h, weight: head-weight)
     assert(fields.at("rowspan", default: 1) == 1, message: "a sheet's head is one row")
-    table.cell(..fields, if i == 0 and id != none [#metadata("press-sheet-head " + str(id))#body]
-      else { body })
+    table.cell(..fields, if i > 0 or me == none { body } else {
+      [#metadata("press-sheet-head " + str(number))]
+      [#metadata((sheet: me, group: "head"))<press-sheet-edge>#body]
+    })
   })
   // Each cell, with the place typst's table gives it: the next free one, along the rows, past
   // any a cell above spans down into. A span past the last column or over another cell is
@@ -237,17 +244,38 @@
   // footer closes the sheet.
   let entries = ()
   let foot = none
+  let foot-of(foot, me, number) = {
+    let (fields, kids) = foot
+    let marked = me == none
+    table.footer(..fields, ..for k in kids {
+      if "line" in k { (k.line,) } else {
+        (table.cell(..k.fields, if marked { k.body } else {
+          [#metadata("press-sheet-foot " + str(number))]
+          [#metadata((sheet: me, group: "foot"))<press-sheet-edge>#k.body]
+        }),)
+        marked = true
+      }
+    })
+  }
   let taken = (:)
   let at = 0
   let place-of(i) = str(calc.rem(i, n)) + "," + str(calc.quo(i, n))
   let given = _positional("sheet", rows)
   for (i, c) in (..given, ..range(blank * n)).enumerate() {
-    if i < given.len() and is-a(c, table.hline, table.vline) { entries.push((line: c)); continue }
+    if i < given.len() and is-a(c, table.hline, table.vline) {
+      let cell = entries.rev().find(e => "row" in e)
+      let after = if cell == none { 0 } else {
+        cell.col + cell.fields.at("colspan", default: 1)
+      }
+      entries.push((line: c, after: after))
+      continue
+    }
     if i < given.len() and is-a(c, table.footer) {
       let fields = c.fields()
       let kids = fields.remove("children")
-      foot = table.footer(..fields, ..kids.map(k => if is-a(k, table.hline, table.vline) { k }
-        else { let (body, fields) = unpack(k); table.cell(..fields, body) }))
+      foot = (fields: fields, kids: kids.map(k => if is-a(k, table.hline, table.vline) {
+        (line: k)
+      } else { unpack(k) }))
       continue
     }
     let (body, fields) = if i < given.len() { unpack(c) }
@@ -256,7 +284,7 @@
     let (x, y) = (calc.rem(at, n), calc.quo(at, n))
     let (w, h) = (fields.at("colspan", default: 1), fields.at("rowspan", default: 1))
     for dx in range(w) { for dy in range(h) { taken.insert(place-of(at + dx + dy * n), true) } }
-    entries.push((body: body, fields: fields, row: y, rows: h, blank: i >= given.len()))
+    entries.push((body: body, fields: fields, col: x, row: y, rows: h, blank: i >= given.len()))
   }
   // The rows a span ties together are kept together, as one group: a group is what a row is
   // alone, kept whole where it fits on a page, and in `across`, moved between columns whole.
@@ -273,10 +301,12 @@
       or e.line.fields().at("y", default: auto) == auto),
     message: "sheet(across:) draws a table.hline where it is given among the rows, so it takes "
       + "no y")
+  let rows-n = entries.filter(e => "row" in e).fold(0, (n, e) => calc.max(n, e.row + e.rows))
   // The sheet, or the part of it a column holds: `before` rows come ahead of these, so the
-  // stripes run on from column to column. `id` is the sheet's number where the part is drawn.
+  // stripes run on from column to column. `me` is the sheet's place and `number` its number, where
+  // the part is drawn.
   // Called in context, for its colours.
-  let part(cells, before: 0, last: true, id: none) = {
+  let part(cells, before: 0, last: true, me: none, number: none, cols: cols) = {
     let (head, stripe) = (_cal(head-fill), _cal(stripe-fill))
     let presets = _presets()
     show table.cell: it => if it.y == 0 { _on-tint(presets, head-fill, it) }
@@ -286,149 +316,430 @@
       stroke: _stroked-in(presets, _ruled(stroke), rule-hair),
       inset: padding(_sided(inset)),
       fill: (_, y) => if y == 0 { head } else if calc.odd(y + before) { stripe } else { none },
-      table.header(..head-cells(id)),
+      table.header(..head-cells(me, number)),
       ..cells,
-      ..if last and foot != none { (foot,) },
+      ..if last and foot != none { (foot-of(foot, me, number),) },
     )
   }
-  _sheets.step()
-  layout(region => context {
-    let id = _sheets.get().first()
-    let w = (region.width - gutter * (across - 1)) / across
-    // A page's height. Measured, as inside units(), or in a block kept whole, it has no end: every
-    // row fits, and the sheet is one page.
-    let full = if _whole.get() > 0 { calc.inf * 1pt } else { region.height }
-    let endless = full.pt() == calc.inf
-    let head-h = measure(block(width: w, part((), last: false))).height
-    // A footer typst repeats takes its room on every page, as the header does.
-    let foot-h = if foot != none and foot.fields().at("repeat", default: true) {
-      measure(block(width: w, part(()))).height - head-h
-    } else { 0pt }
-    // Each row's tallest cell, and each span's height, as the cells measured themselves on
-    // typst's last pass. On its first there are none, and every group is kept whole.
-    let rows-h = (:)
-    let spans-h = (:)
-    if breakable == auto and not endless {
-      for m in query(<press-sheet-cell>) {
-        if m.value.sheet == id {
-          let (into, key) = if m.value.rows == 1 { (rows-h, str(m.value.row)) }
-            else { (spans-h, str(m.value.group)) }
-          let h = calc.max(into.at(key, default: 0pt), m.value.height + pad * m.value.rows)
-          if m.value.rows == 1 { rows-h.insert(key, h) } else { spans-h.insert(key, h) }
-        }
+  // A line the table draws where its own fields say, whatever cells it is given among: down the
+  // table, or across it at a row it names. In a part of the sheet that holds the rows from `from`
+  // up to `to`, it is drawn as far as it runs there; the head, row 0, is in each. One that names no
+  // column goes after the cell before it.
+  let fixed(e) = e.line.func() == table.vline or e.line.fields().at("y", default: auto) != auto
+  let lines-of(from, to) = for e in entries.filter(e => "line" in e and fixed(e)) {
+    let fields = e.line.fields()
+    let row(y) = if y <= 1 { y } else { calc.clamp(y - from, 1, to - from + 1) }
+    if e.line.func() == table.vline {
+      if fields.at("x", default: auto) == auto { fields.insert("x", e.after) }
+      let (start, end) = (fields.at("start", default: 0), fields.at("end", default: none))
+      let (top, foot) = (row(start), if end != none { row(end) })
+      if foot != none { fields.insert("end", foot) }
+      if foot == none and start <= to or foot != none and top < foot {
+        (table.vline(..fields, start: top),)
       }
+    } else if fields.y <= 1 or fields.y > from + 1 and (fields.y <= to + 1 or to == rows-n) {
+      (table.hline(..fields, y: if fields.y <= 1 { fields.y } else { fields.y - from }),)
     }
+  }
+  // The cells of a group, let break where it is `over`, each holding what `probe` makes of it: a
+  // mark, or a measure of itself in a place(), which takes no room. typst sets a cell's words by an
+  // empty place() as it does by a full one, and not as by none, so a cell that measures itself keeps
+  // it wherever it is drawn.
+  let cells-of(group, over: false, probe: _ => none, lines: true) = {
     // A blank row's cells are ruled round, whatever rules the cells given.
     let ruled = _stroked-in(_presets(), _ruled(blank-stroke), rule-hair)
-    // A group splits where it is taller than a page holds under the header: its rows' tallest
-    // cells stacked, or a span, whichever is taller. Each cell measures itself for it, `marked`, in
-    // a place(), which takes no room. A cell does not where the page has no end, or where it is
-    // only measured: that would measure it twice over, and again each time what holds the sheet is
-    // measured. It keeps an empty place() there, beside which typst sets its words as it does
-    // beside the full one.
-    let set-cells(marked) = groups.enumerate().map(((g, group)) => {
-      let placed = group.entries.filter(e => "row" in e)
-      let span = placed.fold(group.first, (a, e) => calc.max(a, e.row + e.rows)) - group.first
-      let tall = calc.max(spans-h.at(str(g), default: 0pt),
-        range(group.first, group.first + span).map(r =>
-          rows-h.at(str(r), default: pad)).sum(default: 0pt))
-      let over = tall > full - head-h - foot-h
-      group.entries.map(e => {
-        if "line" in e { return e.line }
-        let fields = e.fields
-        if e.blank { fields.insert("stroke", ruled) }
-        let own = fields.remove("breakable", default: auto)
-        let b = if own != auto { own } else if breakable != auto { breakable } else { over }
-        table.cell(..fields, breakable: b, {
-          if breakable == auto {
-            place(if marked {
-              layout(s => [#metadata((sheet: id, group: g, row: e.row, rows: e.rows,
-                height: measure(block(width: s.width, e.body)).height))<press-sheet-cell>])
-            })
-          }
-          e.body
-        })
+    group.entries.filter(e => lines or "row" in e or not fixed(e)).map(e => {
+      if "line" in e { return e.line }
+      let fields = e.fields
+      if e.blank { fields.insert("stroke", ruled) }
+      let own = fields.remove("breakable", default: auto)
+      let b = if own != auto { own } else if breakable != auto { breakable } else { over }
+      table.cell(..fields, breakable: b, {
+        if breakable == auto { place(probe(e)) } else { probe(e) }
+        e.body
       })
     })
-    let lines = set-cells(not endless)
-    if across == 1 or entries.len() == 0 { part(lines.flatten(), id: id) } else {
-      let firsts = groups.map(g => g.first)
-      let tall = set-cells(false).enumerate().map(((i, l)) =>
-        measure(block(width: w, part(l, last: i == lines.len() - 1))).height - head-h)
-      // What is left of the page the sheet starts on.
-      let first = if endless { full } else { _left(full) }
-
-      // The page each row lands on, filling as typst's columns do: a column takes rows while they
-      // fit, and the sheet moves on from a column too short for its header and first row. A row
-      // taller than a whole page's column goes where it is, as typst puts it there: split, or
-      // under breakable: false whole and past the column's foot.
-      let room(leaf) = (if leaf == 0 { first } else { full }) - head-h
-      let leaf = 0
-      let col = 0
-      let used = 0pt
-      let on = ()
-      for h in tall {
-        while used + h > room(leaf) and not (used == 0pt and leaf > 0) {
-          used = 0pt
-          col += 1
-          if col == across { col = 0; leaf += 1 }
-        }
-        on.push(leaf)
-        used += h
-      }
-
-      // The last page's rows, shared between its columns by height. `most` is the shortest the
-      // tallest column can be, found by halving between what an even share would be and all of
-      // them. Then each column takes rows until it holds its share of what is left, never past
-      // `most`, so where the rows cannot come out even, an earlier column is the longer.
-      let t = on.position(p => p == leaf)
-      let rest = tall.slice(t)
-      let total = rest.sum()
-      let slack = 0.01pt
-      let needs(most) = {
-        let count = 1
-        let held = 0pt
-        for h in rest {
-          if held > 0pt and held + h > most + slack { count += 1; held = 0pt }
-          held += h
-        }
-        count
-      }
-      let low = calc.max(..rest, total / across)
-      let most = total
-      for _ in range(24) {
-        let mid = (low + most) / 2
-        if needs(mid) <= across { most = mid } else { low = mid }
-      }
-      let shares = ()
-      let i = 0
-      for c in range(across) {
-        let share = rest.slice(i).sum(default: 0pt) / (across - c)
-        let held = 0pt
-        let from = i
-        while i < rest.len() and (c == across - 1
-            or (held < share - slack and held + rest.at(i) <= most + slack)) {
-          held += rest.at(i)
-          i += 1
-        }
-        shares.push(range(from, i))
-      }
-      let fits = shares.all(s => s.map(i => rest.at(i)).sum(default: 0pt) <= room(leaf) + slack)
-
-      let flowed = if t > 0 { (part(lines.slice(0, t).flatten(), last: false, id: id), colbreak()) }
-        else { () }
-      let ending = if not fits {
-        (part(lines.slice(t).flatten(), before: firsts.at(t), id: id),)
-      } else {
-        let held = shares.filter(s => s.len() > 0)
-        held.enumerate().map(((k, s)) =>
-          part(s.map(i => lines.at(t + i)).flatten(), before: firsts.at(t + s.first()),
-            last: k == held.len() - 1, id: id)
-        ).intersperse(colbreak())
-      }
-      columns(across, gutter: gutter, (..flowed, ..ending).join())
+  }
+  // How many columns rows `rest` tall fill, none taller than `most` but for a row that is itself.
+  let slack = 0.01pt
+  let needs(rest, most) = {
+    let count = 1
+    let held = 0pt
+    for h in rest {
+      if held > 0pt and held + h > most + slack { count += 1; held = 0pt }
+      held += h
     }
-  })
+    count
+  }
+  // The rows shared between the columns of a page by height, each column's as a range of them.
+  // `most` is the shortest the tallest column can be, found by halving between what an even share
+  // would be and all of them. Then each column takes rows until it holds its share of what is left,
+  // never past `most`, so where the rows cannot come out even, an earlier column is the longer.
+  let shared(rest) = {
+    let total = rest.sum()
+    let low = calc.max(..rest, total / across)
+    let most = total
+    for _ in range(24) {
+      let mid = (low + most) / 2
+      if needs(rest, mid) <= across { most = mid } else { low = mid }
+    }
+    let shares = ()
+    let i = 0
+    for c in range(across) {
+      let share = rest.slice(i).sum(default: 0pt) / (across - c)
+      let held = 0pt
+      let from = i
+      while i < rest.len() and (c == across - 1
+          or (held < share - slack and held + rest.at(i) <= most + slack)) {
+        held += rest.at(i)
+        i += 1
+      }
+      shares.push(range(from, i))
+    }
+    shares
+  }
+
+  // The width of each column where the sheet is `w` wide, as typst gives it: an auto column as wide
+  // as its widest cell, a span counted in the last of the auto columns it crosses, and all of them
+  // cut down alike where they do not fit. A sheet drawn a page at a time is a table on each, and
+  // typst would size each one's columns by its own rows.
+  let widths(w) = {
+    let specs = if type(cols) == int { (auto,) * cols } else { cols }
+    if auto not in specs { return specs }
+    let is-fr(c) = type(c) == fraction
+    let known = specs.map(c => if c == auto or is-fr(c) { 0pt } else {
+      let c = 0pt + 0% + c
+      c.ratio * w + c.length.to-absolute()
+    })
+    let room = w - known.sum()
+    if room < 0pt { return specs }
+    let row-of(cells) = {
+      let at = 0
+      for (body, fields) in cells {
+        ((col: calc.rem(at, n), body: body, fields: fields),)
+        at += fields.at("colspan", default: 1)
+      }
+    }
+    let cells = (row-of(head.map(h => unpack(h, weight: head-weight)))
+      + entries.filter(e => "row" in e)
+      + if foot != none { row-of(foot.kids.filter(k => "body" in k)) } else { () })
+    let crossed(e) = range(e.col, calc.min(n, e.col + e.fields.at("colspan", default: 1)))
+    let frs = range(n).filter(x => is-fr(specs.at(x)))
+    for x in range(n).filter(x => specs.at(x) == auto) {
+      let own = cells.filter(e => {
+        let over = crossed(e)
+        over.rev().find(x => specs.at(x) == auto) == x and (over.len() == 1 or frs == ()
+          or not frs.all(x => x in over))
+      })
+      known.at(x) = own.fold(0pt, (widest, e) => {
+        let fields = e.fields
+        for name in ("colspan", "rowspan") { let _ = fields.remove(name, default: none) }
+        let alone = table(columns: 1, stroke: none, inset: padding(_sided(inset)),
+          table.cell(..fields, e.body))
+        calc.max(widest, measure(alone, width: room).width - crossed(e).map(x => known.at(x)).sum())
+      })
+    }
+    let autos = range(n).filter(x => specs.at(x) == auto)
+    if autos.map(x => known.at(x)).sum() > room {
+      let (wide, left, fair) = (autos, room, 0pt)
+      while wide != () {
+        fair = left / wide.len()
+        let within = wide.filter(x => known.at(x) <= fair)
+        if within == () { break }
+        left -= within.map(x => known.at(x)).sum()
+        wide = wide.filter(x => x not in within)
+      }
+      for x in wide { known.at(x) = fair }
+    }
+    specs.enumerate().map(((x, c)) => if c == auto { known.at(x) } else { c })
+  }
+
+  // The pages of a sheet whose rows hold footnotes, each as its columns' groups; none for typst to
+  // break it, and "kept" where what holds it is kept whole, and nothing in it can break. Read in
+  // context, by typst's last pass.
+  //
+  // typst sets the notes of all that fits a page first, then lays the page out again in the room
+  // they leave. A table's rows that no longer fit start the next page and leave their notes behind,
+  // and a note that does not fit goes there without its row (typst/typst#5314). So where one did, press
+  // breaks the sheet itself, by the room each row's notes take, and draws each page's rows as a
+  // block kept whole, which typst moves with its notes. It goes on so once it has begun, since the
+  // notes are then right, and typst alone would part them again.
+  let paged(me) = {
+    if (breakable == true or _whole.get() > 0 or entries.len() == 0
+        or query(footnote) == ()) { return none }
+    // Set to the middle or the foot of a page, it starts wherever its rows leave it.
+    if align.alignment.y in (horizon, bottom) { return none }
+    let own(name) = query(selector(name).after(me)).filter(m => m.value.sheet == me)
+    let (end, size) = (own(<press-sheet-end>), own(<press-sheet-size>))
+    if end == () or size == () { return none }
+    let size-mark = size.first()
+    let (width, full) = size-mark.value
+    let page-of(it) = it.location().page()
+    let last = own(<press-sheet-page>)
+    // How many of `marks` the fullest page has. More pages of the sheet's than the page has columns
+    // are in a block kept whole, where the column break between them does nothing, or in columns()
+    // that share a page's notes, and typst breaks those. That costs it passes to find, so what the
+    // sheet shows sooner is read below.
+    let on-one(marks) = calc.max(0, ..marks.map(p => marks.filter(q => q == p).len()))
+    let columns = page.columns
+    if own(<press-sheet-kept>) != () or on-one(last.map(page-of)) > columns { return "kept" }
+
+    // The document's notes as typst printed them, in the order of their pages, and those from the
+    // page before `me` on. A long document has many, and each of its sheets reads only its own.
+    let printed = query(footnote.entry)
+    let from-page(p) = {
+      let (low, high) = (0, printed.len())
+      while low < high {
+        let mid = calc.quo(low + high, 2)
+        if page-of(printed.at(mid)) < p { low = mid + 1 } else { high = mid }
+      }
+      low
+    }
+    let near = from-page(me.page() - 1)
+    // Each group's notes, and the first head's and foot's, which every page prints its own of.
+    let notes = (head: (), foot: ())
+    for g in range(groups.len()) { notes.insert(str(g), ()) }
+    let (owner, start, seen, parted) = (none, none, (), false)
+    let firsts = ()
+    let held = selector.or(footnote, <press-sheet-cell>, <press-sheet-edge>)
+    for m in query(held.after(me).before(end.first().location())) {
+      if m.func() == footnote {
+        if type(m.body) == label { continue }
+        // Notes print in the order of their numbers, so its own is most often the next.
+        let is-its(e) = e.note.location() == m.location()
+        if near >= printed.len() or not is-its(printed.at(near)) {
+          let on-from = printed.slice(calc.min(near, printed.len())).position(is-its)
+          near = if on-from != none { near + on-from } else { printed.position(is-its) }
+        }
+        let on = if near == none { page-of(m) } else { page-of(printed.at(near)) }
+        near = if near == none { printed.len() } else { near + 1 }
+        if on != page-of(m) { parted = true }
+        if owner != none { notes.at(owner).push(m) }
+      } else if m.value.sheet == me {
+        owner = str(m.value.group)
+        if start == none and owner == "0" { start = m.location().position() }
+        if m.value.at("first", default: false) { firsts.push(m.location().position()) }
+        if owner in ("head", "foot") {
+          if owner in seen { owner = none } else { seen.push(owner) }
+        }
+      }
+    }
+    if start == none or last == () and not parted { return none }
+    // The notes above the sheet on its first page. A note of something beside it, in a grid's next
+    // cell or a float, takes room on a page of its own, and typst shares that out. Neither is more
+    // than a page away.
+    let (closing, whole) = (end.first().location(), selector(footnote))
+    let above-it = ()
+    for f in query(whole.before(me)).rev() {
+      if page-of(f) > start.page { return "kept" }
+      if page-of(f) < start.page - 1 { break }
+      if type(f.body) != label and page-of(f) == start.page { above-it.push(f) }
+    }
+    let foot-of-it = closing.position()
+    for f in query(whole.after(closing)) {
+      let at = f.location().position()
+      if at.page > foot-of-it.page + 1 { break }
+      if (at.page < foot-of-it.page
+          or at.page == foot-of-it.page and at.y < foot-of-it.y - slack) { return "kept" }
+    }
+
+    // typst prints notes at the page's own text size, where a part can set what it holds smaller.
+    let size = _notes-size(printed, width)
+    let height-of(notes) = _notes-height(notes, width, size: size)
+    let rule = _notes-rule(width, size: size)
+    // On a page after its first, what typst breaks itself, a list or a grid, is given the page's
+    // height less the notes on it, where on its first, and in the page itself, it is given it all.
+    let text-h = page.height - _text-edge("top") - _text-edge("bottom")
+    let there = printed.slice(from-page(page-of(size-mark)), from-page(page-of(size-mark) + 1))
+      .map(e => e.note)
+    let less = if there == () { 0pt } else { height-of(there) + rule }
+    let full = if calc.abs((full + less - text-h).pt()) < 0.1 { text-h } else { full }
+
+    let w = ((width - gutter * (across - 1)) / across).to-absolute()
+    let cols = widths(w)
+    let height(cells, ..given) = measure(block(width: w, part(cells, ..given, cols: cols))).height
+    let head-h = height((), last: false)
+    let foot-h = height(()) - head-h
+    // Across one column, a footer typst repeats is on every page, and otherwise it closes the last.
+    let each = across == 1 and foot != none and foot.fields.at("repeat", default: true)
+    let tall = groups.map(g => height(cells-of(g, lines: false), last: false) - head-h)
+    if not each { tall.last() += foot-h }
+    let around = head-h + if each { foot-h } else { 0pt }
+    // A sheet on one page all the same, in a figure or too tall for it, is in a block kept whole.
+    // Its rows in more columns of a page than it and the page have are in columns().
+    let stood = firsts.map(f => (f.page, f.x)).dedup()
+    let in-figure = query(selector(<press-sheet-end>).within(figure)).any(m => m.value.sheet == me)
+    if last == () and (on-one(stood.map(((p, _)) => p)) > across * columns
+        or stood.map(((p, _)) => p).dedup().len() == 1 and stood.len() <= across
+        and (in-figure or needs(tall, full - around) > across)) { return "kept" }
+
+    let taken = range(groups.len()).map(g => height-of(notes.at(str(g))))
+    let (above, below) = (height-of(notes.head), height-of(notes.foot))
+    // What the tallest column of a page can hold beside the notes of its rows, which take `taken`,
+    // and of the head in each column. It is less by twice the slack a fit is given, or a note that
+    // fits only by rounding goes to the next page alone.
+    let left(room, taken) = {
+      let taken = taken + above * across + below
+      room - around - 2 * slack - if taken == 0pt { 0pt } else { taken + rule }
+    }
+    if tall.zip(taken).any(((h, n)) => h > left(full, n) + slack) { return none }
+
+    // A page holds as many groups as fit its columns above their notes, shared between them. The
+    // first is what is left of the page the sheet starts on, under notes already on it; or where
+    // its first row does not fit there with its own, the next page, where typst will move it.
+    let start = (page: start.page, x: start.x, y: start.y - padding(inset).top - head-h)
+    let before = height-of(above-it)
+    let room = _left(full, at: start)
+    if tall.first() > left(room, before + taken.first()) + slack { (room, before) = (full, 0pt) }
+    let (pages, t) = ((), 0)
+    while t < tall.len() {
+      let fits(k) = {
+        let (rest, most) = (tall.slice(t, t + k), left(room, before + taken.slice(t, t + k).sum()))
+        calc.max(..rest) <= most + slack and needs(rest, most) <= across
+      }
+      // The most that fit, by halving: one more only ever takes more.
+      let (k, over) = (1, tall.len() - t + 1)
+      while over - k > 1 {
+        let mid = calc.quo(k + over, 2)
+        if fits(mid) { k = mid } else { over = mid }
+      }
+      pages.push(shared(tall.slice(t, t + k)).filter(s => s != ()).map(s => s.map(i => t + i)))
+      (t, room, before) = (t + k, full, 0pt)
+    }
+    (pages: pages, cols: cols, each: each)
+  }
+
+  _sheets.step()
+  context {
+    // A sheet knows its own marks by its place, which typst has from its first pass on; its number
+    // is for the audit, which reads it in the head.
+    let (me, number) = (here(), _sheets.get().first())
+    let mark(name, ..held) = [#metadata((sheet: me, ..held.named()))#name]
+    let plan = paged(me)
+    if type(plan) == dictionary {
+      let firsts = groups.map(g => g.first)
+      for (i, page-cols) in plan.pages.enumerate() {
+        if i > 0 { colbreak() }
+        let parts = page-cols.enumerate().map(((c, on)) => {
+          let (from, to) = (firsts.at(on.first()), firsts.at(on.last() + 1, default: rows-n))
+          part(lines-of(from, to) + on.map(g => cells-of(groups.at(g), lines: false,
+              probe: _ => mark(<press-sheet-cell>, group: g))).flatten(),
+            before: from, me: me, number: number, cols: plan.cols, last: plan.each or to == rows-n)
+        })
+        // Only the first can have a heading before it.
+        let kept(body) = if i == 0 { _led(body) } else { _bare(breakable: false, body) }
+        kept(_held({
+          place(layout(s => mark(<press-sheet-size>, width: s.width, full: s.height)))
+          mark(<press-sheet-page>)
+          if across == 1 { parts.first() }
+            else { grid(columns: (1fr,) * across, gutter: gutter, align: top, ..parts) }
+        }))
+      }
+    } else {
+      layout(region => context {
+        let number = _sheets.get().first()
+        let w = (region.width - gutter * (across - 1)) / across
+        // A page's height. Measured, as inside units(), or in a block kept whole, it has no end:
+        // every row fits, and the sheet is one page.
+        let full = if _whole.get() > 0 { calc.inf * 1pt } else { region.height }
+        let endless = full.pt() == calc.inf
+        let head-h = measure(block(width: w, part((), last: false))).height
+        // A footer typst repeats takes its room on every page, as the header does.
+        let foot-h = if foot != none and foot.fields.at("repeat", default: true) {
+          measure(block(width: w, part(()))).height - head-h
+        } else { 0pt }
+        // Each row's tallest cell, and each span's height, as the cells measured themselves on
+        // typst's last pass. On its first there are none, and every group is kept whole.
+        let rows-h = (:)
+        let spans-h = (:)
+        if breakable == auto and not endless {
+          for m in query(<press-sheet-cell>) {
+            if m.value.at("number", default: none) == number and "height" in m.value {
+              let (into, key) = if m.value.rows == 1 { (rows-h, str(m.value.row)) }
+                else { (spans-h, str(m.value.group)) }
+              let h = calc.max(into.at(key, default: 0pt), m.value.height + pad * m.value.rows)
+              if m.value.rows == 1 { rows-h.insert(key, h) } else { spans-h.insert(key, h) }
+            }
+          }
+        }
+        // A group splits where it is taller than a page holds under the header: its rows' tallest
+        // cells stacked, or a span, whichever is taller. Each cell measures itself for it, `marked`,
+        // and says whose the footnotes after it are. A cell does not where the page has no end, or
+        // where it is only measured: that would measure it twice over, and again each time what
+        // holds the sheet is measured.
+        let set-cells(marked) = groups.enumerate().map(((g, group)) => {
+          let placed = group.entries.filter(e => "row" in e)
+          let span = placed.fold(group.first, (a, e) => calc.max(a, e.row + e.rows)) - group.first
+          let tall = calc.max(spans-h.at(str(g), default: 0pt),
+            range(group.first, group.first + span).map(r =>
+              rows-h.at(str(r), default: pad)).sum(default: 0pt))
+          cells-of(group, over: tall > full - head-h - foot-h, probe: e => {
+            if not marked or breakable == true { none } else if breakable == false {
+              [#metadata((sheet: me, group: g, first: e.col == 0))<press-sheet-cell>]
+            } else {
+              layout(s => [#metadata((sheet: me, number: number, group: g, first: e.col == 0,
+                row: e.row, rows: e.rows,
+                height: measure(block(width: s.width, e.body)).height))<press-sheet-cell>])
+            }
+          })
+        })
+        let lines = set-cells(not endless)
+        // A part that is drawn, and so marked, as one that is only measured is not.
+        let marked = part.with(me: me, number: number)
+        if across == 1 or entries.len() == 0 { marked(lines.flatten()) } else {
+          let firsts = groups.map(g => g.first)
+          let tall = set-cells(false).enumerate().map(((i, l)) =>
+            measure(block(width: w, part(l, last: i == lines.len() - 1))).height - head-h)
+          // What is left of the page the sheet starts on.
+          let first = if endless { full } else { _left(full) }
+
+          // The page each row lands on, filling as typst's columns do: a column takes rows while
+          // they fit, and the sheet moves on from a column too short for its header and first row. A
+          // row taller than a whole page's column goes where it is, as typst puts it there: split,
+          // or under breakable: false whole and past the column's foot.
+          let room(leaf) = (if leaf == 0 { first } else { full }) - head-h
+          let leaf = 0
+          let col = 0
+          let used = 0pt
+          let on = ()
+          for h in tall {
+            while used + h > room(leaf) and not (used == 0pt and leaf > 0) {
+              used = 0pt
+              col += 1
+              if col == across { col = 0; leaf += 1 }
+            }
+            on.push(leaf)
+            used += h
+          }
+
+          // The last page's rows, shared between its columns by height.
+          let t = on.position(p => p == leaf)
+          let rest = tall.slice(t)
+          let shares = shared(rest)
+          let fits = shares.all(s => s.map(i => rest.at(i)).sum(default: 0pt) <= room(leaf) + slack)
+
+          let flowed = if t > 0 {
+            (marked(lines.slice(0, t).flatten(), last: false), colbreak())
+          } else { () }
+          let ending = if not fits {
+            (marked(lines.slice(t).flatten(), before: firsts.at(t)),)
+          } else {
+            let held = shares.filter(s => s.len() > 0)
+            held.enumerate().map(((k, s)) =>
+              marked(s.map(i => lines.at(t + i)).flatten(), before: firsts.at(t + s.first()),
+                last: k == held.len() - 1)
+            ).intersperse(colbreak())
+          }
+          columns(across, gutter: gutter, (..flowed, ..ending).join())
+        }
+        if not endless {
+          mark(<press-sheet-size>, width: region.width, full: region.height)
+        }
+      })
+      if plan == "kept" { mark(<press-sheet-kept>) }
+    }
+    mark(<press-sheet-end>)
+  }
 }
 
 // Lines to write on by hand, `n` of them, `pitch` apart, each after `label` where one is given:

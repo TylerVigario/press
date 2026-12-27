@@ -290,7 +290,8 @@ found() {
 # leaves out those in a contents list's entries, and those in what a part of press prints again,
 # <press-again>; and it counts once an item in a table's head or foot, which prints on each of the
 # table's pages, and one in the page's own header or footer, which prints on every page. A sheet()
-# marks each print of its head, which in columns prints several times a page. Of typst's own
+# marks each print of its head and its foot: in columns a head prints several times a page, and a
+# sheet whose rows hold notes is a table on each page, which prints both itself. Of typst's own
 # tables, one with a single head above all its rows prints it on each page it has, and one with a
 # head lower down, or with several, may not, so an item in those counts each time it prints: a
 # count too high is looked into, and one too low leaves an item to go out. An item in a page's
@@ -333,7 +334,7 @@ marks_query='{
         if held == 0 { continue }
         let own = query(item.within(t.location()))
         if in-furniture(own.first()) { continue }
-        let sheet = repr(c).match(regex("press-sheet-head [0-9]+"))
+        let sheet = repr(c).match(regex("press-sheet-(head|foot) [0-9]+"))
         let prints = if sheet != none {
           if sheet.text in sheets { continue }
           sheets.push(sheet.text)

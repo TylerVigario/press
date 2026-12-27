@@ -27,6 +27,14 @@
       ..rows(60, r0: unsourced[unit], r41: unsourced[unit]),
       table.footer([Total], [#unsourced[total]]))
   ],
+  // A sheet whose rows hold notes, drawn a page at a time, its head and foot by press on each.
+  pages: [
+    #set document(title: [Pages])
+    #set page(..small)
+    #sheet((1fr, 1fr), ([Item #unsourced[unit]], [Cost]),
+      ..range(40).map(i => ([Row #i#if calc.even(i) { footnote[Note #i.] }], [1])).flatten(),
+      table.footer([Total #est[9]], [#unsourced[total]]))
+  ],
   // A sheet in columns, whose head prints twice a page, and another with the same words.
   columns: [
     #set document(title: [Columns])

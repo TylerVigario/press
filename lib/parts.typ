@@ -816,16 +816,55 @@
 // A block that only holds a part together: it takes nothing a document sets for every block.
 #let _bare(..given) = block(inset: 0pt, outset: 0pt, fill: none, stroke: none, ..given)
 
+// A block kept whole, `body`, which takes a heading right before it to the next page with it. typst
+// moves such a block with its first footnote, where that does not fit, and leaves the heading at the
+// foot of the page before, unless the block is as sticky as the heading. That would hold it to what
+// comes after it as well, so one of no height ends it there, which has to hold something to.
+#let _led(body) = {
+  _bare(breakable: false, sticky: true, below: 0pt, body)
+  _bare(above: 0pt, height: 0pt, [#metadata(none)])
+}
+
 // The footnotes typst's last pass set between two places, but for a note's second mark, which
 // prints no note of its own; the room they take at a page's foot, `width` wide, each with the gap
 // over it; the room the rule over the first takes; and all of that, for a page that holds them
-// alone.
+// alone. `size` is the text size they are set at, where that is not the text's here.
 #let _notes(from, to) = query(selector(footnote).after(from).before(to))
   .filter(f => type(f.body) != label)
-#let _notes-height(notes, width) = notes.map(f => footnote.entry.gap.to-absolute()
-  + measure(footnote.entry(f), width: width).height).sum(default: 0pt)
-#let _notes-rule(width) = {
-  footnote.entry.clearance.to-absolute() + measure(footnote.entry.separator, width: width).height
+#let _notes-height(notes, width, size: 1em) = {
+  let size = size.to-absolute()
+  let gap = footnote.entry.gap.abs + footnote.entry.gap.em * size
+  notes.map(f => gap + measure({ set text(size: size); footnote.entry(f) }, width: width).height)
+    .sum(default: 0pt)
+}
+#let _notes-rule(width, size: 1em) = {
+  let clearance = footnote.entry.clearance
+  (clearance.abs + clearance.em * size.to-absolute()
+    + measure(footnote.entry.separator, width: width).height)
+}
+// The text size typst set its last pass's notes at, `printed`: the one that puts the first two on a
+// page as far apart as they are. Where no page has two, the text's here.
+#let _notes-size(printed, width) = {
+  let at(e) = e.location().position()
+  let pair = none
+  for i in range(1, printed.len()) {
+    let (a, b) = (at(printed.at(i - 1)), at(printed.at(i)))
+    if a.page == b.page and a.x == b.x and a.y < b.y { pair = i - 1; break }
+  }
+  if pair == none { return 1em }
+  let apart = at(printed.at(pair + 1)).y - at(printed.at(pair)).y
+  let off(size) = _notes-height((printed.at(pair).note,), width, size: size) - apart
+  let close(size) = calc.abs(off(size).pt()) < 0.01
+  if close(1em) { return 1em }
+  // A note of one line is as tall as its text; one that wraps wraps otherwise at another size.
+  let size = text.size * (apart / (off(1em) + apart))
+  if close(size) { return size }
+  let (low, high) = (text.size / 4, text.size * 4)
+  for _ in range(16) {
+    let mid = (low + high) / 2
+    if off(mid) > 0pt { high = mid } else { low = mid }
+  }
+  low
 }
 #let _foot(notes, width) = {
   if notes == () { 0pt } else { _notes-rule(width) + _notes-height(notes, width) }
