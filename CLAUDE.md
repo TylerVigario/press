@@ -287,9 +287,18 @@ repository has.
   in a list or a grid less height each time. It knows a note by where its unit stands, so a group
   split another way each time left the notes of each on the page, over no number, and typst wrote no
   PDF. The height it keeps is the largest typst has given it, with the page's notes added back:
-  never one typst has not given, which set typst adding pages until it ran out of memory.
+  never one typst has not given, which set typst adding pages until it ran out of memory. The notes
+  are added back only where they make up exactly the page's text, or in a part with padding, that
+  text less the padding above the group twice, as a part's is the same above and below.
   `units-notes.sh` fails on a note printed twice, a group that does not settle, and a page left
   part empty.
+- **A group that starts a page asks what the page before had left.** Its first unit can fit there
+  but for its notes, and typst then moves it and leaves the notes. A pass spent finding that out is
+  one the group may not have, so two marks say it: one before the group, which stays under what is
+  on that page, and one `_body` puts before a part's body, since at the top of a body the first goes
+  along with the group. A part that sets its body otherwise than through `_body` costs a group in it
+  that pass. A mark set there to look at it changes what typst does: a thing placed before a block
+  stays behind where a tag goes along.
 - **Each block that only holds a part together is written where it is used,** `block(.._bare, …)`.
   typst knows a block from one pass to the next by the line that made it and by how many that line
   made before it. Made by one function for every part, a block more in one part, as a part takes
@@ -315,11 +324,13 @@ repository has.
   off the page's foot. `sheet-notes.sh` fails on a note on another page than its row, on a row lost
   or over a note, and on a page left while it has room for the next row: a new place a sheet can
   stand goes into it.
-- **A footnote prints at the page's text size, not at its number's.** A part that measures the notes
-  it holds, in text of another size, measures them at `_notes-size`, which reads it from where
-  typst's last pass set them. Where no page has two notes, it reads it from how far one is above its
-  page's foot, so a check of it needs a document where no page has two: `sheet-notes.typ`'s part
-  `one`.
+- **A footnote prints at the page's text size and width, not at its number's.** A part that measures
+  the notes it holds, in text of another size or a narrower column, measures them through
+  `_notes-printed`, which reads the size from where typst's last pass set them: a group that
+  measured them as its own text left pages all but empty in a `unit()`. Where no page has two notes,
+  it reads it from how far one is above its page's foot. Any other notes in the document show the
+  size, so a check of it needs a document of its own, as `units-notes-alone.typ` is for each of its
+  cases, or one where no page has two, as `sheet-notes.typ`'s part `one` is.
 - **What a part only measures holds nothing that measures itself.** A sheet in columns measures each
   of its rows, and a unit or a group round it measures the sheet, so a `layout()` in every cell of
   what is measured ran ten times over, and a long list took seconds to build. A sheet's cells mark
