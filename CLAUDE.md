@@ -269,14 +269,19 @@ repository has.
   and only a block kept whole, in no `layout()`, grid or other block, takes its notes with it to the
   next page (typst/typst#5314). So a part goes through `_fit`, which sets it in such a block, and
   counts its notes in its height; and `units()` breaks the columns of a group that has notes itself,
-  a page at a time, by the room they take. Which notes a part holds, typst knows only from its
-  last pass, so a part finds them between two marks. A mark holds nothing that changes, and a
+  a page at a time, by the room they take. Which notes a part holds, typst knows only from its last
+  pass, so a part finds them between two marks. A mark holds nothing that changes, and a
   `layout()`'s function uses nothing that does, or typst takes it for another, which has no place
-  yet. `part-notes.sh` fails on a note on another page: a new part that is kept whole goes into it.
-  typst moves such a block alone, and would leave a heading right before it at the foot of the page,
-  so it takes `_led`, and `_led-end` comes after it, but never where it is taller than its page: at
-  the end of a list, typst cannot tag it, and stops the build (typst/typst#8915). `part-heading.sh`
-  fails on a heading left behind, and on that, and a new such part goes into it too.
+  yet. typst looks only at the part's first note, and in a part that breaks at none, so one whose
+  notes do not all fit is pushed: `_pushed` sets a block before it too tall for the page, which
+  takes the part along, and a space that takes the block's height back. It is pushed until it leaves
+  its notes behind, and then never again: a part that asked each pass anew went from one page to the
+  other. `part-notes.sh` fails on a note on another page: a new part that is kept whole goes into
+  it. typst moves such a block alone, and would leave a heading right before it at the foot of the
+  page, so it takes `_led`, and `_led-end` comes after it, but never where it is taller than its
+  page: at the end of a list, typst cannot tag it, and stops the build (typst/typst#8915).
+  `part-heading.sh` fails on a heading left behind, and on that, and a new such part goes into it
+  too.
 - **A group of units with notes takes its page's height from the last pass, not from the
   `layout()` it is drawn in.** typst lays a page out again as it finds its notes, and gives what is
   in a list or a grid less height each time. It knows a note by where its unit stands, so a group

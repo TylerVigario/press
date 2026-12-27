@@ -2,7 +2,8 @@
 // .github/part-heading.sh: each part press keeps whole, and groups of units that fit a page and
 // that run past one, set at small steps down a page past its foot, read each way, under one heading
 // and under two. Compiling asserts that the last heading, the part's first words and its first note
-// are on one page, and that what comes after the part is as far under it as with no note in it.
+// are on one page, the part as far under the heading wherever they are, and that what comes after
+// the part is as far under it as with no note in it.
 #import "/lib.typ": *
 
 #set document(title: [Probe], author: "press")
@@ -13,6 +14,10 @@
 // Each part at the page's own level, by its name, its first note given it.
 #let parts = (
   unit: u,
+  several: note => {
+    set block(spacing: 21pt)
+    u(note + [#footnote[More.]], n: 6)
+  },
   never-broken: note => unit([Part], "note", [One#note], lorem(18), breakable: false),
   decision: note => decision(1, [Which#note?], lorem(18)),
   item: note => item(1, [First#note], lorem(18)),
@@ -37,13 +42,17 @@
 #context {
   let page(of) = of.location().page()
   let entries = query(footnote.entry)
-  let (stayed, moved) = ((), ())
+  let (stayed, moved, under) = ((), (), (:))
   for (case, head, part) in query(<case>).zip(query(<head>), query(<part>)) {
     let note = query(selector(footnote).after(part.location())).first()
     let pages = (head, part, entries.find(e => e.note.location() == note.location())).map(page)
     assert(pages.dedup().len() == 1, message: case.value
       + ": the heading, its part and the part's note are on pages " + repr(pages))
     let name = case.value.split(",").first()
+    let gap = part.location().position().y - head.location().position().y
+    under.insert(name, under.at(name, default: ()) + (gap,))
+    assert(calc.abs(gap - under.at(name).first()) < 0.01pt, message: case.value + ": the part is "
+      + repr(gap) + " under its heading, and otherwise " + repr(under.at(name).first()))
     if pages.first() == page(case) { stayed.push(name) } else { moved.push(name) }
   }
   // The page's foot is crossed: each part stays with some of its steps, and goes on with others.
