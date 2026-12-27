@@ -116,6 +116,18 @@
   calc.min(full, full - (at.y - _text-edge("top") - above))
 }
 
+// How much less than the page's text a page `full` tall is. Read in context.
+#let _short(full) = if page.height == auto { 0pt } else {
+  page.height - _text-edge("top") - _text-edge("bottom") - full
+}
+
+// How far down a page the part that starts at `start` starts on one after its first, by `tops()`,
+// or none where typst's last pass set it on one page.
+#let _seen(start, tops) = {
+  let on = tops().filter(p => p.page > start.page).map(p => p.y - _text-edge("top"))
+  if on != () { calc.max(0pt, calc.min(..on)) }
+}
+
 // How much of each page is above a part that starts at `start`, in a block with padding or a page's
 // fixed height: typst gives such a part a page `full` tall, less than the page's text by what is
 // above the part and what is below it, and does not say which. A part that ran on to another page
@@ -125,13 +137,20 @@
 // what it last saw. A table's head repeated above the part is not in `full`, which then says
 // nothing of it. Read in context.
 #let _above(full, start, tops, unseen: auto) = {
-  if page.height == auto { return 0pt }
-  let less = page.height - _text-edge("top") - _text-edge("bottom") - full
+  let less = _short(full)
   if less.pt() < 0.01 { return 0pt }
-  let seen = tops().filter(p => p.page > start.page).map(p => p.y - _text-edge("top"))
-  if seen == () { return if unseen == auto { less } else { calc.min(unseen, less) } }
-  let above = calc.max(0pt, calc.min(..seen))
+  let above = _seen(start, tops)
+  if above == none { return if unseen == auto { less } else { calc.min(unseen, less) } }
   if above.pt() < less.pt() + 0.01 { above } else { 0pt }
+}
+
+// A page `full` tall, less the table's head that typst repeats above the part on each page and
+// leaves out of the height it gives a cell: what is above the part is then more than `full` is
+// short by. It is less the cell's padding above the part as well, which `full` does not tell from
+// the padding below, so it is never more than the part has.
+#let _under(full, start, tops) = {
+  let above = _seen(start, tops)
+  if above != none and above.pt() > _short(full).pt() + 0.01 { full - above } else { full }
 }
 
 // The page's height where typst last gave a part `full`, on a page whose notes took `less()`, which
@@ -507,10 +526,10 @@
     // Set to the middle or the foot of a page, it starts wherever its rows leave it.
     if align.alignment.y in (horizon, bottom) { return none }
     let own(name) = query(selector(name).after(me)).filter(m => m.value.sheet == me)
-    let (end, size) = (own(<press-sheet-end>), own(<press-sheet-size>))
-    if end == () or size == () { return none }
-    let size-mark = size.first()
-    let (width, full) = size-mark.value
+    let (end, sizes) = (own(<press-sheet-end>), own(<press-sheet-size>))
+    if end == () or sizes == () { return none }
+    let size-mark = sizes.first()
+    let width = size-mark.value.width
     let page-of(it) = it.location().page()
     let last = own(<press-sheet-page>)
     // How many of `marks` the fullest page has. More pages of the sheet's than the page has columns
@@ -561,7 +580,12 @@
         }
       }
     }
-    if start == none or last == () and not parted { return none }
+    // Across columns, press shares the last page's rows, and which rows are its own takes what the
+    // notes of the rest leave of their pages: so it breaks such a sheet itself wherever it runs on.
+    let runs = across > 1 and firsts.map(f => f.page).dedup().len() > 1
+    if start == none or last == () and not parted and (not runs or notes.values().flatten() == ()) {
+      return none
+    }
     // The notes above the sheet on its first page. A note of something beside it, in a grid's next
     // cell or a float, takes room on a page of its own, and typst shares that out. Neither is more
     // than a page away.
@@ -584,11 +608,24 @@
     let size = _notes-size(printed, width)
     let height-of(notes) = _notes-height(notes, width, size: size)
     let rule = _notes-rule(width, size: size)
-    let full = _page-full(full, () => {
-      let there = printed.slice(from-page(page-of(size-mark)), from-page(page-of(size-mark) + 1))
-        .map(e => e.note)
+    let foot-on(page) = {
+      let there = printed.slice(from-page(page), from-page(page + 1)).map(e => e.note)
       if there == () { 0pt } else { height-of(there) + rule }
-    }, above: _above(full, start, () => tops-of(me), unseen: 0pt))
+    }
+    // A page's height with no note on it. typst gives what it breaks a page after its first less
+    // the notes there, and the last page of a table's cell as tall as what is on it: so none it
+    // gave the sheet, its notes added back, is more than the page, and the sheet keeps the most it
+    // saw.
+    let tops = tops-of(me)
+    let above(full, ..unseen) = _above(full, start, () => tops, ..unseen)
+    let full = calc.max(size-mark.value.at("page", default: 0pt), ..sizes.map(m => {
+      let (full, foot) = (m.value.full, () => foot-on(page-of(m)))
+      let page = if page-of(m) > page-of(size-mark) { full + calc.min(_short(full), foot()) } else {
+        _page-full(full, foot, above: above(full, unseen: 0pt))
+      }
+      _under(page, start, () => tops)
+    }))
+    let above = above(full)
 
     let w = ((width - gutter * (across - 1)) / across).to-absolute()
     let cols = widths(w)
@@ -609,12 +646,12 @@
         and (in-figure or needs(tall, full - around) > across)) { return "kept" }
 
     let taken = range(groups.len()).map(g => height-of(notes.at(str(g))))
-    let (above, below) = (height-of(notes.head), height-of(notes.foot))
+    let (on-head, on-foot) = (height-of(notes.head), height-of(notes.foot))
     // What the tallest column of a page can hold beside the notes of its rows, which take `taken`,
     // and of the head in each column. It is less by twice the slack a fit is given, or a note that
     // fits only by rounding goes to the next page alone.
     let left(room, taken) = {
-      let taken = taken + above * across + below
+      let taken = taken + on-head * across + on-foot
       room - around - 2 * slack - if taken == 0pt { 0pt } else { taken + rule }
     }
     if tall.zip(taken).any(((h, n)) => h > left(full, n) + slack) { return none }
@@ -624,7 +661,6 @@
     // its first row does not fit there with its own, the next page, where typst will move it.
     let start = (page: start.page, x: start.x, y: start.y - padding(inset).top - head-h)
     let before = height-of(above-it)
-    let above = _above(full, start, () => tops-of(me))
     let room = _left(full, at: start, above: above)
     if tall.first() > left(room, before + taken.first()) + slack { (room, before) = (full, 0pt) }
     let (pages, t) = ((), 0)
@@ -642,7 +678,7 @@
       pages.push(shared(tall.slice(t, t + k)).filter(s => s != ()).map(s => s.map(i => t + i)))
       (t, room, before) = (t + k, full, 0pt)
     }
-    (pages: pages, cols: cols, each: each)
+    (pages: pages, cols: cols, each: each, page: full)
   }
 
   _sheets.step()
@@ -664,7 +700,8 @@
         })
         // Only the first can have a heading before it.
         block(.._bare, ..if i == 0 { _led } else { (breakable: false) }, _held({
-          place(layout(s => mark(<press-sheet-size>, width: s.width, full: s.height)))
+          place(layout(s => mark(<press-sheet-size>, width: s.width, full: s.height,
+            page: plan.page)))
           mark(<press-sheet-page>)
           if across == 1 { parts.first() }
             else { grid(columns: (1fr,) * across, gutter: gutter, align: top, ..parts) }

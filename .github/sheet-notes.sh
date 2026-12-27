@@ -4,12 +4,14 @@
 #   sh .github/sheet-notes.sh
 #
 # Run by CI on press's typst and on the oldest toolchain. typst sets the notes of all that fits a
-# page first, and lays the page out again in the room they leave. The rows of a sheet that no longer
-# fitted once started the next page and left their notes on the one before, or a note that did not
-# fit went on without its row. .github/sheet-notes.typ sets every kind of sheet at steps down a page
-# past its foot, and compiling asserts the page of every note, and that every row is drawn once,
-# above the notes. The build must print no warning, which it does where typst gives up before the
-# rows settle. A line that names its row is drawn where typst draws it in a sheet it breaks itself.
+# page first, and lays the page out again in the room they leave. The rows of a sheet that no
+# longer fitted once started the next page and left their notes on the one before, or a note that
+# did not fit went on without its row. .github/sheet-notes.typ sets every kind of sheet at steps
+# down a page past its foot, and compiling asserts the page of every note, and that every row is
+# drawn once, above the notes. A sheet in columns once reckoned its pages without its notes, and
+# went on to another page while one had room, so compiling asserts that none has. The build must
+# print no warning, which it does where typst gives up before the rows settle. A line that names
+# its row is drawn where typst draws it in a sheet it breaks itself.
 set -eu
 cd "$(dirname "$0")/.."
 

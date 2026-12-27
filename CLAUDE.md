@@ -285,14 +285,20 @@ repository has.
   has. `units-settle.sh` counts it.
 - **A sheet whose notes typst parted is a table on each page.** typst has no way to keep a table's
   row with its notes, so once its last pass set one on another page than its row, `sheet()` takes
-  the rows that fit each page above their notes and draws each page's as a block kept whole. What
-  typst did for the whole table is then the sheet's to do for each page, and what it adds goes into
-  both: the widths of auto columns by typst's own rule, `widths`, lines that name their rows,
-  `lines-of`, and the head and foot. It goes on so once it has begun, or it would go back and
-  forth. It takes the room of a page to be its own, so where typst shares that out, in `columns()`
-  or beside something else with notes, it leaves the sheet to typst, marked, for good: drawn a page
-  at a time there it lost rows off the page's foot. `sheet-notes.sh` fails on a note on another page
-  than its row, and on a row lost or over a note: a new place a sheet can stand goes into it.
+  the rows that fit each page above their notes and draws each page's as a block kept whole. A sheet
+  in columns whose rows hold a note does so wherever it runs past its page: press shares out its
+  last page, and which rows those are takes the room the notes leave on the rest. What typst did for
+  the whole table is then the sheet's to do for each page, and what it adds goes into both: the
+  widths of auto columns by typst's own rule, `widths`, lines that name their rows, `lines-of`, and
+  the head and foot. It goes on so once it has begun, or it would go back and forth. typst gives a
+  sheet a page's height less the notes on it on every page but the first of what holds the sheet,
+  and in a table's cell less still on the last, so the sheet adds the notes back and keeps the most
+  it has seen: a height that went down again would set typst going back and forth. It takes the room
+  of a page to be its own, so where typst shares that out, in `columns()` or beside something else
+  with notes, it leaves the sheet to typst, marked, for good: drawn a page at a time there it lost
+  rows off the page's foot. `sheet-notes.sh` fails on a note on another page than its row, on a row
+  lost or over a note, and on a page left while it has room for the next row: a new place a sheet
+  can stand goes into it.
 - **A footnote prints at the page's text size, not at its number's.** A part that measures the notes
   it holds, in text of another size, measures them at `_notes-size`, which reads it from where
   typst's last pass set them.
