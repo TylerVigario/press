@@ -260,6 +260,14 @@ repository has.
   so it takes `_led`, and `_led-end` comes after it, but never where it is taller than its page: at
   the end of a list, typst cannot tag it, and stops the build (typst/typst#8915). `part-heading.sh`
   fails on a heading left behind, and on that, and a new such part goes into it too.
+- **A group of units with notes takes its page's height from the last pass, not from the
+  `layout()` it is drawn in.** typst lays a page out again as it finds its notes, and gives what is
+  in a list or a grid less height each time. It knows a note by where its unit stands, so a group
+  split another way each time left the notes of each on the page, over no number, and typst wrote no
+  PDF. The height it keeps is the largest typst has given it, with the page's notes added back:
+  never one typst has not given, which set typst adding pages until it ran out of memory.
+  `units-notes.sh` fails on a note printed twice, a group that does not settle, and a page left
+  part empty.
 - **Each block that only holds a part together is written where it is used,** `block(.._bare, …)`.
   typst knows a block from one pass to the next by the line that made it and by how many that line
   made before it. Made by one function for every part, a block more in one part, as a part takes
