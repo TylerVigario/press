@@ -92,19 +92,6 @@
 // handwriting. A blank table row is otherwise only as tall as its inset, about 3 mm.
 #let _pen = 8mm
 
-// How far inside the page's `side`, top or bottom, its text area is, as typst places it: a relative
-// margin is of the page's height, and auto is typst's 2.5/21 of the page's shorter side. Read in
-// context.
-#let _text-edge(side) = {
-  let m = page.margin
-  let edge = if type(m) == dictionary { m.at(side, default: auto) } else { m }
-  if edge == auto { 2.5 / 21 * calc.min(page.width, page.height) } else {
-    // A length, a ratio or both, as one relative length.
-    let edge = 0% + edge
-    edge.ratio * page.height + edge.length.to-absolute()
-  }
-}
-
 // What is left of a page `full` tall, from here down, or from the place `at`, read in context. On
 // typst's first pass nothing has a place, and typst gives the paper's top corner for one, above the
 // page's text: there is never more left than a page, or a group a little taller than one would be
@@ -113,18 +100,19 @@
 // is less by already.
 #let _left(full, at: auto, above: 0pt) = {
   let at = if at == auto { here().position() } else { at }
-  calc.min(full, full - (at.y - _text-edge("top") - above))
+  calc.min(full, full - (at.y - _margin("top") - above))
 }
 
 // How much less than the page's text a page `full` tall is. Read in context.
-#let _short(full) = if page.height == auto { 0pt } else {
-  page.height - _text-edge("top") - _text-edge("bottom") - full
+#let _short(full) = {
+  let text-h = _text-height()
+  if text-h == auto { 0pt } else { text-h - full }
 }
 
 // How far down a page the part that starts at `start` starts on one after its first, by `tops()`,
 // or none where typst's last pass set it on one page.
 #let _seen(start, tops) = {
-  let on = tops().filter(p => p.page > start.page).map(p => p.y - _text-edge("top"))
+  let on = tops().filter(p => p.page > start.page).map(p => p.y - _margin("top"))
   if on != () { calc.max(0pt, calc.min(..on)) }
 }
 
@@ -160,8 +148,9 @@
 // notes are not all that `full` falls short by, and only chance makes them so.
 #let _page-full(full, less, above: 0pt) = {
   if above > 0pt { return full }
-  let text-h = page.height - _text-edge("top") - _text-edge("bottom")
-  if full < text-h and calc.abs((full + less() - text-h).pt()) < 0.1 { text-h } else { full }
+  let text-h = _text-height()
+  if text-h == auto or full >= text-h { return full }
+  if calc.abs((full + less() - text-h).pt()) < 0.1 { text-h } else { full }
 }
 
 // A table of any number of columns, two or twenty: `#sheet((auto, 1fr), ([Item], [Amount]), ..)`.

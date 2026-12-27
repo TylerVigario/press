@@ -257,6 +257,13 @@ repository has.
   table's cell is not reckoned so: typst leaves a head repeated above it out of the height it gives.
   `padded-room.sh` holds a part in a padded block to where it stands on a page as much shorter: a
   new such part goes into it.
+- **A part reads its page's size from `_page-size`, never from `page`.** typst gives a page turned
+  with `flipped: true` the width and height it had before it was turned. A part that took them so
+  stopped a banner short of the paper's edge, and sent a sheet's footnotes to another page than
+  their rows. A margin comes from `_margin`, a bleed from `_bleed` and the height of a page's text
+  from `_text-height`, which all read it there. `turned-page.sh` fails on a file in `lib/` that
+  reads the size itself, and on a part drawn otherwise on a turned page: a new part that reckons by
+  its page's size goes into it.
 - **A part that holds footnotes and is kept whole stands in a block of its own in the page.** typst
   sets the notes of all that fits a page first, and lays the page out again in the room they leave,
   and only a block kept whole, in no `layout()`, grid or other block, takes its notes with it to the
