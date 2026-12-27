@@ -813,19 +813,59 @@
 #let _whole = state("press-whole", 0)
 #let _held(body) = _whole.update(n => n + 1) + body + _whole.update(n => n - 1)
 
+// A block that only holds a part together: it takes nothing a document sets for every block.
+#let _bare(..given) = block(inset: 0pt, outset: 0pt, fill: none, stroke: none, ..given)
+
+// The footnotes typst's last pass set between two places, but for a note's second mark, which
+// prints no note of its own; the room they take at a page's foot, `width` wide, each with the gap
+// over it; the room the rule over the first takes; and all of that, for a page that holds them
+// alone.
+#let _notes(from, to) = query(selector(footnote).after(from).before(to))
+  .filter(f => type(f.body) != label)
+#let _notes-height(notes, width) = notes.map(f => footnote.entry.gap.to-absolute()
+  + measure(footnote.entry(f), width: width).height).sum(default: 0pt)
+#let _notes-rule(width) = {
+  footnote.entry.clearance.to-absolute() + measure(footnote.entry.separator, width: width).height
+}
+#let _foot(notes, width) = {
+  if notes == () { 0pt } else { _notes-rule(width) + _notes-height(notes, width) }
+}
+
 // _fit(part, breakable, made): the block `made(breakable)` gives, where breakable is auto
 // kept whole where it fits on a page and let break where it is taller than one, as a sheet's
 // row is. A page's height is the height of the region it is laid out in; measured, as inside
 // units(), the page has no end, and the block is kept whole. true and false are passed as they
 // are.
+//
+// Its footnotes stay with it, and it fits on a page where they do too. typst sets the notes of all
+// that fits a page first, and lays the page out again in the room they leave. A part that no longer
+// fits then starts the next page and leaves its notes on the one before (typst/typst#5314), unless
+// it is a block kept whole that stands in the page itself, which typst moves with them. A layout()
+// is none, so one that holds notes, by typst's last pass, is set in such a block.
 #let _fit(part, breakable, made) = {
   assert(breakable in (auto, true, false),
     message: part + "(breakable:) takes auto, true or false; got " + repr(breakable))
   let drawn(over) = if over { made(true) } else { _held(made(false)) }
-  if breakable != auto { drawn(breakable) } else {
+  if breakable != auto { return drawn(breakable) }
+  context {
+    let me = here()
     // In a block kept whole a part is kept whole too, and is not measured again.
-    layout(region => drawn(_whole.get() == 0
-      and measure(block(width: region.width, made(false))).height > region.height))
+    let held = _whole.get() > 0
+    let mine(name) = query(selector(name).after(me)).find(m => m.value == me)
+    // typst takes a layout() whose function holds something new for another, and nothing in it has
+    // a place yet, so the function finds the notes for itself.
+    let notes() = {
+      let end = if not held and query(footnote) != () { mine(<press-fit-end>) }
+      if end == none { () } else { _notes(me, end.location()) }
+    }
+    let alone = notes() != () and mine(<press-fit-over>) == none
+    _bare(breakable: not alone, layout(region => {
+      let over = (not held and measure(block(width: region.width, made(false))).height
+        + _foot(notes(), region.width) > region.height)
+      if over [#metadata(me)<press-fit-over>]
+      drawn(over)
+    }))
+    [#metadata(me)<press-fit-end>]
   }
 }
 
@@ -999,11 +1039,14 @@
   if height != auto { (header: _margin("top"), footer: height - _margin("bottom")) }
 }
 
-// Whether what is in context sits in its page's header or footer.
+// Whether what is in context sits in its page's header or footer. On typst's first pass nothing has
+// a place, and typst gives the paper's top corner for one: it is taken to be in the text, where most
+// is.
 #let _in-furniture() = {
   let furniture = _furniture()
   if furniture == none { return false }
-  let y = here().position().y
+  let (x, y, ..) = here().position()
+  if x == 0pt and y == 0pt { return false }
   y < furniture.header or y > furniture.footer
 }
 

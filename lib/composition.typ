@@ -104,6 +104,16 @@
   }
 }
 
+// What is left of a page `full` tall, from here down, or from the place `at`, read in context. On
+// typst's first pass nothing has a place, and typst gives the paper's top corner for one, above the
+// page's text: there is never more left than a page, or a group a little taller than one would be
+// laid out as one that fits, and typst, which gives up after five passes, would have one fewer to
+// settle it in.
+#let _left(full, at: auto) = {
+  let at = if at == auto { here().position() } else { at }
+  calc.min(full, full - (at.y - _text-top()))
+}
+
 // A table of any number of columns, two or twenty: `#sheet((auto, 1fr), ([Item], [Amount]), ..)`.
 //
 // `cols` is passed through to `table.columns` so the document keeps control of
@@ -346,9 +356,7 @@
       let tall = set-cells(false).enumerate().map(((i, l)) =>
         measure(block(width: w, part(l, last: i == lines.len() - 1))).height - head-h)
       // What is left of the page the sheet starts on.
-      let first = if endless { full } else {
-        full - (here().position().y - _text-top())
-      }
+      let first = if endless { full } else { _left(full) }
 
       // The page each row lands on, filling as typst's columns do: a column takes rows while they
       // fit, and the sheet moves on from a column too short for its header and first row. A row
@@ -556,52 +564,79 @@
   [#metadata(none)<press-signature-end>]
 })
 
-// Lay out a set of units. This sets no page; it owns only how a GROUP packs,
-// which is the one thing every document was re-deriving by hand.
+// The units of a group in columns, "stacks" as units() describes it, read in context.
 //
-// `across` is how many columns they are in, two unless it says otherwise and one for `across: 1`,
-// `gutter` apart, as sheet(across:)'s are. `pack` is how they fill them:
-//
-//   "stacks"  the units in the order given, down each column and then the next,
-//             split between units where the tallest column's MEASURED height is the
-//             shortest it can be and the columns, so held, are most nearly level;
-//             where two splits are as level, an earlier column is the longer.
-//             Nothing is padded to match a neighbour, which is the failure of a row
-//             grid: a row is as tall as its tallest cell, so a short unit beside a
-//             long one leaves the gap under it. A group that runs past its page
-//             fills each page's columns in turn, as sheet(across:) does, and its
-//             last page is split as a group that fits is. There a unit is kept
-//             whole where it fits in a column, and let break where it is taller
-//             than one.
-//   "grid"    row-major cells. Keeps units aligned across a row — correct when
-//             the pairing means something, and the source of that gap when it
-//             does not.
-//
-// Balancing measures at the real column width inside `layout`, because a unit's
-// height depends on where it wraps. Counting source lines guesses at that and is
-// wrong wherever prose wraps differently from markup.
-#let units(..items, pack: "stacks", across: 2, gutter: 9pt, spacing: 6pt) = {
-  // Fail on an unknown value rather than falling through. `pack: "stack"` would
-  // otherwise render the default and look deliberate, which is the failure mode
-  // press is meant to make loud.
-  assert(pack != "single", message: "units(pack: \"single\") is units(across: 1)")
-  assert(pack in ("stacks", "grid"),
-    message: "units(pack:) expects \"stacks\" or \"grid\"; got " + repr(pack))
-  assert(type(across) == int and across >= 1,
-    message: "units(across:) takes a number of columns, 1 or more; got " + repr(across))
-  let us = _positional("units", items)
-  // One column of units, `spacing` apart. Its gutter is the gap, as it is under "grid": units set
-  // one after another as blocks would take the paragraph gap around each as well.
-  let stack(col) = grid(columns: (1fr,), row-gutter: spacing, ..col)
-
-  if us.len() == 0 { return }
-  if across == 1 { return stack(us) }
-  if pack == "grid" {
-    return grid(columns: (1fr,) * across, gutter: gutter, row-gutter: spacing, ..us)
+// typst alone fills the columns of a group with no footnotes. Of one with some it would set all the
+// notes that fit a page first, and then move units that no longer fit above them to the next, away
+// from their notes, so press breaks its columns itself, by the room each unit's notes take. Which
+// notes are in which unit, typst knows only once it has laid them out: on its first pass, press
+// draws every group as one with none.
+#let _stacks(us, across, gutter, spacing) = {
+  let me = here()
+  // In a block kept whole a group is laid out as it is measured, in one piece.
+  let held = _whole.get() > 0
+  // A mark takes no room and names this group, and is found again on typst's next pass by its name
+  // and what it holds. What typst finds holding something new it takes for another, nowhere yet,
+  // and a layout() holds all its function uses from outside it: so a group reads its place from a
+  // mark, and its layout() finds that, and its notes, for itself, by functions that stay the same.
+  let mark(name, held: me) = place(left, [#metadata(held)#name])
+  let marks(name) = query(selector(name).after(me)).filter(m => m.value == me)
+    .map(m => m.location().position())
+  let start-of() = marks(<press-units-start>).at(0, default: (page: 1, x: 0pt, y: 0pt))
+  // Each unit's footnotes, between the mark it starts with and the next one's, the last of which
+  // closes the group. A block kept whole keeps its own.
+  let count = us.len()
+  let notes-of() = {
+    let ends = if held or query(footnote) == () { () } else {
+      query(selector(<press-unit>).after(me)).filter(m => m.value.group == me)
+        .map(m => m.location())
+    }
+    if ends.len() <= count { ((),) * count } else {
+      ends.windows(2).map(((from, to)) => _notes(from, to))
+    }
+  }
+  let us = us.enumerate().map(((i, u)) => [#metadata((group: me, unit: i))<press-unit>#u])
+  // The notes already on the page the group starts on, and those of a page's units and the rule
+  // over them, by the room each takes.
+  let before(width) = {
+    let page = start-of().page
+    _notes-height(query(selector(footnote).before(me)).filter(f => type(f.body) != label
+      and f.location().page() == page), width)
+  }
+  let foot(notes, width) = if notes == 0pt { 0pt } else { notes + _notes-rule(width) }
+  // Whether the group's first note is on a page before its number. A group on the next page has a
+  // page's room, and what it puts beside its first unit there can fit the page before too, until
+  // its notes do, and all of it moves on again without them. So it puts nothing there for a pass,
+  // and its first unit stays where it fits with its own notes, and is read from there.
+  let parted() = {
+    let note = notes-of().flatten().at(0, default: none)
+    note != none and query(footnote.entry).any(e => e.note.location() == note.location()
+      and e.location().page() < note.location().page())
   }
 
-  // pack == "stacks", guaranteed by the assert above.
-  layout(size => {
+  // How a group with notes is drawn, by its measure on the last pass. "whole", one that fits what
+  // is left of its page with its notes, in one block, which typst keeps with them, as _fit says;
+  // "led", one that runs past its page, its first unit in such a block and the rest from beside it
+  // on; or "run", one whose first unit is taller than a page with its notes, and breaks.
+  let how = {
+    let notes = notes-of()
+    let last = query(selector(<press-units-size>).after(me)).find(m => m.value.group == me)
+    if last == none or notes.all(n => n == ()) { "run" } else {
+      let (first, tallest, full, width) = last.value
+      let all = before(width) + _notes-height(notes.flatten(), width)
+      if first + _foot(notes.first(), width) > full { "run" }
+        else if count == 1 or tallest + foot(all, width) <= _left(full, at: start-of()) { "whole" }
+        else { "led" }
+    }
+  }
+  if how == "led" {
+    _bare(breakable: false, below: 0pt, grid(columns: (1fr,) * across, gutter: gutter,
+      mark(<press-units-start>) + _held(us.first())))
+  }
+
+  let drawn(size) = {
+    let (start, notes) = (start-of(), notes-of())
+    let noted = notes.any(n => n != ())
     // The gutter as a length, a percentage of it being of the width the group is set in.
     let given = 0pt + 0% + gutter
     let gutter = given.ratio * size.width + given.length.to-absolute()
@@ -610,9 +645,11 @@
     // A column's height on a full page, and on the page the group starts on, what is left of it.
     // Measured, as inside another group, or in a block kept whole, the height has no end, and the
     // group is one page.
-    let full = if _whole.get() > 0 { calc.inf * 1pt } else { size.height }
+    let full = if held { calc.inf * 1pt } else { size.height }
     let endless = full.pt() == calc.inf
-    let first = if endless { full } else { full - (here().position().y - _text-top()) }
+    let first = if endless { full } else if how == "led" and parted() {
+      hs.first() + foot(before(size.width) + _notes-height(notes.first(), size.width), size.width)
+    } else { _left(full, at: start) }
     // The gap between two units, as the grid below sets it: an em is of the text's size, and a
     // percentage of the height the group is set in, where that has an end.
     let given = 0pt + 0% + spacing
@@ -654,19 +691,25 @@
       }
       (tallest: least.last() * 1pt, starts: best.last().at(1))
     }
-    // The units, or their cells, of each column of a split, as a column of their own.
-    let split(cells, starts) = {
-      starts.zip(starts.slice(1) + (cells.len(),)).map(((i, j)) => stack(cells.slice(i, j)))
+    // One column of units, `spacing` apart. Its gutter is the gap: units set one after another as
+    // blocks would take the paragraph gap around each as well.
+    let stack(col) = grid(columns: (1fr,), row-gutter: spacing, ..col)
+    // Each column of a split, `made` of the units, or of their cells, it holds.
+    let columns-of(cells, starts, made) = {
+      starts.zip(starts.slice(1) + (cells.len(),)).map(((i, j)) => made(cells.slice(i, j)))
     }
     let whole = level(hs, across)
-    if endless or whole.tallest <= first + slack {
+    mark(<press-units-size>, held: (group: me, first: hs.first(), tallest: whole.tallest,
+      full: full, width: size.width))
+    if how == "whole" or not noted and (endless or whole.tallest <= first + slack) {
       // Its first unit is kept whole, so the group starts on the page that unit fits on, as one
       // that runs past its page does below. Were it to break, a group moved to the next page, where
       // it fits, would start on the page before again, where it does not, and typst would go from
       // one to the other and give up without settling it.
       let kept = block(width: 100%, breakable: false, _held(us.first()))
-      return grid(columns: (1fr,) * across, gutter: gutter, align: top,
-        ..split((kept,) + us.slice(1).map(_held), whole.starts))
+      grid(columns: (1fr,) * across, gutter: gutter, align: top,
+        ..columns-of((kept,) + us.slice(1).map(_held), whole.starts, stack))
+      return
     }
 
     // A group that runs past what is left of its page fills each page's columns in turn, as
@@ -680,57 +723,157 @@
     // takes the unit's padding again, and a line that does not fit at a column's end leaves its
     // room empty. So the unit after the last such one, at `after`, holds a mark at its top, and a
     // head drawn again in each column marks the column's top, which in a padded block is not the
-    // page's. A mark takes no room and names this group. The units from `after` on are split from
-    // where typst put it in the layout before, and until it has, they fill the columns too.
-    let after = hs.len()
-    while after > 0 and hs.at(after - 1) <= full + slack { after -= 1 }
-    let mark(name) = place(left, [#metadata(here())#name])
-    let cells = us.zip(hs).enumerate().map(((i, (u, h))) => {
-      let u = if i == after and i > 0 { mark(<press-units-after>) + u } else { u }
-      if h > full + slack { u } else { grid.cell(breakable: false, _held(u)) }
-    })
+    // page's. The units from `after` on are split from where typst put it in the layout before, and
+    // until it has, they fill the columns too.
+    let taken = notes.map(n => _notes-height(n, size.width))
+    let over = hs.zip(taken).map(((h, n)) => h + foot(n, size.width) > full + slack)
+    let after = us.len()
+    while after > 0 and not over.at(after - 1) { after -= 1 }
+    // A first unit drawn already leaves its room here, unless it filled its page and the rest
+    // starts on the next.
+    let beside = how == "led" and marks(<press-units-rest>).all(p => p.page == start.page)
+    let next = if how == "led" and not beside { 1 } else { 0 }
+    let cells = us.enumerate().map(((i, u)) => grid.cell(
+      breakable: if over.at(i) { auto } else { false }, {
+        if i == after and i > 0 { mark(<press-units-after>) }
+        if i == 0 and beside { block(height: hs.first()) }
+          else if over.at(i) { u } else { _held(u) }
+      }))
+
+    // Where the units from `i` on start, up to the first that breaks: each one's page, 0 the
+    // group's own, its column, 0 the first read, and how far down it. They fill as typst's columns
+    // do, from `at`, where typst put the first of them, or from what is left of the group's page: a
+    // column takes units while they fit, and a unit that does not fit starts the next one. `notes`
+    // is what the notes on the page so far take, and every column on it ends above them.
+    let fill(i, at, notes, placed: true) = {
+      let ((leaf, col, down), notes, placed) = (at, notes, placed)
+      let (tallest, out) = (down, ())
+      for i in range(i, us.len()) {
+        let h = hs.at(i)
+        while not placed and not over.at(i) and (leaf == 0 or down > 0pt or col > 0) {
+          let room = (if leaf == 0 { first } else { full }) + slack - foot(notes + taken.at(i),
+            size.width)
+          if calc.max(tallest, down + h) <= room { break }
+          (leaf, col, tallest, notes) = if col + 1 < across and calc.max(tallest, h) <= room {
+            (leaf, col + 1, tallest, notes)
+          } else { (leaf + 1, 0, 0pt, 0pt) }
+          down = 0pt
+        }
+        out.push((leaf, col, down))
+        if over.at(i) { break }
+        (placed, tallest, notes) = (false, calc.max(tallest, down + h), notes + taken.at(i))
+        down += h + gap-h
+      }
+      out
+    }
+    // The last page's units, of those from `i` on, are split between its columns as a group that
+    // fits is. The first of them starts at the top of a column, or under the tail of a unit taller
+    // than one, which the column holds above it, and they are split between that column and the
+    // ones after it. `t` is the first of them.
+    let ended(i, at) = {
+      let t = at.position(a => a.at(0) == at.last().at(0))
+      let (leaf, col, lead) = at.at(t)
+      let (starts,) = level(hs.slice(i + t), across - col, lead: lead)
+      (i + t, at.slice(0, t) + range(at.len() - t).map(k =>
+        (leaf, col + starts.filter(s => s <= k).len() - 1, 0pt)))
+    }
+    // The unit each column starts with, from the first, which runs on from the units before it:
+    // every column where the group has notes, one of no units among them, and otherwise the last
+    // page's, which typst fills up to there.
+    let starts() = {
+      let starts = (next,)
+      // The columns that start with the units from `i` on, placed `at`, after the column `from`.
+      let breaks(i, at, from) = {
+        let (t, at) = if i >= after { ended(i, at) } else { (i, at) }
+        let (i, at, from) = if noted { (i, at, from) } else { (t, at.slice(t - i), at.at(t - i)) }
+        for (k, a) in at.enumerate() {
+          (i + k,) * ((a.at(0) - from.at(0)) * across + a.at(1) - from.at(1))
+          from = a
+        }
+      }
+      if noted or after == 0 {
+        let taken = if noted and next == 0 { before(size.width) } else { 0pt }
+        let at = fill(next, (next, 0, 0pt), taken, placed: how == "led")
+        starts += breaks(next, at, (next, 0))
+      }
+      if after in range(1, us.len()) {
+        let p = marks(<press-units-after>).at(0, default: none)
+        let top = marks(<press-units-top>).find(t => p != none and t.page == p.page and t.x == p.x)
+        if top == none { return starts }
+        let leaf = p.page - start.page
+        let col = int(calc.round((p.x - start.x) / (w + gutter)))
+        if _dir() == rtl { col = across - 1 - col }
+        // In a page's own columns the group runs on beside itself, in none of its own.
+        if col not in range(across) { return starts }
+        let tail = _notes-height(notes.slice(0, after).flatten().filter(f =>
+          f.location().page() == p.page), size.width)
+        if noted and leaf == 0 { tail += before(size.width) }
+        starts += breaks(after, fill(after, (leaf, col, p.y - top.y), tail), (leaf, col))
+      }
+      starts
+    }
+    // Drawn by one line, whatever starts where. typst knows a part from one pass to the next by the
+    // line that made it, so a unit another line drew, once the group knows where its last page is,
+    // would have no place for a pass, and a sheet in it would be laid out anew from the paper's top.
     let run-on(col) = grid(columns: (1fr,), row-gutter: (0pt, spacing),
       grid.header(mark(<press-units-top>)), ..col)
-    let filled = columns(across, gutter: gutter, run-on(cells))
-    if after == hs.len() { return filled }
-    // The page that unit starts on, 0 the group's own, its column, 0 the first read, and how far
-    // down it.
-    let (leaf, col, start) = (0, 0, 0pt)
-    if after > 0 {
-      let placed(name) = query(name).filter(m => m.value == here()).map(m => m.location().position())
-      let p = placed(<press-units-after>).at(0, default: none)
-      let top = placed(<press-units-top>).find(t => p != none and t.page == p.page and t.x == p.x)
-      if top == none { return filled }
-      let o = here().position()
-      leaf = p.page - o.page
-      col = int(calc.round((p.x - o.x) / (w + gutter)))
-      if _dir() == rtl { col = across - 1 - col }
-      // In a page's own columns the group runs on beside itself, in none of its own.
-      if col not in range(across) { return filled }
-      start = p.y - top.y
-    }
-    // Where it and each unit after it start, filling as typst's columns do: a column takes units
-    // while they fit, and a unit that does not fit starts the next one.
-    let room(leaf) = if leaf == 0 { first } else { full }
-    let at = ()
-    for (i, h) in hs.slice(after).enumerate() {
-      let there = i == 0 and after > 0
-      while not there and start + h > room(leaf) + slack and (start > 0pt or leaf == 0) {
-        (leaf, col) = if col + 1 < across { (leaf, col + 1) } else { (leaf + 1, 0) }
-        start = 0pt
-      }
-      at.push((leaf, col, start))
-      start += h + gap-h
-    }
-    // The last page's units are split between its columns as a group that fits is. The first of
-    // them starts at the top of a column, or under the tail of a unit taller than one, which the
-    // column holds above it, and they are split between that column and the ones after it.
-    let t = at.position(a => a.at(0) == leaf)
-    let (_, from, lead) = at.at(t)
-    let (starts,) = level(hs.slice(after + t), across - from, lead: lead)
-    // The first column of the split runs on from the units before it.
-    let starts = starts.slice(1).map(i => after + t + i)
-    columns(across, gutter: gutter, (run-on(cells.slice(0, starts.at(0, default: cells.len()))),
-      ..if starts.len() > 0 { split(cells, starts) }).join(colbreak()))
-  })
+    if beside { v(-hs.first()) }
+    columns(across, gutter: gutter, columns-of(cells, starts(), run-on).join(colbreak()))
+  }
+  _bare(breakable: how != "whole", ..if how == "led" { (above: 0pt) }, layout(size =>
+    mark(if how == "led" { <press-units-rest> } else { <press-units-start> }) + drawn(size)))
+  [#metadata((group: me, unit: us.len()))<press-unit>]
+}
+
+// Lay out a set of units. This sets no page; it owns only how a GROUP packs,
+// which is the one thing every document was re-deriving by hand.
+//
+// `across` is how many columns they are in, two unless it says otherwise and one for `across: 1`,
+// `gutter` apart, as sheet(across:)'s are. `pack` is how they fill them:
+//
+//   "stacks"  the units in the order given, down each column and then the next,
+//             split between units where the tallest column's MEASURED height is the
+//             shortest it can be and the columns, so held, are most nearly level;
+//             where two splits are as level, an earlier column is the longer.
+//             Nothing is padded to match a neighbour, which is the failure of a row
+//             grid: a row is as tall as its tallest cell, so a short unit beside a
+//             long one leaves the gap under it. A group that runs past its page
+//             fills each page's columns in turn, as sheet(across:) does, and its
+//             last page is split as a group that fits is. There a unit is kept
+//             whole where it fits in a column, and let break where it is taller
+//             than one.
+//   "grid"    row-major cells. Keeps units aligned across a row — correct when
+//             the pairing means something, and the source of that gap when it
+//             does not. A row is kept whole where it fits on a page, and let
+//             break where it is taller than one.
+//
+// A unit's footnotes go on the page it is on, and take their room there: a column holds the units
+// that fit above the notes of every column beside it.
+//
+// Balancing measures at the real column width inside `layout`, because a unit's
+// height depends on where it wraps. Counting source lines guesses at that and is
+// wrong wherever prose wraps differently from markup.
+#let units(..items, pack: "stacks", across: 2, gutter: 9pt, spacing: 6pt) = {
+  // Fail on an unknown value rather than falling through. `pack: "stack"` would
+  // otherwise render the default and look deliberate, which is the failure mode
+  // press is meant to make loud.
+  assert(pack != "single", message: "units(pack: \"single\") is units(across: 1)")
+  assert(pack in ("stacks", "grid"),
+    message: "units(pack:) expects \"stacks\" or \"grid\"; got " + repr(pack))
+  assert(type(across) == int and across >= 1,
+    message: "units(across:) takes a number of columns, 1 or more; got " + repr(across))
+  let us = _positional("units", items)
+  if us.len() == 0 { return }
+  if across > 1 and pack == "stacks" { return context _stacks(us, across, gutter, spacing) }
+  // One under another, each in the page itself and in no grid, which would part a unit from its
+  // footnotes, as _fit says. The gap between two is a weak one, which takes the place of the
+  // paragraph gap round each.
+  let rows = if across == 1 { us } else if us.any(u => u.func() == grid.cell) {
+    // A cell can span rows, so typst's grid places them.
+    (grid(columns: (1fr,) * across, gutter: gutter, row-gutter: spacing, ..us),)
+  } else {
+    us.chunks(across).map(row => _fit("units", auto, b => block(width: 100%, breakable: b,
+      grid(columns: (1fr,) * across, gutter: gutter, ..row))))
+  }
+  parbreak() + rows.join(v(spacing, weak: true)) + parbreak()
 }
