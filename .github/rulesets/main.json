@@ -247,6 +247,9 @@
             "context": "A group of units settles on the page its first unit fits on"
           },
           {
+            "context": "A part in a padded block fills its page as it does outside one"
+          },
+          {
             "context": "A sheet across columns reads down each in turn, its last page balanced"
           },
           {
@@ -497,6 +500,9 @@
           },
           {
             "context": "A group of units settles on the page its first unit fits on, on the oldest toolchain"
+          },
+          {
+            "context": "A part in a padded block fills its page as it does outside one, on the oldest toolchain"
           },
           {
             "context": "A sheet across columns reads down each in turn, its last page balanced, on the oldest toolchain"

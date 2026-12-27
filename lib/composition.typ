@@ -109,17 +109,38 @@
 // typst's first pass nothing has a place, and typst gives the paper's top corner for one, above the
 // page's text: there is never more left than a page, or a group a little taller than one would be
 // laid out as one that fits, and typst, which gives up after five passes, would have one fewer to
-// settle it in.
-#let _left(full, at: auto) = {
+// settle it in. `above` is how much of each page is above the part, as _above has it, which `full`
+// is less by already.
+#let _left(full, at: auto, above: 0pt) = {
   let at = if at == auto { here().position() } else { at }
-  calc.min(full, full - (at.y - _text-edge("top")))
+  calc.min(full, full - (at.y - _text-edge("top") - above))
+}
+
+// How much of each page is above a part that starts at `start`, in a block with padding or a page's
+// fixed height: typst gives such a part a page `full` tall, less than the page's text by what is
+// above the part and what is below it, and does not say which. A part that ran on to another page
+// on typst's last pass shows it, by where its columns start there: `tops()`, each a place. One that
+// did not fits where it is, or typst has yet to place it, so all of it is taken to be above, or
+// what the part gives as `unseen`: a part with notes, which can make `full` less themselves, gives
+// what it last saw. A table's head repeated above the part is not in `full`, which then says
+// nothing of it. Read in context.
+#let _above(full, start, tops, unseen: auto) = {
+  if page.height == auto { return 0pt }
+  let less = page.height - _text-edge("top") - _text-edge("bottom") - full
+  if less.pt() < 0.01 { return 0pt }
+  let seen = tops().filter(p => p.page > start.page).map(p => p.y - _text-edge("top"))
+  if seen == () { return if unseen == auto { less } else { calc.min(unseen, less) } }
+  let above = calc.max(0pt, calc.min(..seen))
+  if above.pt() < less.pt() + 0.01 { above } else { 0pt }
 }
 
 // The page's height where typst last gave a part `full`, on a page whose notes took `less()`, which
 // is read only where `full` falls short. On a page after its first, what typst breaks itself, a
 // list or a grid, is given the page's height less the notes on it, where on its first, and in the
-// page itself, it is given it all.
-#let _page-full(full, less) = {
+// page itself, it is given it all. In a block with something `above` the part on each page, the
+// notes are not all that `full` falls short by, and only chance makes them so.
+#let _page-full(full, less, above: 0pt) = {
+  if above > 0pt { return full }
   let text-h = page.height - _text-edge("top") - _text-edge("bottom")
   if full < text-h and calc.abs((full + less() - text-h).pt()) < 0.1 { text-h } else { full }
 }
@@ -463,6 +484,13 @@
     specs.enumerate().map(((x, c)) => if c == auto { known.at(x) } else { c })
   }
 
+  // Where the sheet `me` set its columns' tops on typst's last pass, by the head each one has.
+  let tops-of(me) = query(selector(<press-sheet-edge>).after(me))
+    .filter(m => m.value.sheet == me and m.value.group == "head").map(m => {
+      let p = m.location().position()
+      p + (y: p.y - padding(inset).top)
+    })
+
   // The pages of a sheet whose rows hold footnotes, each as its columns' groups; none for typst to
   // break it, and "kept" where what holds it is kept whole, and nothing in it can break. Read in
   // context, by typst's last pass.
@@ -560,7 +588,7 @@
       let there = printed.slice(from-page(page-of(size-mark)), from-page(page-of(size-mark) + 1))
         .map(e => e.note)
       if there == () { 0pt } else { height-of(there) + rule }
-    })
+    }, above: _above(full, start, () => tops-of(me), unseen: 0pt))
 
     let w = ((width - gutter * (across - 1)) / across).to-absolute()
     let cols = widths(w)
@@ -596,7 +624,8 @@
     // its first row does not fit there with its own, the next page, where typst will move it.
     let start = (page: start.page, x: start.x, y: start.y - padding(inset).top - head-h)
     let before = height-of(above-it)
-    let room = _left(full, at: start)
+    let above = _above(full, start, () => tops-of(me))
+    let room = _left(full, at: start, above: above)
     if tall.first() > left(room, before + taken.first()) + slack { (room, before) = (full, 0pt) }
     let (pages, t) = ((), 0)
     while t < tall.len() {
@@ -650,6 +679,7 @@
         // every row fits, and the sheet is one page.
         let full = if _whole.get() > 0 { calc.inf * 1pt } else { region.height }
         let endless = full.pt() == calc.inf
+        let above = if endless { 0pt } else { _above(full, here().position(), () => tops-of(me)) }
         let head-h = measure(block(width: w, part((), last: false))).height
         // A footer typst repeats takes its room on every page, as the header does.
         let foot-h = if foot != none and foot.fields.at("repeat", default: true) {
@@ -698,7 +728,7 @@
           let tall = set-cells(false).enumerate().map(((i, l)) =>
             measure(block(width: w, part(l, last: i == lines.len() - 1))).height - head-h)
           // What is left of the page the sheet starts on.
-          let first = if endless { full } else { _left(full) }
+          let first = if endless { full } else { _left(full, above: above) }
 
           // The page each row lands on, filling as typst's columns do: a column takes rows while
           // they fit, and the sheet moves on from a column too short for its header and first row. A
@@ -940,8 +970,12 @@
       let page = last.location().page()
       _foot(query(footnote.entry).filter(e => e.location().page() == page).map(e => e.note),
         last.value.width)
-    }))
+    }, above: last.value.above))
   }
+
+  // What is above the group on each page, by where its columns started on the last pass.
+  let above(full, unseen: auto) = _above(full, start-of(), () => marks(<press-units-top>),
+    unseen: unseen)
 
   // How a group with notes is drawn, by its measure on the last pass. "whole", one that fits what
   // is left of its page with its notes, in one block, which typst keeps with them, as _fit says;
@@ -951,10 +985,11 @@
     let notes = notes-of()
     let last = sized()
     if last == none or notes.all(n => n == ()) { "run" } else {
-      let (first, tallest, full, width) = last
+      let (first, tallest, full, width, ..) = last
       let all = before(width) + _notes-height(notes.flatten(), width)
       if first + _foot(notes.first(), width) > full { "run" }
-        else if count == 1 or tallest + foot(all, width) <= _left(full, at: start-of()) { "whole" }
+        else if count == 1 or tallest + foot(all, width) <= _left(full, at: start-of(),
+          above: above(full, unseen: last.above)) { "whole" }
         else { "led" }
     }
   }
@@ -984,9 +1019,12 @@
     let endless = region-h.pt() == calc.inf
     let last = if noted and not endless { sized() }
     let full = if last == none { region-h } else { last.full }
+    let above = if endless { 0pt } else {
+      above(full, unseen: if last == none { auto } else { last.above })
+    }
     let first = if endless { full } else if how == "led" and parted() {
       hs.first() + foot(before(size.width) + _notes-height(notes.first(), size.width), size.width)
-    } else { _left(full, at: start) }
+    } else { _left(full, at: start, above: above) }
     // The gap between two units, as the grid below sets it: an em is of the text's size, and a
     // percentage of the height the group is set in, where that has an end.
     let given = 0pt + 0% + spacing
@@ -1028,9 +1066,14 @@
       }
       (tallest: least.last() * 1pt, starts: best.last().at(1))
     }
-    // One column of units, `spacing` apart. Its gutter is the gap: units set one after another as
-    // blocks would take the paragraph gap around each as well.
-    let stack(col) = grid(columns: (1fr,), row-gutter: spacing, ..col)
+    // One column of units, `spacing` apart, under a mark at its top, which a head drawn again on
+    // each page is. Its gutter is the gap: units set one after another as blocks would take the
+    // paragraph gap around each as well. typst knows a part from one pass to the next by the line
+    // that made it, so every column is drawn by this one, whatever starts where. A unit another
+    // line drew, once the group knows where its last page is, would have no place for a pass, and a
+    // sheet in it would be laid out anew from the paper's top.
+    let stack(col) = grid(columns: (1fr,), row-gutter: (0pt, spacing),
+      grid.header(mark(<press-units-top>)), ..col)
     // Each column of a split, `made` of the units, or of their cells, it holds.
     let columns-of(cells, starts, made) = {
       starts.zip(starts.slice(1) + (cells.len(),)).map(((i, j)) => made(cells.slice(i, j)))
@@ -1038,7 +1081,7 @@
     let whole = level(hs, across)
     mark(<press-units-size>, held: (group: me, first: hs.first(), tallest: whole.tallest,
       full: if last == none { region-h } else { calc.max(region-h, last.full) },
-      width: size.width))
+      width: size.width, above: if last == none { 0pt } else { above }))
     if how == "whole" or not noted and (endless or whole.tallest <= first + slack) {
       // Its first unit is kept whole, so the group starts on the page that unit fits on, as one
       // that runs past its page does below. Were it to break, a group moved to the next page, where
@@ -1150,13 +1193,8 @@
       }
       starts
     }
-    // Drawn by one line, whatever starts where. typst knows a part from one pass to the next by the
-    // line that made it, so a unit another line drew, once the group knows where its last page is,
-    // would have no place for a pass, and a sheet in it would be laid out anew from the paper's top.
-    let run-on(col) = grid(columns: (1fr,), row-gutter: (0pt, spacing),
-      grid.header(mark(<press-units-top>)), ..col)
     if beside { v(-hs.first()) }
-    columns(across, gutter: gutter, columns-of(cells, starts(), run-on).join(colbreak()))
+    columns(across, gutter: gutter, columns-of(cells, starts(), stack).join(colbreak()))
   }
   let given = if how == "whole" { _led } else if how == "led" { (above: 0pt) }
   block(.._bare, breakable: true, ..given, layout(size =>

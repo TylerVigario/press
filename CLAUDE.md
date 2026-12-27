@@ -249,6 +249,14 @@ repository has.
   line that made it, so a group that runs past its page is drawn by one line, whatever its columns
   start with, or all it holds has no place again for a pass. `units-settle.sh` counts the passes
   and fails on more: a new such part goes into it too.
+- **In a block with padding, a page is less by what is above the part and what is below it,** and
+  typst gives only the two together. A part's place on its page is already below what is above it,
+  so one that took its place off that height took the padding above off twice, and left room for a
+  unit or a row at the foot of a page. A part gives `_left` what is `_above` it, which it reads from
+  where its columns start on a page after its first, so each column marks its top. A group in a
+  table's cell is not reckoned so: typst leaves a head repeated above it out of the height it gives.
+  `padded-room.sh` holds a part in a padded block to where it stands on a page as much shorter: a
+  new such part goes into it.
 - **A part that holds footnotes and is kept whole stands in a block of its own in the page.** typst
   sets the notes of all that fits a page first, and lays the page out again in the room they leave,
   and only a block kept whole, in no `layout()`, grid or other block, takes its notes with it to the
