@@ -28,15 +28,14 @@
   [#metadata(none)<press-letterhead>]
   set text(..if face != auto { (font: face) })
   let items = _positional("letterhead", contact)
+  let rule = _rule(rule-stroke, rule-mid)
   stack(spacing: gap,
     text(size: size, weight: weight, fill: fill, _writer()),
     ..if items.len() > 0 {
       (text(size: contact-size, fill: contact-fill,
         items.join(_between(text(fill: dot-fill, sym.dot.c), ..items))),)
     },
-    ..if rule-stroke != none {
-      (line(length: 100%, stroke: _stroked(rule-stroke, rule-mid)),)
-    },
+    ..if rule != none { (rule,) },
   )
 })
 

@@ -634,6 +634,7 @@ and its text's colour is a piece's, `body-fill`; in a part that is only text, `c
 follows the part's tone or its `color`: a callout's `fill: auto` is its tone's tint. A stroke takes
 any form typst takes, a dictionary of sides among them, `(start: 2pt + red)`, which draws none on a
 side it leaves out, and one given a width alone is drawn in the colour the part draws that line in.
+Given `none`, as in `title-block.with(rule-stroke: none)`, a part draws no line.
 One of press's colours given is drawn as the calibration sets it, and a line no thinner than its
 floor; a colour of the document's own is drawn as given. On a fill of the document's own, a part
 sets press's inks and highlighted code at 4.5:1 or more on it, as on press's tints; on a fill so

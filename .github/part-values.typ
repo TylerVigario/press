@@ -1,6 +1,7 @@
 // part-values.typ — each value a part draws with, given as an argument, for .github/part-values.sh.
 // Each case is a part drawn twice, on a page of its own: with its defaults, and with one argument
 // given, a colour in #e4007c, named for where the part draws it: as text, as a fill or as a stroke.
+// A line is given twice more, as none and as no side, which draw none.
 // The pages after them draw parts given press's colours, which the calibration --input calibration=
 // names sets, press's own (own), an ink of 6 (ink-6), a fill of 1.5 (fill-1.5) or rules of 1pt
 // (rule-1); colours of the document's own, drawn as given; a heading part in a section's colour;
@@ -49,6 +50,7 @@
   src: a => src("k", ..a),
   footer: a => footer(status: [draft], ..a),
   writein: a => writein(2, label: [Label], ..a),
+  checkbox: a => [#checkbox(..a) Tick],
   link-note: a => { show link: link-note.with(..a); link("https://example.org/a")[A link] },
   heading-band: a => { show heading.where(level: 1): heading-band.with(..a); heading[Band] },
   heading-label: a => {
@@ -129,6 +131,7 @@
   ("footer", "size", 14pt, ()), ("footer", "fill", mag, ("text",)), ("footer", "gutter", 5in, ()),
   ("writein", "label-size", 14pt, ()), ("writein", "label-fill", mag, ("text",)),
   ("writein", "stroke", 1pt + mag, ("stroke",)),
+  ("checkbox", "stroke", 1pt + mag, ("stroke",)),
   ("link-note", "fill", mag, ("text", "stroke")), ("link-note", "stroke", 1pt + mag, ("stroke",)),
   ("link-note", "offset", 4pt, ()), ("link-note", "note", false, ()),
   ("heading-band", "fill", mag, ("fill",)), ("heading-band", "body-fill", mag, ("text",)),
@@ -184,6 +187,11 @@
     let record = (kind: "case", part: part, arg: arg, where: where, colour: hex(mag))
     drawn(part, (:), record + (variant: "default"))
     drawn(part, ((arg): value), record + (variant: "given"))
+    // A line given as none, or by its sides with none of them, is not drawn.
+    if arg.ends-with("stroke") {
+      drawn(part, ((arg): none), record + (variant: "none"))
+      drawn(part, ((arg): (:)), record + (variant: "no side"))
+    }
   }
 }
 // press's colours as the calibration sets them, where it changes them, and none of the colour it
@@ -311,8 +319,6 @@
   page(height: auto, [#context [#metadata((page: here().page(), kind: "on-fill", part: part,
     fill: hex(grey)))<part-value>]#made])
 }
-// A part given no line draws none.
-#page(height: auto, [#letterhead(rule-stroke: none) #signature(name: [Pat Example], stroke: none)])
 #page(height: auto, [#callout(fill: navy)[Body] #code-with(fill: none)
   #callout(fill: gradient.linear(ok-tint, warn-tint))[Body]])
 // A sheet's blank row is blank-height tall, whatever a cell's padding: compiling asserts it.

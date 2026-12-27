@@ -453,6 +453,13 @@
 }
 #let _stroked(given, colour) = _stroked-in(_presets(), given, colour)
 
+// The rule a part draws across itself, in a stroke a document may give it, as _stroked draws it, or
+// none where that is no stroke, which typst's line() does not take. A part leaves out with its rule
+// the room it sets the rule in.
+#let _rule(given, colour) = if given not in (none, (:)) {
+  context line(length: 100%, stroke: _stroked(given, colour))
+}
+
 // A template's calibration, applied to all it sets: its bands recorded for the audit, the
 // calibration for press's functions, and each of press's inks it darkens set in that ink as the
 // calibration darkens it. An ink is set where its text is, so a document's own text in one of
@@ -518,9 +525,12 @@
     text(size: meta-size, fill: meta-fill, meta), gutter)
   // The rule clears the title's descenders: it sits as far under the face's descender line as the
   // gap alone would put it under the baseline, and what follows moves down with it.
-  let depth = measure(title(top-edge: "baseline", bottom-edge: "descender")[g]).height
-  v(-3pt + depth)
-  line(length: 100%, stroke: _stroked(rule-stroke, color))
+  let rule = _rule(rule-stroke, color)
+  if rule != none {
+    let depth = measure(title(top-edge: "baseline", bottom-edge: "descender")[g]).height
+    v(-3pt + depth)
+    rule
+  }
 })
 
 #let tones = (
@@ -635,8 +645,8 @@
   let shape = _section-shape()
   if shape != none [#_shape(shape, fill)#h(0.35em)]
   eyebrow(it.body, color: fill, caps: caps, size: size, weight: weight, tracking: tracking)
-  v(-2pt)
-  line(length: 100%, stroke: _stroked(rule-stroke, rule-hair))
+  let rule = _rule(rule-stroke, rule-hair)
+  if rule != none { v(-2pt) + rule }
   v(3pt)
 })
 
@@ -1221,11 +1231,11 @@
 #let colophon(body, size: sz.micro, fill: ink-faint, style: "italic",
   rule-stroke: 0.5pt + rule-hair, gap: part-gap) = {
   // The hairline is a sticky block, which typst keeps with the words after it, so a page never
-  // ends on the rule alone. The gap under it is the part's own, as inside every other part.
-  block(sticky: true, below: gap, {
-    v(4pt)
-    context line(length: 100%, stroke: _stroked(rule-stroke, rule-hair))
-    v(2pt)
+  // ends on the rule alone. The gap under it is the part's own, as inside every other part. With
+  // no rule the block is empty, and only sets the words apart from the paragraph before them.
+  let rule = _rule(rule-stroke, rule-hair)
+  block(sticky: true, below: if rule == none { 0pt } else { gap }, if rule != none {
+    v(4pt) + rule + v(2pt)
   })
   text(size: size, fill: fill, style: style)[#body]
 }
@@ -1456,7 +1466,7 @@
     set text(bottom-edge: "descender")
     _sides(text(size: size, weight: weight, fill: _cal(fill), if own != none { _again(own.body) }),
       text(size: meta-size, fill: _cal(meta-fill), meta), gutter)
-    line(length: 100%, stroke: _stroked(rule-stroke, color))
+    _rule(rule-stroke, color)
   })
 }
 
