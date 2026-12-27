@@ -3,13 +3,14 @@
 # part given one draws otherwise than with its defaults, a colour it was given where it says it
 # draws it, as text, a fill or a stroke. One of press's colours given is drawn as the calibration
 # sets it, and a colour of the document's own as given, and a heading part in a section's colour
-# where its fill is auto; a line given thinner than the calibration's floor is drawn at it; a
-# value given two ways, as a sheet's padding given by axis and given by side, press's where it
-# leaves one out, is drawn the same; and each glyph a part sets on a fill of the document's own
-# reads 4.5:1 on it. A link a document's own link-note draws, under a template that installs
-# link-note too, is drawn once, as the template alone draws it. A template given a value it sets
-# its head with draws its head otherwise than with its defaults, and a list of sources given one
-# it draws its label with draws otherwise, a colour where it sets its label.
+# where its fill is auto; a line given thinner than the calibration's floor is drawn at it, and one
+# given as none is not drawn, by any part in lib/ that takes a line; a value given two ways, as a
+# sheet's padding given by axis and given by side, press's where it leaves one out, is drawn the
+# same; and each glyph a part sets on a fill of the document's own reads 4.5:1 on it. A link a
+# document's own link-note draws, under a template that installs link-note too, is drawn once, as
+# the template alone draws it. A template given a value it sets its head with draws its head
+# otherwise than with its defaults, and a list of sources given one it draws its label with draws
+# otherwise, a colour where it sets its label.
 #
 #   sh .github/part-values.sh
 #
@@ -33,8 +34,8 @@ py=${PRESS_PYTHON:-python3}
 mkdir "$tmp/alone"
 for given in brief:none brief:gap brief:gutter recipe:none recipe:gap letter:none \
     letter:letterhead resume:none resume:headline-size resume:contact-size resume:contact-fill \
-    resume:dot-fill resume:rule-stroke sources:none sources:color sources:caps \
-    sources:label-size sources:label-weight sources:label-tracking sources:gap; do
+    resume:dot-fill resume:rule-stroke resume:no-rule-stroke sources:none sources:color \
+    sources:caps sources:label-size sources:label-weight sources:label-tracking sources:gap; do
     typst compile --root . --font-path fonts --ignore-system-fonts --format svg \
         --input part="${given%%:*}" --input arg="${given#*:}" \
         .github/part-values-alone.typ "$tmp/alone/${given%%:*}-${given#*:}-{p}.svg"
@@ -142,6 +143,7 @@ cases = {}
 for r in records:
     if r["kind"] == "case":
         cases.setdefault((r["part"], r["arg"]), {})[r["variant"]] = r
+ruled = set()
 for (part, arg), v in cases.items():
     name = "%s(%s:)" % (part, arg)
     default, given = v["default"]["page"], v["given"]["page"]
@@ -150,6 +152,13 @@ for (part, arg), v in cases.items():
     mag = v["given"]["colour"]
     if any(mag in drawn(default)[k] for k in ("text", "fill", "stroke")):
         no("%s's defaults draw #%s already" % (part, mag))
+    if arg.endswith("stroke"):
+        ruled.add((part, arg))
+        bare, side = v["none"]["page"], v["no side"]["page"]
+        if flat(bare) != flat(side):
+            no("%s given none draws otherwise than given no side" % name)
+        if len(drawn(bare)["widths"]) >= len(drawn(given)["widths"]):
+            no("%s given none still draws its line" % name)
     for where in v["given"]["where"]:
         if mag not in drawn(given)[where]:
             no("%s given #%s draws it as no %s" % (name, mag, where))
@@ -206,6 +215,14 @@ if alone:
                 no("%s(%s:) given #e4007c sets no text in it" % (part, arg))
     if heads == 0:
         no("nothing drawn alone was given a value")
+    # Each line a part in lib/ takes is among them, a template's own drawn alone: a part drawn in
+    # several ways has a case for each, named <part>-<way>.
+    for file in glob.glob("lib/*.typ"):
+        for m in re.finditer(r"^#let ([a-z][a-z-]*)\((.*?)\) = ", open(file).read(), re.M | re.S):
+            for arg in re.findall(r"(?:^|[\s(,])((?:[a-z]+-)*stroke): ", m.group(2)):
+                if not any(a == arg and (p + "-").startswith(m.group(1) + "-") for p, a in ruled) \
+                        and "%s-no-%s" % (m.group(1), arg) not in page:
+                    no("%s(%s:) is not given none" % (m.group(1), arg))
 checked = sum(1 for r in records if r["kind"] in ("colour", "width", "on-fill"))
 changed = sum(1 for r in records if r["kind"] == "colour" and r["was"])
 print("ok %d %d %d %d" % (len(cases), checked, changed, heads))

@@ -192,25 +192,26 @@ repository has.
   replaces with the folder. A document's stamp is a record, not a cache: it is kept in
   `.press-stamps` at the repository's root, which the repository commits, and never in press's
   folder, or an update would stamp every page anew.
-- **A part draws a fill or a stroke in press's colours through `_cal` or `_stroke`,** in
-  context, or a calibration never reaches it: `_cal` gives one of press's inks or tints as the
-  document's calibration sets it, and `_stroke` a line at least as wide as its floor. A stroke a
-  part takes as an argument goes through `_stroked`, which draws any stroke typst takes as
-  `_stroke` draws press's. Each value a part draws with is an argument, named as `lib/parts.typ`'s
-  head says; a new one goes into `part-values.typ`, or into `part-values-alone.typ` for a part
-  that cannot be drawn twice in one document, a template's head or a list of sources, and
-  `part-values.sh` fails on one that changes nothing the part draws. Text needs neither:
-  `_calibrate`, which every template applies through `_house`, sets each of press's inks the
-  calibration darkens, wherever the text is, and an equation with it, but not a smart quote on
-  white: a rule that sets one costs it the kerning beside it (typst/typst#5353), so it keeps
+- **A part draws a fill or a stroke in press's colours through `_cal` or `_stroke`,** in context, or
+  a calibration never reaches it: `_cal` gives one of press's inks or tints as the document's
+  calibration sets it, and `_stroke` a line at least as wide as its floor. A stroke a part takes as
+  an argument goes through `_stroked`, which draws any stroke typst takes as `_stroke` draws
+  press's, and a rule across the part through `_rule`, since typst's `line()` stops the build on the
+  `none` a document may give. Each value a part draws with is an argument, named as
+  `lib/parts.typ`'s head says; a new one goes into `part-values.typ`, or into
+  `part-values-alone.typ` for a part that cannot be drawn twice in one document, a template's head
+  or a list of sources, and `part-values.sh` fails on one that changes nothing the part draws. Text
+  needs neither: `_calibrate`, which every template applies through `_house`, sets each of press's
+  inks the calibration darkens, wherever the text is, and an equation with it, but not a smart quote
+  on white: a rule that sets one costs it the kerning beside it (typst/typst#5353), so it keeps
   press's own ink there, and takes the darkened one only in a part on a tint, where its text must
   hold 4.5:1. It holds code typst highlights, in typst's colours and not press's, to the
-  calibration's ink through `_floored`. `floors.sh` sets every part in every template and fails
-  on a colour or a line the floors should have changed; a new part goes into `floors.typ`. A
-  part that fills with one of press's tints sets what it holds through `_on-tint(…, tint, …)`,
-  its inks and its highlighted code alike, and a shape on it through `_shaped(pairs:)`, or a
-  calibration whose fill darkens the tint leaves its text under 4.5:1 there: `tint-text.sh` and
-  `highlight.sh` fail on that, and a new such part goes into `tint-text.typ` and `highlight.typ`.
+  calibration's ink through `_floored`. `floors.sh` sets every part in every template and fails on a
+  colour or a line the floors should have changed; a new part goes into `floors.typ`. A part that
+  fills with one of press's tints sets what it holds through `_on-tint(…, tint, …)`, its inks and
+  its highlighted code alike, and a shape on it through `_shaped(pairs:)`, or a calibration whose
+  fill darkens the tint leaves its text under 4.5:1 there: `tint-text.sh` and `highlight.sh` fail on
+  that, and a new such part goes into `tint-text.typ` and `highlight.typ`.
 - **A part set at the body's size takes `1em`, never `sz.body`,** or it keeps press's 11pt in a
   document set at a size of its own, and a face it names keeps press's there too. What is smaller
   than the body, a label or a table, is a step of `sz`, so a small body never makes it smaller.

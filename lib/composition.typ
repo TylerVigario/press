@@ -755,7 +755,7 @@
 #let writein(n, label: none, pitch: _pen, label-size: sz.micro, label-fill: ink-soft,
   stroke: 0.5pt + ink) = {
   assert(type(n) == int and n > 0, message: "writein() needs a number of lines, 1 or more")
-  let ruled = context line(length: 100%, stroke: _stroked(stroke, ink))
+  let ruled = _rule(stroke, ink)
   let row = if label == none { (ruled,) } else {
     (text(size: label-size, fill: label-fill, label), ruled)
   }
@@ -861,8 +861,8 @@
     if closing != none { parbreak() }
     name
   } else {
-    let slot(caption) = stack(spacing: caption-gap,
-      ..if stroke != none { (line(length: 100%, stroke: _stroked(stroke, ink)),) }, caption)
+    let rule = _rule(stroke, ink)
+    let slot(caption) = stack(spacing: caption-gap, ..if rule != none { (rule,) }, caption)
     let date = slot(_words("signature", words, "date").date)
     v(height)
     layout(size => {

@@ -11,7 +11,7 @@
 
 #let part = sys.inputs.at("part", default: "brief")
 #let arg = sys.inputs.at("arg", default: "none")
-#let given = if arg == "none" { (:) } else {
+#let given = if arg == "none" { (:) } else if arg == "no-rule-stroke" { (rule-stroke: none) } else {
   let mag = rgb("#e4007c")
   ((arg): (gap: 2em, gutter: 5in, color: mag, caps: false, label-size: 14pt, label-weight: 400,
     label-tracking: 0pt, letterhead: letterhead.with(contact-fill: mag), headline-size: 20pt,
