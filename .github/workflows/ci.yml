@@ -696,6 +696,15 @@ jobs:
       - *toolchain-poppler
       - run: sh .github/part-notes.sh
 
+  part-heading:
+    name: A heading stays with the part it is right before
+    runs-on: ubuntu-latest
+    timeout-minutes: *timeout
+    steps:
+      - *checkout
+      - *toolchain-poppler
+      - run: sh .github/part-heading.sh
+
   sheet-notes:
     name: A sheet's row stays with its footnotes
     runs-on: ubuntu-latest
@@ -1475,6 +1484,15 @@ jobs:
       - *checkout
       - *toolchain-oldest
       - run: sh .github/part-notes.sh
+
+  oldest-part-heading:
+    name: A heading stays with the part it is right before, on the oldest toolchain
+    runs-on: ubuntu-latest
+    timeout-minutes: *timeout
+    steps:
+      - *checkout
+      - *toolchain-oldest
+      - run: sh .github/part-heading.sh
 
   oldest-sheet-notes:
     name: A sheet's row stays with its footnotes, on the oldest toolchain

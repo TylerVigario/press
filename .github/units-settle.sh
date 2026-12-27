@@ -21,7 +21,9 @@
 # none again whenever the group was laid out another way. .github/units-passes.typ is that list,
 # and each is set here at a length that one of these moved it on a later pass than it says. One
 # that fits a page without its footnotes and not with them moves on the second, since the first is
-# the one that finds the notes.
+# the one that finds the notes. One after a unit that holds a note stands as soon as one alone: the
+# unit is drawn otherwise once its note is found, and typst, which counts the blocks each line of
+# press makes, once took every part after it for another, with no place for a pass.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -37,13 +39,15 @@ typst compile --root . --font-path fonts --ignore-system-fonts .github/units-set
     fail "a group does not settle, starts on the wrong page, or runs out of a unit"
 }
 
-# passes <rows> <across> <links> <down> <last>: the last pass that moves anything in the list is
-# <last>, or one before it.
+# passes <rows> <across> <links> <down> <last> [noted]: the last pass that moves anything in the
+# list, after a unit with a note where it says so, is <last>, or one before it.
 passes() {
     last=$(typst eval --root . --font-path fonts --ignore-system-fonts --input "rows=$1" \
-        --input "across=$2" --input "links=$3" --input "down=$4" --in .github/units-passes.typ \
+        --input "across=$2" --input "links=$3" --input "down=$4" --input "above=${6:-}" \
+        --in .github/units-passes.typ \
         'query(<last>).first().value' 2>/dev/null) || last=
     list="a list of $1 rows, $2 across, a link in every $3, ${4}pt down,"
+    [ -z "${6:-}" ] || list="after a unit with a note, $list"
     [ -n "$last" ] || fail "$list does not compile"
     [ "$last" -le "$5" ] || fail "$list moves on pass $last, and is to stand by pass $5"
 }
@@ -52,4 +56,6 @@ passes 49 1 3 0 1
 passes 47 1 3 0 2
 passes 49 1 3 120 2
 passes 98 2 1000 120 2
+passes 20 1 3 0 1 noted
+passes 98 2 1000 120 2 noted
 echo "units-settle: a group starts on the page its first unit fits on, and settles in two passes"

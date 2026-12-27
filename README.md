@@ -737,9 +737,11 @@ own. When the vocabulary does not fit, build it in the document.
   `table`, or the words a `callout` or a `panel` holds can start the next page and leave its note
   behind, or stay and send its note on. An edit anywhere above can bring it about, and the audit
   fails on it: start what holds the number on the next page, with a `pagebreak()` before it, or move
-  it to where its note fits below it. The parts press keeps whole keep their notes with them, a
-  group of `units` too, but not inside a part that breaks, nor `steps`, which is typst's list. A
-  `sheet`'s rows keep theirs, in a part that breaks too, but for the few places its row above names.
+  it to where its note fits below it. The parts press keeps whole keep their notes with them, and a
+  heading right before them, a group of `units` too, but not inside a part that breaks, nor `steps`,
+  which is typst's list. A `sheet`'s rows keep theirs, in a part that breaks too, but for the few
+  places its row above names. A `figure` that holds a note keeps it, and can leave a heading right
+  before it at the foot of the page before.
 - **Many sheets in a row can fail to settle.** Where each one's footnotes move the next, typst,
   which lays a document out five times at most, can stop before the last is right, and says "did not
   converge", which the audit fails on. A `pagebreak()` before one of them starts it afresh.
