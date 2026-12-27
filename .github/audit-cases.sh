@@ -11,9 +11,10 @@
 # its PDF written, and without poppler it says the audit was skipped and succeeds. And: a pass that
 # cannot run fails the audit whatever the document accepts; open items and estimates are counted,
 # with the audit's tools or without them; a line of code that wraps, and a footnote on another page
-# than its number, fail the build without them too; a title still to be named is counted once, however many pages print it, or none, and a
-# footer's status once; with no XML parser, or no python, check refuses and a build skips the
-# passes that need one, unrecorded; and an unchanged document is not compiled again.
+# than its number, fail the build without them too; a title still to be named is counted once,
+# however many pages print it, or none, and a footer's status once; with no XML parser, or no
+# python, check refuses and a build skips the passes that need one, unrecorded; and an unchanged
+# document is not compiled again.
 set -eu
 cd "$(dirname "$0")/.."
 
