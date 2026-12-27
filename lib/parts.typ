@@ -884,12 +884,12 @@
 // fits then starts the next page and leaves its notes on the one before (typst/typst#5314), unless
 // it is a block kept whole that stands in the page itself, which typst moves with them. A layout()
 // is none, so one that holds notes, by typst's last pass, is set in such a block, and takes a
-// heading before it along, as `_led` says.
+// heading before it along, as `_led` says. One taller than its page, kept whole by `false`, does
+// not: sticky at the end of a list, it stops the build (typst/typst#8915).
 #let _fit(part, breakable, made) = {
   assert(breakable in (auto, true, false),
     message: part + "(breakable:) takes auto, true or false; got " + repr(breakable))
   let drawn(over) = if over { made(true) } else { _held(made(false)) }
-  if breakable == false { return block(.._bare, .._led, drawn(false)) + _led-end }
   if breakable == true { return drawn(true) }
   context {
     let me = here()
@@ -903,11 +903,11 @@
       if end == none { () } else { _notes(me, end.location()) }
     }
     let alone = notes() != () and mine(<press-fit-over>) == none
-    block(.._bare, ..if alone { _led } else { (breakable: true) }, layout(region => {
+    block(.._bare, ..if alone { _led } else { (breakable: breakable == auto) }, layout(region => {
       let over = (not held and measure(block(width: region.width, made(false))).height
         + _foot(notes(), region.width) > region.height)
       if over [#metadata(me)<press-fit-over>]
-      drawn(over)
+      drawn(over and breakable == auto)
     }))
     if alone { _led-end }
     [#metadata(me)<press-fit-end>]

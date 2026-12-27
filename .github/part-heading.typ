@@ -76,3 +76,12 @@
       + repr(noted - bare) + " further down with a note than without")
   }
 }
+
+// A part told never to break that is taller than its page, at the end of a list with a note after
+// it: as sticky as a heading, it stops the build, with a tag that typst would split up
+// (typst/typst#8915).
+#for note in (none, footnote[Note.]) {
+  pagebreak(weak: true)
+  [+ #unit([Part], "note", [One#note], lorem(500), breakable: false)]
+  [After#footnote[Note.].]
+}

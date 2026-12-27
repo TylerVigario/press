@@ -257,8 +257,9 @@ repository has.
   `layout()`'s function uses nothing that does, or typst takes it for another, which has no place
   yet. `part-notes.sh` fails on a note on another page: a new part that is kept whole goes into it.
   typst moves such a block alone, and would leave a heading right before it at the foot of the page,
-  so it takes `_led`, and `_led-end` comes after it. `part-heading.sh` fails on a heading left
-  behind, and a new such part goes into it too.
+  so it takes `_led`, and `_led-end` comes after it, but never where it is taller than its page: at
+  the end of a list, typst cannot tag it, and stops the build (typst/typst#8915). `part-heading.sh`
+  fails on a heading left behind, and on that, and a new such part goes into it too.
 - **Each block that only holds a part together is written where it is used,** `block(.._bare, …)`.
   typst knows a block from one pass to the next by the line that made it and by how many that line
   made before it. Made by one function for every part, a block more in one part, as a part takes

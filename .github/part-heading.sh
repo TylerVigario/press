@@ -7,8 +7,10 @@
 # page with its first footnote, where the part fits under what is above it and the note does not.
 # typst once moved it alone, and left a heading right before it at the foot of the page, over
 # nothing. .github/part-heading.typ sets each such part under a heading, at small steps down a page
-# past its foot, and compiling asserts that the heading, the part and its note are on one page. The
-# build must print no warning, which it does where typst gives up before they settle.
+# past its foot, and compiling asserts that the heading, the part and its note are on one page. It
+# sets one taller than its page at the end of a list too, which stopped the build when it was held
+# to what is before it. The build must print no warning, which it does where typst gives up before
+# they settle.
 set -eu
 cd "$(dirname "$0")/.."
 
