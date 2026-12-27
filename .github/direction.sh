@@ -10,10 +10,12 @@
 # letter, shape and line of the page read right to left must stand where the other's does, measured
 # from the other edge, to 0.1pt for a shape and 3pt for a letter: its sides are not quite alike,
 # and typst sets no tracking where a line changes direction; and flow()'s arrows must point the way
-# it is read. Only what is measured from the paper stays put, a form's ticks, and only a figure
-# reads left to right in both, its minus sign first. Compiling it asserts that press's list of the
-# languages read right to left is typst's. A part or a template that direction.typ does not set
-# fails too, so a new one is drawn there.
+# it is read. Only what is measured from the paper stays put, a form's ticks, and only a figure and
+# a stamp read left to right in both. A figure's minus sign comes first, and a stamp stands after
+# its word, as it is written: its date before its time, and in Arabic letters too, after which
+# typst turns a date about. Compiling it asserts that press's list of the languages read right to
+# left is typst's. A part or a template that direction.typ does not set fails too, so a new one is
+# drawn there.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -51,7 +53,7 @@ def fault(why):
     faults.append(why)
     print("direction: " + why, file=sys.stderr)
 
-SETS = ("parts", "brief", "letter", "recipe", "resume", "form", "number")
+SETS = ("parts", "brief", "letter", "recipe", "resume", "form", "number", "stamp")
 FLAGS = ("--root", ".", "--font-path", "fonts", "--ignore-system-fonts")
 def typst(command, *args):
     r = subprocess.run(("typst", command, *args), capture_output=True, text=True, encoding="utf-8")
@@ -60,17 +62,22 @@ def typst(command, *args):
                  % (" ".join(args), r.stderr))
     return r.stdout
 
+# Only the stamp's own page is stamped: it has no mirror. Its date has a month and a day apart.
+STAMPED = ((), ("--input", "press-updated=2026-01-23 01:50:47 UTC"))
+
 # (whether it is a letter, its box) for all each page draws, one a page's size apart.
 def draw(case):
     what, letters, lang = case
     name = "-".join(case)
     typst("compile", *FLAGS, "--input", "set=" + what, "--input", "letters=" + letters,
-          "--input", "lang=" + lang, ".github/direction.typ", str(tmp / (name + ".pdf")))
+          "--input", "lang=" + lang, *STAMPED[what == "stamp"], ".github/direction.typ",
+          str(tmp / (name + ".pdf")))
     own = tmp / name
     own.mkdir()
     return list(drawn.things_by_page(str(tmp / (name + ".pdf")), str(own), 1, 999))
 
 cases = list(itertools.product(SETS, ("latin", "hebrew"), ("en", "he")))
+cases += [("stamp", "arabic", "en"), ("stamp", "arabic", "ar")]
 with concurrent.futures.ThreadPoolExecutor(4) as pool:
     names = pool.submit(typst, "eval", *FLAGS, "query(<direction>).map(m => (m.location().page(), m.value))",
                         "--in", ".github/direction.typ")
@@ -145,6 +152,23 @@ for letters, lang in itertools.product(("latin", "hebrew"), ("en", "he")):
                           check=True, capture_output=True).stdout.decode()
     if text.count(want) != 3 or other in text:
         fault("flow() %s: its arrows point back, from a stage to the one before it" % where)
+
+# A page's stamp and its word: the letters by where they stand, the word's one apart.
+def stamp(letters, lang):
+    row = sorted((b for k, b in pages["stamp", letters, lang][0] if k), key=lambda b: b[0])
+    return (row[-1], row[:-1]) if lang in ("he", "ar") else (row[0], row[1:])
+_, plain = stamp("latin", "en")
+for what, letters, lang in cases:
+    if what != "stamp":
+        continue
+    _, row = stamp(letters, lang)
+    # As long as the page left to right draws it, and each letter as far along and as large.
+    if len(row) != len(plain) or any(
+            abs((b[0] - row[0][0]) - (p[0] - plain[0][0])) > 0.5
+            or any(abs(x - y) > 0.05 for x, y in zip(size(b), size(p)))
+            for b, p in zip(row, plain)):
+        fault("updated() in %s letters, in %s: the stamp does not print as it is written, "
+              "after its word" % (letters, lang))
 if faults:
     sys.exit(1)
 print("direction: %d letters and shapes, on %d pages, mirrored right to left"

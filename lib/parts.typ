@@ -1363,7 +1363,7 @@
   // an item to where the item lands, and typst can give up without settling the two.
   [#metadata("press-" + kind)<press-mark>#context [#metadata((
     kind: kind, words: repr(body), furniture: _furniture()))<press-item>]<press-mark>#text(..look,
-    if kind == "estimate" [#body #word] else { body })]
+    if kind == "estimate" [#body #context _hold(body, word)#word] else { body })]
 }
 
 // A number with its whole part grouped by thousands, from four digits, so a figure read at a
@@ -1418,7 +1418,11 @@
 #let updated(words: (updated: [updated], unstamped: [not stamped (built without press's stamp.sh)])) = {
   let w = _words("updated", words, "updated", "unstamped")
   let s = sys.inputs.at("press-updated", default: none)
-  if s == none { w.unstamped } else { [#w.updated #s] }
+  if s == none { return w.unstamped }
+  // A stamp is written left to right in every language, as a figure is, after its word as the page
+  // is read. In a line read right to left typst would part its date from its time, and after
+  // Arabic letters turn the date about, 27-12-2026.
+  [#w.updated #context { _hold(w.updated); if _dir() == rtl { sym.lrm } }#s]
 }
 
 // A page's head, so a page opened anywhere in a long document says which section it is in: the name

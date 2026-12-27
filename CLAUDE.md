@@ -183,7 +183,8 @@ repository has.
   typst's table, as nothing else of typst's does, draws a stroke's left at the right in a table read
   right to left, and a black rule of its own on each side a stroke leaves out, which
   `sheet-sides.sh` fails on. What a part sets between things in a row, a dot or an arrow, goes through
-  `_between`, or typst orders the row by its letters, and an arrow can point back. `direction.sh`
+  `_between`, or typst orders the row by its letters, and an arrow can point back; a row with only a
+  space between, a value and its word, takes `_hold` there. `direction.sh`
   draws every part and template both ways and fails on one that is not the other's mirror, or that
   `direction.typ` does not set: a new part goes into it.
 - **The build record is one file, `.build-record`, in press's folder**, kept out of git by the

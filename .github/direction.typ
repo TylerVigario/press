@@ -1,17 +1,16 @@
 // Every part and template of press's, for .github/direction.sh, which draws it in a document read
 // left to right and in one read right to left, and holds the one to be the mirror of the other.
-// --input lang= is the document's language, en or he; --input letters= the script its words are
-// in, latin or hebrew, so each direction also holds words read the other way; and --input set=
-// what it draws: the parts, one to a page, each page named by a <direction> mark, one of the
-// templates, or a form. A word is one letter, so where it stands does not hang on how its letters
-// run, a letter the same from either side; and a body is boxes of several widths, which read in
-// the document's direction whatever it is.
+// --input lang= is the document's language, en, he or ar; --input letters= the script its words are
+// in, latin, hebrew or arabic, so each direction also holds words read the other way; and --input
+// set= what it draws: the parts, one to a page, each page named by a <direction> mark, one of the
+// templates, a form, a figure or a stamp. A word is one letter, so where it stands does not hang on
+// how its letters run, a letter the same from either side; and a body is boxes of several widths,
+// which read in the document's direction whatever it is.
 #import "/lib.typ": *
 
 #let lang = sys.inputs.at("lang", default: "en")
-#let (a, b, c, d) = if sys.inputs.at("letters", default: "latin") == "latin" {
-  ("H", "I", "O", "X")
-} else { ("ם", "ס", "ט", "ח") }
+#let (a, b, c, d) = (latin: ("H", "I", "O", "X"), hebrew: ("ם", "ס", "ט", "ח"),
+  arabic: ("ا", "د", "ر", "و")).at(sys.inputs.at("letters", default: "latin"))
 #let run(n) = range(n).map(i => box(width: (9 + calc.rem(i * 7, 13)) * 1pt, height: 5pt,
   fill: ink)).join([ ])
 #let (word, body) = (run(1), run(60))
@@ -50,7 +49,9 @@
   sources: sources(("one", a, "https://X"), ("two", b, "https://O"), label: c),
   unsourced: [#unsourced(a)
 
-    #unsourced(kind: "estimate", words: (estimate: b), word)],
+    #unsourced(kind: "estimate", words: (estimate: b), word)
+
+    #unsourced(kind: "estimate", words: (estimate: b), a)],
   updated: updated(words: (updated: a, unstamped: a)),
   scan: scan(body),
   unit: unit(a, "ok", b, body),
@@ -135,6 +136,10 @@
   // A figure is read left to right in every language.
   #set text(lang: lang)
   #num(-1234.5)
+] else if set-name == "stamp" [
+  // A stamp is too, after its word as the page is read.
+  #set text(lang: lang)
+  #updated(words: (updated: a, unstamped: a))
 ] else if set-name == "brief" [
   #show: brief.with(..told, meta: c, legend: (d,
     chip(a, "ok", boxed: false), chip(b, "bad", boxed: false), chip(c, "warn")),
