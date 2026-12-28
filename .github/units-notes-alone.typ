@@ -10,9 +10,16 @@
 #set text(font: face-text, size: 9pt)
 #set page(width: 320pt, height: 280pt, margin: 36pt)
 
+#let head = block(height: 20pt)[Head]
 #let places = (
   unit: g => unit([Part], "note", [Top], g),
   list: g => [+ One #g],
+  // In a cell, under a head or over a foot that typst repeats on each page.
+  callout: g => grid(grid.header(head), callout(g)),
+  nested: g => grid(grid.header(head), unit([Part], "note", [Top], g)),
+  second: g => grid(grid.header(head), block(height: 90pt)[First], g),
+  table: g => table(inset: 8pt, table.header(head), g),
+  both: g => grid(grid.header(head), g, grid.footer(head)),
 )
 #let long = [#parbreak()#lorem(150)]
 #let titled = (
@@ -45,6 +52,18 @@
   case("unit", 72, 3, 8, 30),
   case("unit", 70, 2, 3, 22, pages: 1),
   case("list", 100, 6, 8, 6),
+  // Its page is less by a head that the group is not told of.
+  case("callout", 42, 2, 25, 10),
+  // A unit that fits a page and not under its head, with its note or without: it breaks.
+  case("table", 12, 2, 25, 10),
+  case("table", 36, 2, 25, 22),
+  case("both", 30, 3, 25, 3),
+  // What is at the foot of the group's own page says nothing of where the next ends.
+  case("nested", 90, 4, 16, 22, pages: 4),
+  case("nested", 18, 3, 16, 3),
+  case("second", 42, 4, 10, 22),
+  // The first unit goes on to a page that ends above a foot.
+  case("both", 90, 4, 10, 10),
 )
 #metadata(cases.len() + titled.len())<cases>
 
