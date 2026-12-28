@@ -735,21 +735,22 @@ own. When the vocabulary does not fit, build it in the document.
   heading and its footnote. Keep links out of headings.
 - **A footnote can print on another page than its number.** typst sets a page's notes before it
   knows what still fits above them. So at a page's foot a paragraph, a list, a row of typst's own
-  `table`, or words further down a `callout` or a `panel` can start the next page and leave its note
-  behind, or stay and send its note on. An edit anywhere above can bring it about, and the audit
-  fails on it: start what holds the number on the next page, with a `pagebreak()` before it, or move
-  it to where its note fits below it. The parts press keeps whole keep all of their notes with them,
-  and a heading right before them, each of `steps` and a group of `units` too, alone, inside a part
-  that breaks, or in a cell under a header or over a footer that its `grid` or `table` repeats on
-  each page. A group can still leave a note behind in a later row of a table, under a header that
-  holds a footnote itself, or in a block given a height taller than its page. A `callout`, a `panel`
-  and an `addendum` that go on to the next page whole take their notes along, but not right under a
-  heading, or first in a list's item. There a part press keeps whole can leave notes on another page
-  too, where a page would not hold it with its notes twice, and anywhere a page has no room for it,
-  its notes and the labels above it; and where one goes on to the next page, a block the document
-  sets `sticky` itself right above it can stay behind. A `sheet`'s rows keep theirs, in a part that
-  breaks too, but for the few places its row above names. A `figure` that holds a note keeps it, and
-  can leave a heading right before it at the foot of the page before.
+  `table`, or words further down a `callout`, a `panel` or a `unit` taller than its page can start
+  the next page and leave its note behind, or stay and send its note on. An edit anywhere above can
+  bring it about, and the audit fails on it: start what holds the number on the next page, with a
+  `pagebreak()` before it, or move it to where its note fits below it. The parts press keeps whole
+  keep all of their notes with them, and a heading right before them, each of `steps` and a group of
+  `units` too, alone, inside a part that breaks, or in a cell under a header or over a footer that
+  its `grid` or `table` repeats on each page. A group can still leave a note behind in a later row
+  of a table, under a header that holds a footnote itself, or in a block given a height taller than
+  its page. A `callout`, a `panel` and an `addendum` that go on to the next page whole take their
+  notes along, but not right under a heading, or first in a list's item. There a part press keeps
+  whole can leave notes on another page too, where a page would not hold it with its notes twice,
+  and anywhere a page has no room for it, its notes and the labels above it; and where one goes on
+  to the next page, a block the document sets `sticky` itself right above it can stay behind. A
+  `sheet`'s rows keep theirs, in a part that breaks too, but for the few places its row above names.
+  A `figure` that holds a note keeps it, and can leave a heading right before it at the foot of the
+  page before.
 - **A title can end a page where a footnote comes with it.** The title of a `unit`, an `item`, a
   `decision` or one of `steps` taller than a page stays with the first lines under it, except where
   the title holds a footnote itself, or where a group of `units`, a `sheet` or a part press keeps
@@ -757,8 +758,9 @@ own. When the vocabulary does not fit, build it in the document.
   the part.
 - **Many sheets, or parts kept whole, in a row can fail to settle.** Where each one's footnotes move
   the next, typst, which lays a document out five times at most, can stop before the last is right,
-  and says "did not converge", which the audit fails on. A `pagebreak()` before one of them starts
-  it afresh.
+  and says "did not converge", which the audit fails on. So can a group of `units` that holds
+  footnotes and several units taller than a column, or one near the foot of a page, since where each
+  ends moves those after it. A `pagebreak()` before one of them starts it afresh.
 - **A table that crosses a page loses its header unless it uses `table.header`.** `sheet`
   does; a hand-rolled `table()` does not.
 - **Markdown habits break typst:** `**bold**` warns and vanishes (use one `*`), `+ thing` at a

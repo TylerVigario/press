@@ -342,6 +342,17 @@ repository has.
   its last pass, `given`, and the notes of that same pass, never from the most it has given and the
   notes of another, which do not add up, and cost the group a pass. `units-notes-alone.typ` holds
   each page's columns to as many units, or one more.
+- **In a group with notes, press says where a unit taller than a column starts, and what follows
+  it.** typst fills a page before it knows its notes. It set the next unit under such a unit's end,
+  where it fits but for its note, then moved it on and left the note; and it started such a unit
+  under those before it, had no room for its note there and set that on the next page, though the
+  unit then went no further than the next column. So each such unit in `_stacks` marks where it
+  ends, the units after each go on from there by `fill`, and the start of one, down to its first
+  note's number, by `head`, is filled as one more unit after those before it. Where it ends moves
+  with the notes of its page, which `grown` allows for. Each such unit costs a pass of the five
+  typst has, so a group with several can fail to settle. A note further down one is typst's to
+  place, as in any part that breaks. A group with no notes is typst's to fill, and press only reads
+  where it put the units of the last page. `units-notes-alone.typ` holds a case for each.
 - **A group that starts a page asks what the page before had left.** Its first unit can fit there
   but for its notes, and typst then moves it and leaves the notes. A pass spent finding that out is
   one the group may not have, so two marks say it: one before the group, which stays under what is
