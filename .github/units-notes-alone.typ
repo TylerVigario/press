@@ -15,6 +15,7 @@
   page: g => g,
   unit: g => unit([Part], "note", [Top], g),
   list: g => [+ One #g],
+  rtl: g => { set text(dir: rtl); g },
   // In a cell, under a head or over a foot that typst repeats on each page.
   callout: g => grid(grid.header(head), callout(g)),
   nested: g => grid(grid.header(head), unit([Part], "note", [Top], g)),
@@ -76,6 +77,19 @@
   case("list", 300, 13, 3, 8, pages: 3, page: 460pt),
   // The first unit goes on to a page that ends above a foot.
   case("both", 90, 4, 10, 10),
+  // After a unit taller than a column, the next goes under it only where its note fits too, and
+  // such a unit starts only where its own does: first in the group, or after another.
+  case("list", 144, 3, (120, 10, 3), 10),
+  case("list", 108, 2, (90, 120), 3),
+  case("both", 18, 3, (90, 3, 90), 10, pages: 3),
+  // A page is split level from where the first unit after it goes, and not from under it.
+  case("both", 6, 7, (3, 120, 10, 10, 10, 10, 10), 3, pages: 4),
+  // The unit before it still ends in its column above the notes of those that go beside it.
+  case("list", 54, 7, (3, 10, 60, 10, 90, 10, 10), 10, every: 2, pages: 5),
+  // Its column is counted from the right where the page is read so.
+  case("rtl", 66, 3, (3, 90, 10), 3),
+  // A group sent on to the next page is laid out by the room there.
+  case("unit", 288, 8, (3, 230, 3, 3, 3, 3, 3, 280), 20, page: 460pt),
 )
 #metadata(cases.len() + titled.len())<cases>
 
