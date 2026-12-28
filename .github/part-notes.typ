@@ -5,7 +5,8 @@
 // page above them and with none. Compiling asserts that each note is on the page its number is on.
 // Then come lists that fit a page only without their notes, and it asserts that each starts where
 // it is, its first note with it: where typst's own table breaks, it can leave a row's note on the
-// page before the row.
+// page before the row. The input `half`, 0 or 1, sets every other part: each looks for its own notes
+// among all in its document, and all of the parts in one took typst 16 GB.
 #import "/lib.typ": *
 
 #set document(title: [Probe], author: "press")
@@ -41,6 +42,8 @@
   // Under what is taller until typst has laid the document out, as a list of its headings can be.
   settling: context block(height: if query(<case>) == () { 40pt } else { 22pt }) + u(0),
 )
+#let half = int(sys.inputs.half)
+#let parts = parts.pairs().chunks(2).map(two => two.slice(half, count: 1)).join().to-dict()
 #let long = ("long", "long-three-across", "many-notes")
 // One no page holds whole, down to where its first step no longer fits with its notes.
 #let halves = "steps-tall"

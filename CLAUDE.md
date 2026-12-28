@@ -253,10 +253,23 @@ repository has.
   typst gives only the two together. A part's place on its page is already below what is above it,
   so one that took its place off that height took the padding above off twice, and left room for a
   unit or a row at the foot of a page. A part gives `_left` what is `_above` it, which it reads from
-  where its columns start on a page after its first, so each column marks its top. A group in a
-  table's cell is not reckoned so: typst leaves a head repeated above it out of the height it gives.
-  `padded-room.sh` holds a part in a padded block to where it stands on a page as much shorter: a
-  new such part goes into it.
+  where its columns start on a page after its first, so each column marks its top. `padded-room.sh`
+  holds a part in a padded block to where it stands on a page as much shorter: a new such part goes
+  into it.
+- **The height typst gives a part is not the room its page has for it.** It leaves out the notes of
+  the words above the part, and in a table's cell, a head or a foot repeated on each page. A sheet
+  in columns, or a group, that took it for the page reckoned the pages before its last as full ones,
+  and shared out as the last page's what was not: one footnote in the words above left a page all
+  but empty. So one that ran on takes the room from typst's last pass, through `_rooms`. What is
+  placed at the `bottom` beside the part, `<press-sheet-foot>` or `<press-units-foot>`, says where
+  its page ends, as `_page-end` reads it, but not in a list or a panel. There, where typst goes from
+  one column to the next of its own accord, what the first holds fits and what starts the next does
+  not. A column break of press's own shows neither, so the part records each, `<press-sheet-breaks>`
+  and `<press-units-breaks>`, and a sheet has none before its last page: with one there, what a page
+  holds showed on one pass and not on the next, and typst gave up. It has one only where a row can
+  split, which would otherwise start on the page before. `padded-room.sh` sets both under a note and
+  in such cells, and holds the last page's columns to be level: a new place or a new part that
+  shares out its pages goes into it.
 - **A part reads its page's size from `_page-size`, never from `page`.** typst gives a page turned
   with `flipped: true` the width and height it had before it was turned. A part that took them so
   stopped a banner short of the paper's edge, and sent a sheet's footnotes to another page than

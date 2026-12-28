@@ -144,6 +144,87 @@
   if above != none and above.pt() > _short(full).pt() + 0.01 { full - above } else { full }
 }
 
+// Where in `printed`, the document's footnotes as typst printed them, those of the page `p` start.
+// They are in the order of their pages, and a long document has many, so it finds them by halving.
+#let _from-page(printed, p) = {
+  let (low, high) = (0, printed.len())
+  while low < high {
+    let mid = calc.quo(low + high, 2)
+    if printed.at(mid).location().page() < p { low = mid + 1 } else { high = mid }
+  }
+  low
+}
+
+// Where the page a part starts on ended for it on typst's last pass, from the top of the page's
+// text, with what the notes there take, `less()`, added back. In a cell that runs on to the next
+// page, what is placed at the foot beside the part, `at`, is at the end of what typst gives the
+// cell there, above a foot repeated on each page, the cell's padding and the notes. Elsewhere it
+// can be at the end of what the part holds there, and says nothing: this is none then, and where
+// the part did not run on. `pieces` are what the part holds, each its place and its height, or none
+// for one that breaks and runs on from that page.
+#let _page-end(at, pieces, less) = {
+  let on = if at == none { () } else { pieces.filter(((p, _)) => p.page == at.page) }
+  if on == () or not pieces.any(((p, _)) => p.page > at.page) { return none }
+  let low = on.map(((p, h)) => p.y + if h == none { 0pt } else { h })
+  if at.y <= calc.max(..low) + 0.01pt { return none }
+  at.y - _margin("top") + less()
+}
+
+// Whether a part that starts its columns at `tops`, `across` of them on a page, ran on from the
+// first page, or the first of the page's own columns.
+#let _ran-on(tops, across) = tops.len() > across or tops.dedup(key: p => p.page).len() > 1
+
+// What a column of the part `me` holds, on the page the part starts on and on one after it:
+// `rooms`, as press reckons both from the height typst gives the part, put right by what typst's
+// last pass set there, for a part that ran on. What typst gives leaves out much that takes room on
+// those pages: the notes of the words above the part, a head or a foot that a table repeats on each
+// page, a cell's padding. The place at the foot beside the part, `foot`, shows where a page ends
+// for it, as _page-end says, but not in a list or a block. There its columns do: where typst goes
+// from one to the next of its own accord, all it set in the first fits there, and what it set at
+// the top of the next does not.
+//
+// `pieces` are what the part holds, in order, each its place and its height, or none for one taller
+// than a page, and `gap` is what is between two. `tops` are the places its columns start, `width`
+// how wide they are together, and `breaks` the pieces that a column break of press's own was
+// before.
+#let _rooms(rooms, me, foot, pieces, tops, width, breaks, gap: 0pt) = {
+  let start = tops.first()
+  // A page's own columns each have notes of their own, which their places do not tell apart.
+  let end = if page.columns == 1 and foot != none {
+    // One that goes past the foot breaks there.
+    let pieces = pieces.map(((p, h)) => (p, if h != none and p.y + h <= foot.y + 0.01pt { h }))
+    _page-end(foot, pieces, () => {
+      let printed = query(footnote.entry)
+      let on = printed.slice(_from-page(printed, foot.page), _from-page(printed, foot.page + 1))
+      (_notes-printed(width, from: me.page() - 1).foot)(on.map(e => e.note))
+    })
+  }
+  if end != none { return (foot.y - start.y, end - _seen(start, () => tops)) }
+
+  // A place in a column can be further across it than its top is, and as much in each.
+  let across = pieces.first().first().x - start.x
+  let column(p) = {
+    let on = range(tops.len()).filter(c => tops.at(c).page == p.page)
+    if on != () { on.sorted(key: c => calc.abs(tops.at(c).x + across - p.x)).first() }
+  }
+  // At least and at most, on each of the two.
+  let held = ((0pt, calc.inf * 1pt),) * 2
+  for (i, ((p, h), (q, next))) in pieces.windows(2).enumerate() {
+    let (from, to) = (column(p), column(q))
+    if h == none or from == none or to == none or from == to or i + 1 in breaks { continue }
+    // One that breaks, or that the next goes under the end of, does not show where its column ends.
+    if calc.abs((q.y - tops.at(to).y).pt()) > 0.1 { continue }
+    let top = tops.at(from)
+    // In a page's own columns, the next is a page after the first, as wide as the part away.
+    let k = int(top.page != start.page or calc.abs(top.x - start.x) >= width)
+    let (end, (least, most)) = (p.y + h - top.y, held.at(k))
+    held.at(k) = (calc.max(least, end),
+      if next == none { most } else { calc.min(most, end + gap + next) })
+  }
+  rooms.zip(held).map(((room, (least, most))) =>
+    calc.max(least, if room < most { room } else { most - 0.02pt }))
+}
+
 // The page's height where typst last gave a part `full`, on a page whose notes took `less()`, which
 // is read only where `full` falls short. On a page after its first, what typst breaks itself, a
 // list or a grid, is given the page's height less the notes on it, where on its first, and in the
@@ -497,6 +578,20 @@
     specs.enumerate().map(((x, c)) => if c == auto { known.at(x) } else { c })
   }
 
+  // Where typst's last pass set each group of the sheet `me`, from the top of its first cell, with
+  // how tall `tall` says it is.
+  let groups-of(me, tall) = query(selector(<press-sheet-cell>).after(me))
+    .filter(m => m.value.sheet == me).dedup(key: m => m.value.group).map(m => {
+      let p = m.location().position()
+      (p + (y: p.y - padding(inset).top), tall.at(m.value.group))
+    })
+
+  // Where typst's last pass set the foot of the page beside the sheet `me`, or none.
+  let foot-of(me) = {
+    let foot = query(selector(<press-sheet-foot>).after(me)).find(m => m.value.sheet == me)
+    if foot != none { foot.location().position() }
+  }
+
   // Where the sheet `me` set its columns' tops on typst's last pass, by the head each one has.
   let tops-of(me) = query(selector(<press-sheet-edge>).after(me))
     .filter(m => m.value.sheet == me and m.value.group == "head").map(m => {
@@ -537,14 +632,7 @@
     // The document's notes as typst printed them, in the order of their pages, and those from the
     // page before `me` on. A long document has many, and each of its sheets reads only its own.
     let printed = query(footnote.entry)
-    let from-page(p) = {
-      let (low, high) = (0, printed.len())
-      while low < high {
-        let mid = calc.quo(low + high, 2)
-        if page-of(printed.at(mid)) < p { low = mid + 1 } else { high = mid }
-      }
-      low
-    }
+    let from-page = _from-page.with(printed)
     let near = from-page(me.page() - 1)
     // Each group's notes, and the first head's and foot's, which every page prints its own of.
     let notes = (head: (), foot: ())
@@ -624,7 +712,6 @@
       }
       _under(page, _seen(start, () => tops))
     }))
-    let above = above(full)
 
     let w = ((width - gutter * (across - 1)) / across).to-absolute()
     let cols = widths(w)
@@ -636,6 +723,10 @@
     let tall = groups.map(g => height(cells-of(g, lines: false), last: false) - head-h)
     if not each { tall.last() += foot-h }
     let around = head-h + if each { foot-h } else { 0pt }
+    // typst leaves a foot that a table round the sheet repeats out of all of those.
+    let end = _page-end(foot-of(me), groups-of(me, tall), () => foot-on(foot-of(me).page))
+    if end != none { full = end - _seen(start, () => tops) }
+    let above = above(full)
     // A sheet on one page all the same, in a figure or too tall for it, is in a block kept whole.
     // Its rows in more columns of a page than it and the page have are in columns().
     let stood = firsts.map(f => (f.page, f.x)).dedup()
@@ -693,6 +784,7 @@
     let mark(name, ..held) = [#metadata((sheet: me, ..held.named()))#name]
     let plan = paged(me)
     mark(<press-sheet-from>)
+    place(bottom, mark(<press-sheet-foot>))
     if type(plan) == dictionary {
       let firsts = groups.map(g => g.first)
       for (i, page-cols) in plan.pages.enumerate() {
@@ -756,7 +848,7 @@
             range(group.first, group.first + span).map(r =>
               rows-h.at(str(r), default: pad)).sum(default: 0pt))
           cells-of(group, over: tall > full - head-h - foot-h, probe: e => {
-            if not marked or breakable == true { none } else if breakable == false {
+            if not marked { none } else if breakable != auto {
               [#metadata((sheet: me, group: g, first: e.col == 0))<press-sheet-cell>]
             } else {
               layout(s => [#metadata((sheet: me, number: number, group: g, first: e.col == 0,
@@ -772,20 +864,30 @@
           let firsts = groups.map(g => g.first)
           let tall = set-cells(false).enumerate().map(((i, l)) =>
             measure(block(width: w, part(l, last: i == lines.len() - 1))).height - head-h)
-          // What is left of the page the sheet starts on.
-          let first = if endless { full } else { _left(full, above: above) }
+          // What a column holds under its head, on the page the sheet starts on and on one after,
+          // by the rows typst's last pass set there where the sheet ran on.
+          let rooms = (if endless { full } else { _left(full, above: above) }, full)
+            .map(room => room - head-h)
+          let tops = if endless { () } else { tops-of(me) }
+          if _ran-on(tops, across) {
+            let own(name) = query(selector(name).after(me)).filter(m => m.value.sheet == me)
+            let pieces = groups-of(me, tall).map(((p, h)) => (p, if h <= full - head-h { h }))
+            let breaks = own(<press-sheet-breaks>).map(m => m.value.before).flatten()
+            rooms = _rooms(rooms, me, foot-of(me), pieces, tops.map(p => p + (y: p.y + head-h)),
+              region.width, breaks)
+          }
 
           // The page each row lands on, filling as typst's columns do: a column takes rows while
           // they fit, and the sheet moves on from a column too short for its header and first row. A
           // row taller than a whole page's column goes where it is, as typst puts it there: split,
           // or under breakable: false whole and past the column's foot.
-          let room(leaf) = (if leaf == 0 { first } else { full }) - head-h
+          let room(leaf) = rooms.at(calc.min(leaf, 1))
           let leaf = 0
           let col = 0
           let used = 0pt
           let on = ()
           for h in tall {
-            while used + h > room(leaf) and not (used == 0pt and leaf > 0) {
+            while used + h > room(leaf) + slack and not (used == 0pt and leaf > 0) {
               used = 0pt
               col += 1
               if col == across { col = 0; leaf += 1 }
@@ -800,19 +902,18 @@
           let shares = shared(rest)
           let fits = shares.all(s => s.map(i => rest.at(i)).sum(default: 0pt) <= room(leaf) + slack)
 
-          let flowed = if t > 0 {
-            (marked(lines.slice(0, t).flatten(), last: false), colbreak())
-          } else { () }
-          let ending = if not fits {
-            (marked(lines.slice(t).flatten(), before: firsts.at(t)),)
-          } else {
-            let held = shares.filter(s => s.len() > 0)
-            held.enumerate().map(((k, s)) =>
-              marked(s.map(i => lines.at(t + i)).flatten(), before: firsts.at(t + s.first()),
-                last: k == held.len() - 1)
-            ).intersperse(colbreak())
-          }
-          columns(across, gutter: gutter, (..flowed, ..ending).join())
+          // The rows before them run on into the first of those columns, which typst goes to of its
+          // own accord: did press break the column there, what fits before it would not show. It
+          // does where a row can split, or one would and leave that column a row short. Where they
+          // do not fit, typst fills the page's columns.
+          let starts = if fits { shares.filter(s => s != ()).map(s => t + s.first()) } else { (t,) }
+          let split = breakable == true or calc.max(..tall) > room(1)
+          let starts = (0,) + starts.slice(if t > 0 and split { 0 } else { 1 })
+          mark(<press-sheet-breaks>, before: starts)
+          let runs = starts.zip(starts.slice(1) + (lines.len(),)).map(((from, to)) =>
+            marked(lines.slice(from, to).flatten(), before: firsts.at(from),
+              last: to == lines.len()))
+          columns(across, gutter: gutter, runs.join(colbreak()))
         }
         if not endless {
           mark(<press-sheet-size>, width: region.width, full: region.height)
@@ -1073,27 +1174,18 @@
     // The most typst has given it, and what it gave last with the notes of that pass added back.
     let full = calc.max(value.full, _page-full(value.given, () => less(page-of(last)),
       above: if seen == none { value.above } else { seen }))
-    // Where a page ends for the group, from the top of the page's text. In a cell that runs on to
-    // the next page, what is placed at the foot of the page the group starts on is at the end of
-    // what typst gives the cell there, above a foot repeated on each page, the cell's padding and
-    // the notes. Elsewhere it can be at the end of what the group holds there, and says nothing,
-    // as it does where a number there has its note on a later page, since typst kept room for that.
-    // A group reads the page of every note in the document for it, which takes time in a long one,
-    // so only one that has a unit on a later page does.
+    // Where a page ends for the group, by the one it starts on. It says nothing where a number
+    // there has its note on a later page, since typst kept room for that. It reads the page of
+    // every note in the document, which takes time in a long one, so only for a group that ran on.
     let units = query(selector(<press-unit>).after(me)).filter(m => m.value.group == me
-      and m.value.unit < count).map(m => (m.location().position(), value.heights.at(m.value.unit)))
+      and m.value.unit < count).map(m => {
+        let h = value.heights.at(m.value.unit)
+        (m.location().position(), if h <= value.full { h })
+      })
     let foot = marks(<press-units-foot>).at(0, default: none)
-    let on = if foot == none { () } else { units.filter(((at, _)) => at.page == foot.page) }
-    // A unit taller than a page runs on from it, and is no lower than its foot.
-    let tall(h) = if h > value.full { 0pt } else { h }
-    let below() = foot.y > calc.max(..on.map(((at, h)) => at.y + tall(h))) + 0.5pt
-    let end = if on != () and units.any(((at, _)) => at.page > foot.page) and below() {
-      let notes = query(footnote.entry).map(e => (page-of(e.note), page-of(e), e.note))
-      if notes.all(((from, to, _)) => from != foot.page or to <= foot.page) {
-        let there = notes.filter(((_, to, _)) => to == foot.page).map(((.., note)) => note)
-        foot.y + (printed(value.width).foot)(there) - _margin("top")
-      }
-    }
+    let end = _page-end(foot, units, () => less(foot.page))
+    if end != none and query(footnote.entry).any(e =>
+      page-of(e.note) == foot.page and page-of(e) > foot.page) { end = none }
     if end == none { end = value.end }
     // What a page after the group's first has for it.
     let page = if end == none { _under(full, seen) } else {
@@ -1194,6 +1286,22 @@
     let first = if endless { full } else if apart {
       hs.first() + foot(before(printed) + (printed.height)(notes.first()), printed)
     } else if last == none { _left(full, at: start, above: above) } else { left-of(last, above) }
+    // The gap between two units, as the grid below sets it: an em is of the text's size, and a
+    // percentage of the height the group is set in, where that has an end.
+    let given = 0pt + 0% + spacing
+    let gap-h = given.ratio * (if endless { 0pt } else { full }) + given.length.to-absolute()
+    // One with no notes takes both by the units typst's last pass set there, where it ran on.
+    let tops = if noted or endless { () } else { marks(<press-units-top>) }
+    if _ran-on(tops, across) {
+      let own(name) = query(selector(name).after(me)).filter(m => m.value.group == me)
+      let pieces = own(<press-unit>).filter(m => m.value.unit < count).map(m => {
+        let h = hs.at(m.value.unit)
+        (m.location().position(), if h <= page { h })
+      })
+      let breaks = own(<press-units-breaks>).map(m => m.value.before).flatten()
+      let foot = marks(<press-units-foot>).at(0, default: none)
+      (first, page) = _rooms((first, page), me, foot, pieces, tops, size.width, breaks, gap: gap-h)
+    }
     // What the notes already on that page take. A group whose first unit does not fit there goes on
     // to the next, which it has to itself.
     let taken = notes.map(printed.height)
@@ -1204,10 +1312,6 @@
       let need(before) = opening.at(0) + foot(before + (printed.height)(opening.at(1)), printed)
       if need(before) > first + slack and need(0pt) <= page { (first, before) = (page, 0pt) }
     }
-    // The gap between two units, as the grid below sets it: an em is of the text's size, and a
-    // percentage of the height the group is set in, where that has an end.
-    let given = 0pt + 0% + spacing
-    let gap-h = given.ratio * (if endless { 0pt } else { full }) + given.length.to-absolute()
     // How `hs` splits into `n` columns, or one for each unit where there are fewer: the height of
     // the tallest, and the unit each column starts with. `lead` is what the first column holds
     // above its units: nothing, or on a last page, the tail of a unit taller than a page and the
@@ -1272,6 +1376,7 @@
       // it fits, would start on the page before again, where it does not, and typst would go from
       // one to the other and give up without settling it.
       let kept = block(width: 100%, breakable: false, _held(us.first()))
+      mark(<press-units-breaks>, held: (group: me, before: whole.starts))
       grid(columns: (1fr,) * across, gutter: gutter, align: top,
         ..columns-of((kept,) + us.slice(1).map(_held), whole.starts, stack))
       return
@@ -1452,7 +1557,9 @@
       starts
     }
     if beside { v(-hs.first()) }
-    columns(across, gutter: gutter, columns-of(cells, starts(), stack).join(colbreak()))
+    let starts = starts()
+    mark(<press-units-breaks>, held: (group: me, before: starts))
+    columns(across, gutter: gutter, columns-of(cells, starts, stack).join(colbreak()))
   }
   let given = if how == "led" { (above: 0pt) } else { kept }
   block(.._bare, breakable: true, ..given, layout(size =>

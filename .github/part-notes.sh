@@ -14,8 +14,8 @@
 # fills a page with its notes went on leaving its last ones alone on the next page after that, where
 # no page held what moved it: .github/part-notes-tall.typ sets such parts. And a callout() or a
 # panel() that went on to the next page whole left its notes on the page before:
-# .github/part-notes-held.typ sets each part that can break. The builds, which run at once, must
-# print no warning, which typst does where it gives up before the notes settle.
+# .github/part-notes-held.typ sets each part that can break. The builds must print no warning, which
+# typst does where it gives up before the notes settle.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -25,19 +25,22 @@ trap 'rm -rf "$tmp"' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-# built <document>: it compiles, with no warning.
+# built <document> [half]: it compiles, with no warning.
 built() {
-    typst compile --root . --font-path fonts --ignore-system-fonts ".github/$1.typ" \
-        "$tmp/$1.pdf" 2> "$tmp/$1.log" && [ ! -s "$tmp/$1.log" ] ||
-        { cat "$tmp/$1.log" >&2; return 1; }
+    out=$tmp/$1${2:-}
+    typst compile --root . --font-path fonts --ignore-system-fonts ${2:+--input "half=$2"} \
+        ".github/$1.typ" "$out.pdf" 2> "$out.log" && [ ! -s "$out.log" ] ||
+        { cat "$out.log" >&2; return 1; }
 }
+# Two at a time: each takes typst several GB.
+rc=0
+built part-notes 0 &
+half=$!
+built part-notes 1 || rc=1
+wait "$half" || rc=1
 built part-notes-tall &
 tall=$!
-built part-notes-held &
-held=$!
-rc=0
-built part-notes || rc=1
+built part-notes-held || rc=1
 wait "$tall" || rc=1
-wait "$held" || rc=1
 [ "$rc" -eq 0 ] || fail "a part leaves its footnotes on another page, or does not settle"
 echo "part-notes: a part kept whole, and a group of units, stays with its footnotes"
