@@ -34,7 +34,8 @@
 )
 // Where the group is, how far down its page, how many units it has, the words in each and in a
 // note, which units have one, the pages it takes, the words of a note above it, and how tall a page
-// is. `body` is a list where the units are not as tall as each other.
+// is. `body` is a list where the units are not as tall as each other, and `words` where their notes
+// are not.
 #let case(place, down, count, body, words, every: 1, pages: 2, above: 0, page: 280pt) = (
   place: place, down: down, count: count, body: body, words: words, every: every, pages: pages,
   above: above, page: page,
@@ -86,6 +87,13 @@
   case("both", 6, 7, (3, 120, 10, 10, 10, 10, 10), 3, pages: 4),
   // The unit before it still ends in its column above the notes of those that go beside it.
   case("list", 54, 7, (3, 10, 60, 10, 90, 10, 10), 10, every: 2, pages: 5),
+  // Its last lines go on to the next page only for the notes of the page before, its own or the
+  // next unit's: that one is not to leave its note there.
+  case("page", 68, 2, (102, 3), 22),
+  case("page", 100, 5, (50, 106, 3, 3, 3), (60, 1, 1, 1, 1), pages: 3),
+  // Where no note would be left there, the units after go under those lines, and take no page more.
+  case("table", 42, 7, (10, 3, 90, 90, 3, 3, 10), 10, pages: 4),
+  case("page", 8, 5, (62, 3, 3, 3, 3), (40, 10, 10, 10, 10), pages: 2),
   // Its column is counted from the right where the page is read so.
   case("rtl", 66, 3, (3, 90, 10), 3),
   // A group sent on to the next page is laid out by the room there.
@@ -100,9 +108,10 @@
 #block(height: down * 1pt, below: 0pt)[Words#if c != none and c.above > 0 {
   footnote(lorem(c.above))
 }]
+#let at-unit(value, i) = if type(value) == array { value.at(i) } else { value }
 #if c == none { body } else { (places.at(c.place))(units(..range(c.count).map(i => unit([Part], "note",
-  [One#if calc.rem(i, c.every) == 0 { footnote(lorem(c.words)) }#metadata(i)<unit>],
-  lorem(if type(c.body) == array { c.body.at(i) } else { c.body }))))) }
+  [One#if calc.rem(i, c.every) == 0 { footnote(lorem(at-unit(c.words, i))) }#metadata(i)<unit>],
+  lorem(at-unit(c.body, i)))))) }
 After.
 
 #context {

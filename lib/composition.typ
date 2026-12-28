@@ -1409,18 +1409,44 @@
         let tail = (printed.height)(notes.slice(0, t + 1).flatten().filter(f =>
           f.location().page() == p.page))
         if leaf == 0 { tail += before }
+        // What the notes on a page took, and how many of its columns came before this unit there.
+        let from = marked(t)
+        let took(page) = if noted { (printed.foot)(query(footnote.entry).filter(e =>
+          e.location().page() == page).map(e => e.note)) } else { 0pt }
+        let passed(page) = if from.page == page { column(from.x) } else { 0 }
         // How much further down it ends where the page's notes take more than they did: each column
         // of the page it runs on from loses as much, and a line.
-        let from = marked(t)
-        let filled = col - if from.page == p.page { column(from.x) } else { 0 }
-        let had = if noted { (printed.foot)(query(footnote.entry).filter(e =>
-          e.location().page() == p.page).map(e => e.note)) }
+        let line = 1.5em.to-absolute()
+        let had = took(p.page)
         let grown(notes) = {
-          let more = if noted { foot(notes, printed) - had } else { 0pt }
-          if more > slack { filled * (more + 1.5em.to-absolute()) } else { 0pt }
+          let more = foot(notes, printed) - had
+          if more > slack { (col - passed(p.page)) * (more + line) } else { 0pt }
         }
         let down = p.y - top.y + if noted { gap-h } else { 0pt }
-        let at = fill(t + 1, (leaf, col, down), tail, placed: not noted, grown: grown)
+        // Where only the notes of the page before sent its end on to this one, typst, which has yet
+        // to find them, sets what follows it on that page while it fits, and the notes of that stay
+        // there. So where a unit with a note would fit, and left its note there or is already in
+        // the next column for it, what follows starts that column.
+        let next = marked(t + 1)
+        let left-note() = notes.slice(t + 1).flatten().any(n => n.location().page() == p.page
+          and query(footnote.entry).any(e => e.note.location() == n.location()
+            and e.location().page() < p.page))
+        let spilt = noted and col == 0 and from.page < p.page and {
+          (next.page, column(next.x)) != (p.page, col) or left-note()
+        } and {
+          let left = (across - passed(p.page - 1)) * (took(p.page - 1) + line) - down
+          let fits = us.len()
+          for i in range(t + 1, us.len()) {
+            let head = if over.at(i) { head(i, w) }
+            left -= if head != none { head.at(0) } else { hs.at(i) }
+            if left < 0pt { fits = i; break }
+            left -= gap-h
+          }
+          notes.slice(t + 1, fits).any(n => n != ())
+        }
+        let at = if spilt { fill(t + 1, (leaf, 1, 0pt), tail) } else {
+          fill(t + 1, (leaf, col, down), tail, placed: not noted, grown: grown)
+        }
         starts += breaks(t + 1, at, (leaf, col))
       }
       starts
