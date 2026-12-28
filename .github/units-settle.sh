@@ -57,5 +57,5 @@ passes 47 1 3 0 2
 passes 49 1 3 120 2
 passes 98 2 1000 120 2
 passes 20 1 3 0 1 noted
-passes 98 2 1000 120 2 noted
+passes 120 2 1000 120 2 noted
 echo "units-settle: a group starts on the page its first unit fits on, and settles in two passes"
