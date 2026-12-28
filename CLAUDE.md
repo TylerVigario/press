@@ -323,6 +323,18 @@ repository has.
   text less the padding above the group twice, as a part's is the same above and below.
   `units-notes.sh` fails on a note printed twice, a group that does not settle, and a page left
   part empty.
+- **A group with notes in a cell takes where its page ends from a mark at the cell's foot.** typst
+  leaves a head or a foot it repeats on each page, and a cell's padding, out of the height
+  `layout()` gives, so a group filled each page by room it did not have, and a unit went on without
+  its note. What is placed at the `bottom` of a cell that runs on to another page stands where typst
+  ends the cell there, above all of those and the notes. So `_stacks` places `<press-units-foot>`
+  beside the group's block, never in it, where it would only stand under what the group holds, and
+  keeps what it said on an earlier pass. It says nothing where it is no lower than the last unit on
+  its page, nor where a note of that page went on to a later one, since typst kept that note's room.
+  Asking it reads the page of every note in the document, so only a group with a unit on a later
+  page does; typst lists the notes of a group's columns one column after another, not page by page,
+  so a page's own cannot be found by halving. `units-notes-alone.typ` holds a case for each, and a
+  new place a group can stand goes into it.
 - **A group that starts a page asks what the page before had left.** Its first unit can fit there
   but for its notes, and typst then moves it and leaves the notes. A pass spent finding that out is
   one the group may not have, so two marks say it: one before the group, which stays under what is
