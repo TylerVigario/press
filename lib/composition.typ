@@ -23,7 +23,7 @@
   context {
     let presets = _presets()
     let pairs = _on-tint-in(presets, fill)
-    _fit("unit", breakable, b => block(width: 100%, breakable: b,
+    _fit("unit", breakable, titled: true, (b, goes) => block(width: 100%, breakable: b,
           stroke: _stroked-in(presets, stroke, color), fill: _cal-in(presets, fill),
           inset: _sided(inset), _on-tint(presets, fill)[
       #let spacing = par.spacing
@@ -32,7 +32,9 @@
         [#_shaped("unit", tone, shape, pairs: pairs, color: color)#eyebrow(label, color: color,
           caps: caps, size: size, weight: label-weight, tracking: label-tracking)]))
       #v(2.5pt)
-      #text(size: size, weight: lead-weight)[#lead]
+      #if body == none or _left-out(lead) { text(size: size, weight: lead-weight)[#lead] } else {
+        text(size: size, weight: lead-weight, block(.._over-body(gap, goes))[#lead#parbreak()])
+      }
       #if body != none [ #v(2.5pt) #text(size: size, _body(spacing, gap, body)) ]
     ]))
   }
@@ -75,14 +77,16 @@
 #let decision(n, q, note, color: bad, breakable: auto, size: sz.fine, weight: 700,
   number-fill: white, badge-inset: (x: 4.5pt, y: 3pt), badge-radius: 50%, note-fill: ink-soft,
   below: 5.5pt, gutter: 6pt, gap: part-gap) = context _fit("decision",
-  breakable, b => block(width: 100%, breakable: b, inset: (bottom: below))[
+  breakable, titled: true, (b, goes) => block(width: 100%, breakable: b, inset: (bottom: below))[
   #let spacing = par.spacing
   #set par(spacing: gap)
   #grid(columns: (auto, 1fr), gutter: gutter, align: start + top,
     box(fill: _cal(color), radius: badge-radius, inset: _sided(badge-inset),
       _on-tint(_presets(), color, text(size: size, weight: weight, fill: number-fill)[#n])),
     [
-      #text(size: size, weight: weight)[#q]
+      #if not _left-out(q) {
+        text(size: size, weight: weight, block(.._over-body(gap, goes))[#q#parbreak()])
+      }
       #v(1.5pt)
       #text(size: size, fill: note-fill, _body(spacing, gap, note))
     ])
@@ -689,6 +693,7 @@
     let (me, number) = (here(), _sheets.get().first())
     let mark(name, ..held) = [#metadata((sheet: me, ..held.named()))#name]
     let plan = paged(me)
+    mark(<press-sheet-from>)
     if type(plan) == dictionary {
       let firsts = groups.map(g => g.first)
       for (i, page-cols) in plan.pages.enumerate() {

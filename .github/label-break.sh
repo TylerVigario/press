@@ -1,6 +1,7 @@
 #!/bin/sh
-# label-break.sh — a callout's, a panel's, a safety message's, a unit's or a list of sources' label
-# never ends a page apart from what it heads.
+# label-break.sh — a callout's, a panel's, a safety message's, a unit's or a list of sources' label,
+# and a unit's, an item's, a step's or a decision's title, never ends a page apart from what it
+# heads.
 #
 #   sh .github/label-break.sh
 #
@@ -26,9 +27,11 @@ typst compile --root . --font-path fonts --ignore-system-fonts .github/label-bre
 mkdir -p "$tmp/unstuck/.github"
 cp -R lib lib.typ press.toml printers.csv "$tmp/unstuck/"
 cp .github/label-break.typ "$tmp/unstuck/.github/"
-grep -q 'sticky: true' "$tmp"/unstuck/lib/*.typ || fail "lib has no sticky: true to take out"
+for given in true goes; do
+    grep -q "sticky: $given" "$tmp"/unstuck/lib/*.typ || fail "lib has no sticky: $given to take out"
+done
 for f in "$tmp"/unstuck/lib/*.typ; do
-    sed 's/sticky: true/sticky: false/g' "$f" > "$f.new" && mv "$f.new" "$f"
+    sed 's/sticky: true/sticky: false/g; s/sticky: goes/sticky: false/g' "$f" > "$f.new" && mv "$f.new" "$f"
 done
 typst compile --root "$tmp/unstuck" --font-path fonts --ignore-system-fonts \
     "$tmp/unstuck/.github/label-break.typ" "$tmp/unstuck.pdf"
@@ -45,7 +48,11 @@ page_of() {
 }
 for part in "callout:CALLOUTLABEL:Calloutbodybegins" "panel:PANELLABEL:Panelbodybegins" \
             "safety message:MESSAGELABEL:Messagebodybegins" \
-            "unit:UNITLABEL:Unitleadbegins" "sources:SOURCESLABEL:Sourceslistbegins"; do
+            "unit:UNITLABEL:Unitleadbegins" "sources:SOURCESLABEL:Sourceslistbegins" \
+            "titled unit:Unittitle:Unitbodybegins" "item:Itemtitle:Itembodybegins" \
+            "step:Steptitle:Stepbodybegins" "decision:Decisiontitle:Decisionbodybegins" \
+            "unit with a note:Notedtitle:Notedbodybegins" \
+            "item with a group:Groupedtitle:Groupedbodybegins"; do
     name=${part%%:*} rest=${part#*:}
     label=$(page_of "$tmp/unstuck.pdf" "${rest%%:*}")
     under=$(page_of "$tmp/unstuck.pdf" "${rest#*:}")
@@ -53,7 +60,7 @@ for part in "callout:CALLOUTLABEL:Calloutbodybegins" "panel:PANELLABEL:Panelbody
         "$label with what it heads: its spacer no longer sets it at a page's foot; resize it"
     label=$(page_of "$tmp/probe.pdf" "${rest%%:*}")
     under=$(page_of "$tmp/probe.pdf" "${rest#*:}")
-    [ "$label" = "$under" ] || fail "the $name's label ends page $label, and what it heads starts page $under"
+    [ "$label" = "$under" ] || fail "the $name's label or title ends page $label, and what it heads starts page $under"
 done
-echo "label-break: a callout's, a panel's, a safety message's, a unit's and a list of sources' label stay on the page" \
-    "with what they head"
+echo "label-break: a callout's, a panel's, a safety message's, a unit's and a list of sources' label, and" \
+    "a unit's, an item's, a step's and a decision's title, stay on the page with what they head"
