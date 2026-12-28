@@ -992,7 +992,10 @@
 // which a part with more of its own beside it cannot: what is beside it can part them as well.
 // `room` is what the page the part moved on from has left, where that is known: a block a little
 // taller than that is enough.
-#let _pushed(me, notes, height, width, page, short: auto, room: none) = {
+//
+// Where no such block does, as the page it moves to has less room above the notes than the page it
+// leaves has under what is there, the column is broken instead, if `breaks` says it can be.
+#let _pushed(me, notes, height, width, page, short: auto, room: none, breaks: false) = {
   let printed = query(footnote.entry)
   let page-of(it) = it.location().page()
   // The page each number is on, and its note's.
@@ -1003,7 +1006,10 @@
   let short = if short != auto { short } else { set-on.any(((number, note)) => note != number) }
   let last = query(selector(<press-pushed>).after(me)).find(m => m.value.of == me)
   let by = if last != none {
-    if set-on.all(((number, note)) => note >= number) { last.value.by }
+    let as-was = if last.value.by == auto { breaks } else {
+      set-on.all(((number, note)) => note >= number)
+    }
+    if as-was { last.value.by }
   } else if short {
     let (foot, ..) = _notes-printed(width)
     let own = foot(notes)
@@ -1027,11 +1033,48 @@
       let all = foot((held + notes).dedup(key: f => f.location()))
       calc.max(need, calc.min(height + all + 0.1pt, page - above - own))
     }
-    if above + by + own <= page { by }
+    if above + by + own <= page { by } else if breaks { auto }
   }
-  let mark = if last != none or by != none [#metadata((of: me, by: by))<press-pushed>]
+  let mark = if last != none or by != none [#metadata((of: me, by: by, page: page))<press-pushed>]
   if by == none { return (mark, _led) }
+  if by == auto { return (mark + colbreak(weak: true), _led) }
   (mark + block(.._bare, .._led, height: by) + v(-by), _led + (above: 0pt))
+}
+
+// Whether the column can be broken before a part, for _pushed, by `from`, the place of a mark
+// before the part, which typst leaves under what is on that page where the part moves on. It can
+// where the part and its notes are taller than that page has left, and what is right above is not
+// to come along: a break leaves that behind, where typst takes it with a block. That is known of a
+// heading, and of what press marks with <press-leads> at its foot, as entry() does, but not of a
+// block a document makes sticky itself. The rest is as _pushed takes it. Read in context.
+//
+// Where typst moved the part and left its notes, and the mark went along, nothing is above the part
+// in the list's item or the part that holds it, and a break would leave that empty, or a label or a
+// number alone, on the page before.
+#let _breaks(from, me, notes, height, width, page) = {
+  let text-h = _text-height()
+  if text-h == auto { return false }
+  let page-of(it) = it.location().page()
+  let printed = query(footnote.entry)
+  let left-behind(f) = {
+    let entry = printed.find(e => e.note.location() == f.location())
+    entry != none and page-of(entry) < page-of(f)
+  }
+  if from.page >= page-of(notes.first()) and notes.any(left-behind) { return false }
+  // In a block with padding `page` is less than the page's text by what is above and below the
+  // part, half of it each, as a part's padding is.
+  let left = text-h - (from.y - _margin("top")) - calc.max(0pt, text-h - page) / 2
+  let above(it) = query(selector(it).before(me)).filter(e => page-of(e) == from.page)
+  // A heading's own spacing is less than 2em, and a line of text between is more.
+  let led = ((heading, h => measure(h, width: width).height), (<press-leads>, _ => 0pt))
+    .any(((it, tall)) => {
+      let last = above(it).at(-1, default: none)
+      last != none and from.y - last.location().position().y - tall(last) < 2em.to-absolute()
+    })
+  let gap = if block.above == auto { par.spacing } else { block.above }
+  let noted = above(footnote).filter(f => type(f.body) != label) + notes
+  let tall = gap.to-absolute() + height + (_notes-printed(width).foot)(noted)
+  not led and tall > left
 }
 
 // _fit(part, breakable, made): the block `made(breakable)` gives, where breakable is auto
@@ -1064,19 +1107,41 @@
       let end = if not held and query(footnote) != () { mine(<press-fit-end>) }
       if end == none { () } else { _notes(me, end.location()) }
     }
+    // On the page a part was sent on to, typst can give the page's height less the notes on it, so
+    // the height it was sent on by is kept.
+    let full(page) = {
+      let pushed = if notes() != () { mine(<press-pushed>) }
+      if pushed == none { page } else { calc.max(page, pushed.value.page) }
+    }
     let over(height, width, page) = {
       let notes = notes()
-      height + if notes == () { 0pt } else { (_notes-printed(width).foot)(notes) } > page
+      height + if notes == () { 0pt } else { (_notes-printed(width).foot)(notes) } > full(page)
     }
-    // Its height, its width and its page's height on the last pass.
+    // Its height, its width and its page's height on the last pass, which one kept whole records
+    // too: a part in it can be taken for held a pass longer than it is, and typst has few.
     let size = if notes() != () { mine(<press-fit-size>) }
-    let alone = size != none and not over(..size.value.size)
-    let (before, given) = if alone { _pushed(me, notes(), ..size.value.size) } else {
-      (none, (breakable: breakable == auto))
+    if size != none {
+      let (height, width, page) = size.value.size
+      // One kept whole on the last pass was not measured, and is as tall as it was drawn.
+      if height == auto {
+        height = mine(<press-fit-foot>).location().position().y - size.location().position().y
+      }
+      size = (height, width, full(page))
     }
+    let alone = size != none and not over(..size)
+    let (before, given) = if alone {
+      let (from, notes) = (mine(<press-fit-from>), notes())
+      _pushed(me, notes, ..size,
+        breaks: from != none and _breaks(from.location().position(), me, notes, ..size))
+    } else { (none, (breakable: breakable == auto)) }
+    if query(footnote) != () { place(left, [#metadata((of: me))<press-fit-from>]) }
     before
     block(.._bare, ..given, layout(region => {
-      if held { return drawn(false) }
+      if held {
+        let size = (auto, region.width, region.height)
+        return ([#metadata((of: me, size: size))<press-fit-size>] + drawn(false)
+          + [#metadata((of: me))<press-fit-foot>])
+      }
       let size = (measure(block(width: region.width, made(false))).height, region.width,
         region.height)
       [#metadata((of: me, size: size))<press-fit-size>]

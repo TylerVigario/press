@@ -740,8 +740,11 @@ own. When the vocabulary does not fit, build it in the document.
   fails on it: start what holds the number on the next page, with a `pagebreak()` before it, or move
   it to where its note fits below it. The parts press keeps whole keep all of their notes with them,
   and a heading right before them, each of `steps` and a group of `units` too, alone or inside a
-  part that breaks, but for one that a page would not hold with its notes twice. A `sheet`'s rows
-  keep theirs, in a part that breaks too, but for the few places its row above names. A `figure`
+  part that breaks. One that a page would not hold with its notes twice can still leave notes on
+  another page where it is right under a heading, or first in a list's item or in a part that
+  breaks; and where it goes on to the next page, a block the document sets `sticky` itself right
+  above it can stay behind. A `sheet`'s rows keep theirs, in a part that breaks too, but for the
+  few places its row above names. A `figure`
   that holds a note keeps it, and can leave a heading right before it at the foot of the page
   before.
 - **Many sheets, or parts kept whole, in a row can fail to settle.** Where each one's footnotes move
