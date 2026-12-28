@@ -299,6 +299,16 @@ repository has.
   one in a title stays with the title. Asked of every part, its queries made a document of 240 notes
   take up to 80% longer to build, and twice the memory, so a part kept whole asks nothing.
   `part-notes-held.typ` sets each such part, and a new one goes into it.
+- **A part's title over its body stands in a block given `_over-body`,** as `item()`'s does, or a
+  page can end on the title alone where the part is taller than a page. Its `_fit` is `titled:
+  true`, and gives `goes`, whether typst is to take the title along. It is not where the title holds
+  a note, which typst leaves behind, or a group, a sheet or a part kept whole that holds the first
+  note opens the body: moved there too, the title cost a pass typst has not got, or a note its page,
+  and a title alone passes the audit where those do not. The block is `width: 100%`: typst makes one
+  with no width as wide as its longest line, and justified text stops short of the edge. The title
+  in it ends in `#parbreak()`, or it is no paragraph, for a tagged PDF or a rule of the document's
+  own; and a title that `_left-out` says is not there takes no block. `label-break.sh` holds each
+  such part to all of it, and a new one goes into it.
 - **An expression of `lib/`'s own `#let` ends with its line.** At the top of a file, `.any(…)` on
   the line after a closing bracket is text, and the function returned the array before it. typst
   holds an error back while it lays a document out, so the part that called it was gone for a pass,
