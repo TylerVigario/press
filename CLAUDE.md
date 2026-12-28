@@ -289,6 +289,20 @@ repository has.
   after it, but never where it is taller than its page: at the end of a list, typst cannot tag it,
   and stops the build (typst/typst#8915). `part-heading.sh` fails on a heading left behind, and on
   that, and a new such part goes into it too.
+- **A part that can break takes its notes along through `_whole-on`.** Where all of a `callout()`
+  went on to the next page, typst left its notes on the page before, over no number. So such a part
+  sets `_from`, what `_whole-on` gives, its block and `_end`, and its body through `_body`, whose
+  first words say which page it starts on: where the mark before the part stayed on the page before
+  and a note did too, the column is broken before the part, for as long as that page has no more
+  room. It waits a pass where a part press keeps whole comes first in it, which finds room for its
+  own notes. A note is parted where its own number is on another page, and not where the body is:
+  one in a title stays with the title. Asked of every part, its queries made a document of 240 notes
+  take up to 80% longer to build, and twice the memory, so a part kept whole asks nothing.
+  `part-notes-held.typ` sets each such part, and a new one goes into it.
+- **An expression of `lib/`'s own `#let` ends with its line.** At the top of a file, `.any(…)` on
+  the line after a closing bracket is text, and the function returned the array before it. typst
+  holds an error back while it lays a document out, so the part that called it was gone for a pass,
+  and typst gave up without naming it. Such a function has braces round its body.
 - **A group of units with notes takes its page's height from the last pass, not from the
   `layout()` it is drawn in.** typst lays a page out again as it finds its notes, and gives what is
   in a list or a grid less height each time. It knows a note by where its unit stands, so a group
