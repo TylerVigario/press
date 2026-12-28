@@ -104,6 +104,7 @@
   place(left, dy: gap, [#metadata(none)<press-body>])
   block(width: 100%, spacing: gap, {
     set par(spacing: spacing)
+    [#metadata(none)<press-first>]
     body
   })
 }
@@ -657,53 +658,6 @@
   v(3pt)
 })
 
-// Tinted callout with a weighted edge where its lines start. Its label is kept with the body under
-// it, so a page never ends on the label alone. The label's block is set at the label's own size, as
-// a line of it would be, so the space under it is measured in that size and not the callout's. Its
-// tone's shape goes before its label, or before its body where it has none, so its state reads on a
-// grey printout as a chip's does; `shape` changes it, as chip(shape:) does. `caps: false` keeps its
-// label's case.
-#let callout(body, tone: "note", label: none, size: 1em, shape: auto, caps: true, fill: auto,
-  stroke: (start: 3pt), inset: (x: 10pt, y: 8pt), label-size: sz.fine, label-weight: 700,
-  label-tracking: 1.2pt, color: auto, gap: part-gap) = {
-  let pair = tones.at(tone)
-  let fill = if fill == auto { pair.at(1) } else { fill }
-  let color = if color == auto { pair.at(0) } else { color }
-  context {
-    let presets = _presets()
-    let pairs = _on-tint-in(presets, fill)
-    let mark = _shaped("callout", tone, shape, pairs: pairs, color: color)
-    block(
-      width: 100%, fill: _cal-in(presets, fill), stroke: _stroked-in(presets, stroke, color),
-      inset: _sided(inset), _on-tint(presets, fill)[
-        #let spacing = par.spacing
-        #set par(spacing: gap)
-        #if label != none [#text(size: label-size, block(sticky: true,
-          [#mark#eyebrow(label, color: color, caps: caps, size: label-size, weight: label-weight,
-            tracking: label-tracking)])) #v(3pt)]
-        #text(size: size, _body(spacing, gap, [#if label == none { mark }#body]))
-      ],
-    )
-  }
-}
-
-// Bordered panel — for grids where a tint would shout. Its label is kept with the body, as a
-// callout's is, and `caps: false` keeps its case.
-#let panel(body, label: none, color: slate, caps: true, fill: none, stroke: 0.6pt + rule-mid,
-  inset: 10pt, radius: 1pt, label-size: sz.fine, label-weight: 700, label-tracking: 1.2pt,
-  gap: part-gap) = context {
-  let presets = _presets()
-  block(width: 100%, fill: _cal-in(presets, fill), stroke: _stroked-in(presets, stroke, rule-mid),
-    inset: _sided(inset), radius: radius, _on-tint(presets, fill)[
-    #let spacing = par.spacing
-    #set par(spacing: gap)
-    #if label != none [#text(size: label-size, block(sticky: true,
-      eyebrow(label, color: color, caps: caps, size: label-size, weight: label-weight,
-        tracking: label-tracking))) #v(4pt)]
-    #_body(spacing, gap, body)
-  ])
-}
-
 // The page's width and height as it is read, each auto where it follows the page's content. typst
 // gives a page turned with `flipped: true` the width and height it had before, so a part reads them
 // here and never from `page`.
@@ -1041,6 +995,44 @@
   (mark + block(.._bare, .._led, height: by) + v(-by), _led + (above: 0pt))
 }
 
+// The marks before a part and after it, by which it finds itself on typst's last pass.
+#let _from(me) = place(left, [#metadata((of: me))<press-fit-from>])
+#let _end(me) = [#metadata((of: me))<press-fit-end>]
+
+// What comes before a part that can break, so that where all of it goes on to the next page its
+// notes do too. typst finds the notes on a page before it knows what still fits above them, and
+// leaves them there. So where the last pass set the first words of the part's body on a page after
+// the mark before the part, _from's, and a note of the part on a page before its number, the column
+// is broken before the part. It stays broken while that page has no more room than it had then.
+// What typst takes along with the part, as it does a heading, takes the mark along too, and nothing
+// is broken. Its queries cost a long document time, so a part asks only where it can break. Read in
+// context.
+#let _whole-on(me) = {
+  if query(footnote) == () { return }
+  let mine(name) = query(selector(name).after(me)).find(m => m.value.of == me)
+  let from = mine(<press-fit-from>)
+  if from == none { return }
+  let page-of(it) = it.location().page()
+  let y = from.location().position().y
+  let above() = query(selector(footnote).before(me)).filter(f => page-of(f) == page-of(from)).len()
+  let break-by(value) = [#metadata(value)<press-sent>] + colbreak(weak: true)
+  let sent = mine(<press-sent>)
+  if sent != none {
+    if y >= sent.value.y - 0.1pt and above() >= sent.value.above { break-by(sent.value) }
+    return
+  }
+  let first = query(selector(<press-first>).after(me)).at(0, default: none)
+  if first == none or page-of(first) <= page-of(from) { return }
+  let own = _notes(me, mine(<press-fit-end>).location()).map(f => f.location())
+  if query(footnote.entry).any(e => page-of(e) < page-of(e.note) and e.note.location() in own) {
+    // A part kept whole finds room for its own notes, which takes it a pass.
+    let kept = query(selector(<press-fit-size>).after(me).before(own.first())) != ()
+    if kept and mine(<press-parted>) == none { [#metadata((of: me))<press-parted>] } else {
+      break-by((of: me, y: y, above: above()))
+    }
+  }
+}
+
 // Whether the column can be broken before a part, for _pushed, by `from`, the place of a mark
 // before the part, which typst leaves under what is on that page where the part moves on. It can
 // where the part and its notes are taller than that page has left, and what is right above is not
@@ -1134,7 +1126,8 @@
       _pushed(me, notes, ..size,
         breaks: from != none and _breaks(from.location().position(), me, notes, ..size))
     } else { (none, (breakable: breakable == auto)) }
-    if query(footnote) != () { place(left, [#metadata((of: me))<press-fit-from>]) }
+    if query(footnote) != () { _from(me) }
+    if size != none and not alone { _whole-on(me) }
     before
     block(.._bare, ..given, layout(region => {
       if held {
@@ -1148,8 +1141,61 @@
       drawn(breakable == auto and over(..size))
     }))
     if alone { _led-end }
-    [#metadata((of: me))<press-fit-end>]
+    _end(me)
   }
+}
+
+// Tinted callout with a weighted edge where its lines start. Its label is kept with the body under
+// it, so a page never ends on the label alone. The label's block is set at the label's own size, as
+// a line of it would be, so the space under it is measured in that size and not the callout's. Its
+// tone's shape goes before its label, or before its body where it has none, so its state reads on a
+// grey printout as a chip's does; `shape` changes it, as chip(shape:) does. `caps: false` keeps its
+// label's case.
+#let callout(body, tone: "note", label: none, size: 1em, shape: auto, caps: true, fill: auto,
+  stroke: (start: 3pt), inset: (x: 10pt, y: 8pt), label-size: sz.fine, label-weight: 700,
+  label-tracking: 1.2pt, color: auto, gap: part-gap) = {
+  let pair = tones.at(tone)
+  let fill = if fill == auto { pair.at(1) } else { fill }
+  let color = if color == auto { pair.at(0) } else { color }
+  context {
+    let presets = _presets()
+    let pairs = _on-tint-in(presets, fill)
+    let mark = _shaped("callout", tone, shape, pairs: pairs, color: color)
+    let me = here()
+    _from(me) + _whole-on(me)
+    block(
+      width: 100%, fill: _cal-in(presets, fill), stroke: _stroked-in(presets, stroke, color),
+      inset: _sided(inset), _on-tint(presets, fill)[
+        #let spacing = par.spacing
+        #set par(spacing: gap)
+        #if label != none [#text(size: label-size, block(sticky: true,
+          [#mark#eyebrow(label, color: color, caps: caps, size: label-size, weight: label-weight,
+            tracking: label-tracking)])) #v(3pt)]
+        #text(size: size, _body(spacing, gap, [#if label == none { mark }#body]))
+      ],
+    )
+    _end(me)
+  }
+}
+
+// Bordered panel — for grids where a tint would shout. Its label is kept with the body, as a
+// callout's is, and `caps: false` keeps its case.
+#let panel(body, label: none, color: slate, caps: true, fill: none, stroke: 0.6pt + rule-mid,
+  inset: 10pt, radius: 1pt, label-size: sz.fine, label-weight: 700, label-tracking: 1.2pt,
+  gap: part-gap) = context {
+  let presets = _presets()
+  let me = here()
+  _from(me) + _whole-on(me)
+  block(width: 100%, fill: _cal-in(presets, fill), stroke: _stroked-in(presets, stroke, rule-mid),
+    inset: _sided(inset), radius: radius, _on-tint(presets, fill)[
+    #let spacing = par.spacing
+    #set par(spacing: gap)
+    #if label != none [#text(size: label-size, block(sticky: true,
+      eyebrow(label, color: color, caps: caps, size: label-size, weight: label-weight,
+        tracking: label-tracking))) #v(4pt)]
+    #_body(spacing, gap, body)
+  ])
+  _end(me)
 }
 
 // Each signal word's panel, its letters' colour and style, and whether the safety alert symbol goes
@@ -1465,9 +1511,10 @@
 //   #addendum([2026-10-15 21:11], label: [Retold])[What was told the second time.]
 #let addendum(date, body, label: [Later], color: ink-faint, caps: true,
   stroke: (start: 0.6pt), inset: (start: 0.8em), label-weight: 700, label-tracking: 1.2pt,
-  body-fill: ink-soft, gap: part-gap) = context block(
-  width: 100%, above: 0.9em, inset: _sided(inset), stroke: _stroked(stroke, color),
-)[
+  body-fill: ink-soft, gap: part-gap) = context {
+  let me = here()
+  _from(me) + _whole-on(me)
+  block(width: 100%, above: 0.9em, inset: _sided(inset), stroke: _stroked(stroke, color))[
   #let spacing = par.spacing
   #set par(spacing: gap)
   #block(sticky: true, below: 0.75em, context eyebrow(
@@ -1475,6 +1522,8 @@
     size: calc.min(sz.fine, text.size), weight: label-weight, tracking: label-tracking))
   #text(fill: body-fill, _body(spacing, gap, body))
 ]
+  _end(me)
+}
 
 // The sources a document cites by number, and the numbered list of them where they close it. A
 // source is given once, in `sources()`, by its key, its title and its address, and numbered in
