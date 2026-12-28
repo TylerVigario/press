@@ -90,8 +90,12 @@
     it
   }
   let heading-size = if heading-size == auto { 1.1 * size } else { heading-size }
-  show heading: it => block(width: 100%, text(size: heading-size, weight: heading-weight,
-    fill: accent, tracking: heading-tracking, if caps { upper(it.body) } else { it.body }))
+  show heading: it => context {
+    let style = text.with(size: heading-size, weight: heading-weight, fill: accent,
+      tracking: heading-tracking)
+    let (number, words) = _heading(it, caps)
+    block(width: 100%, style(_hanging(it, number, style(number), number + words)))
+  }
 
   let headline-size = if headline-size == auto { 1.1 * size } else { headline-size }
   let contact-size = if contact-size == auto { 0.95 * size } else { contact-size }

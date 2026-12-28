@@ -25,6 +25,10 @@
   heading-band: section(color: bad, { show heading: heading-band; heading(a) }),
   heading-band-sides: { show heading: heading-band.with(inset: sides.inset); heading(a) },
   heading-label: section(color: ok, { show heading: heading-label; heading(a) }),
+  // Numbered by a letter, which typst would set with the words, whichever way they are read.
+  heading-band-numbered: { show heading: heading-band; heading(numbering: n => a, b) },
+  heading-label-numbered: section(color: ok, { show heading: heading-label
+    heading(numbering: n => a, [#b #body]) }),
   callout: callout(tone: "warn", label: a, body),
   callout-bare: callout(tone: "ok", body),
   callout-sides: callout(..sides, body),
