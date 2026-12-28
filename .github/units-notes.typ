@@ -55,11 +55,10 @@
 }
 
 // Four units fit a page above their notes, wherever the group is, under a head and over a foot too.
-// In `second`, 60pt down, three fill the first column, and their notes leave none beside it.
 #context for (k, (name, count, down)) in cases.enumerate() {
-  if name == "second" and down == 60 { continue }
   let on = query(<unit>).filter(m => m.value == k).map(m => m.location().page())
   let held = on.dedup().map(p => on.filter(q => q == p).len())
-  assert(held == if down == 60 { (2, 4, 3) } else { (4, 3) }, message: "in " + name + ", "
+  let four = if down == 160 { (4, 3) } else if name == "second" { (4, 4, 1) } else { (2, 4, 3) }
+  assert(held == four, message: "in " + name + ", "
     + str(down) + "pt down, the group's pages hold " + repr(held) + " units, where four fit one")
 }
