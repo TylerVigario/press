@@ -238,6 +238,9 @@
             "context": "A heading stays with the part it is right before"
           },
           {
+            "context": "A heading a document numbers prints its number in every template"
+          },
+          {
             "context": "Each footnote of a group of units prints once, in a list or a grid too"
           },
           {
@@ -494,6 +497,9 @@
           },
           {
             "context": "A heading stays with the part it is right before, on the oldest toolchain"
+          },
+          {
+            "context": "A heading a document numbers prints its number in every template, on the oldest toolchain"
           },
           {
             "context": "Each footnote of a group of units prints once, in a list or a grid too, on the oldest toolchain"

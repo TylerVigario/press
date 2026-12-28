@@ -132,6 +132,9 @@
   else if it == [ ] { " " } else { "" }
 }
 
+// Whether a title, or a heading's number, is not there.
+#let _left-out(it) = it in (none, [], [ ], "")
+
 // What holds a row of things to the direction the text here is read in, set between one and the
 // next. typst orders a line by its letters, so two English names in Hebrew text run left to right,
 // and an arrow from the first to the second would point back at the first. It is a mark that
@@ -617,6 +620,31 @@
   }
 }
 
+// What a rule that draws a heading prints of it: its number with the space after it, or none where
+// the document gives it none, and its words, in capitals where `caps` says so. The number keeps its
+// case, since the contents and a reference print it as it is. The space is the one typst sets
+// there, set as far apart as the letters are. Called in context.
+#let _heading(it, caps) = {
+  let words = if caps { upper(it.body) } else { it.body }
+  let pattern = it.at("numbering", default: none)
+  let number = if pattern != none { counter(heading).display(pattern) }
+  if _left-out(number) { return (none, words) }
+  ([#number#context h(0.3em + text.tracking)#context _hold(number, words)], words)
+}
+
+// `body`, all a rule prints of the heading `it`, with its lines after the first as far in as typst
+// sets those of its own: under the words of one with a number, `lead` being what `body` prints
+// before them, or as the heading's `hanging-indent` says. typst sets that for a paragraph alone,
+// and text that fills a block by itself is none. Called in context.
+#let _hanging(it, number, lead, body) = {
+  let by = it.at("hanging-indent", default: auto)
+  if by == auto {
+    let starts = align.alignment.x in (start, if _dir() == rtl { right } else { left })
+    by = if number != none and starts { measure(lead).width } else { 0pt }
+  }
+  if by == 0pt { body } else { par(hanging-indent: by, first-line-indent: 0pt, body) }
+}
+
 // A heading drawn as a band: its body on `fill`, the colour section(color:) gives it where `fill`
 // is auto and slate outside one, set in `body-fill`, the section's shape before it where its colour
 // is a state's. brief and recipe draw `=` with it, and a document's own rule draws it otherwise,
@@ -627,13 +655,13 @@
   let presets = _presets()
   let fill = if fill == auto { _section-color() } else { fill }
   let pairs = _on-tint-in(presets, fill)
+  let style = text.with(size: size, weight: weight, tracking: tracking, fill: body-fill)
+  let shape = _section-shape()
+  let (number, words) = _heading(it, caps)
+  let lead = if shape != none [#_shape(shape, _on(pairs, body-fill))#h(0.4em)] + number
   v(2pt)
   block(width: 100%, fill: _cal-in(presets, fill), inset: _sided(inset), radius: radius,
-    _on-tint(presets, fill, text(size: size, weight: weight, tracking: tracking, fill: body-fill, {
-      let shape = _section-shape()
-      if shape != none [#_shape(shape, _on(pairs, body-fill))#h(0.4em)]
-      if caps { upper(it.body) } else { it.body }
-    })))
+    _on-tint(presets, fill, style(_hanging(it, number, style(lead), lead + words))))
   v(5pt)
 }
 
@@ -644,19 +672,25 @@
 // its hairline are one piece: a heading drawn by a show rule gets no block of its own, and loose,
 // a page could end between them.
 #let heading-label(it, fill: auto, size: sz.fine, weight: 700, tracking: 1.2pt,
-  rule-stroke: 0.7pt + rule-hair, caps: true) = context block(breakable: false, {
+  rule-stroke: 0.7pt + rule-hair, caps: true) = context {
   let fill = if fill == auto { _section-color() } else { fill }
-  // The label sits over its hairline by the part's own gap, a length of press's as its size is: the
-  // heading's own block spacing would reach the hairline too.
-  set block(spacing: 0.55 * sz.body)
-  v(3pt)
+  let style = eyebrow.with(color: fill, caps: false, size: size, weight: weight, tracking: tracking)
   let shape = _section-shape()
-  if shape != none [#_shape(shape, fill)#h(0.35em)]
-  eyebrow(it.body, color: fill, caps: caps, size: size, weight: weight, tracking: tracking)
-  let rule = _rule(rule-stroke, rule-hair)
-  if rule != none { v(-2pt) + rule }
-  v(3pt)
-})
+  let (number, words) = _heading(it, caps)
+  // The shape is as large as the text around the label calls for, not the label's own.
+  let lead = if shape != none { text(size: text.size)[#_shape(shape, fill)#h(0.35em)] } + number
+  let label = style(_hanging(it, number, style(lead), lead + words))
+  block(breakable: false, {
+    // The label sits over its hairline by the part's own gap, a length of press's as its size is:
+    // the heading's own block spacing would reach the hairline too.
+    set block(spacing: 0.55 * sz.body)
+    v(3pt)
+    label
+    let rule = _rule(rule-stroke, rule-hair)
+    if rule != none { v(-2pt) + rule }
+    v(3pt)
+  })
+}
 
 // The page's width and height as it is read, each auto where it follows the page's content. typst
 // gives a page turned with `flipped: true` the width and height it had before, so a part reads them
@@ -820,9 +854,9 @@
 // keeps a sticky block with what follows it, so no page ends on the title alone; `goes` is whether
 // this is one, which _fit says. It is as wide as the part, or typst makes it as wide as its longest
 // line, and justified text stops short of the edge. The title ends in a paragraph break, or typst
-// sets it as no paragraph, and one left out takes no block, which would have a gap of its own.
+// sets it as no paragraph, and one that is _left-out takes no block, which would have a gap of its
+// own.
 #let _over-body(gap, goes) = (.._bare, width: 100%, sticky: goes, spacing: gap)
-#let _left-out(title) = title in (none, [], [ ], "")
 
 // What a block kept whole is given, and what comes right after it, for it to take a heading before
 // it to the next page with it. typst moves such a block with its first footnote, where that does

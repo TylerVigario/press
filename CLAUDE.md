@@ -312,6 +312,13 @@ repository has.
   one in a title stays with the title. Asked of every part, its queries made a document of 240 notes
   take up to 80% longer to build, and twice the memory, so a part kept whole asks nothing.
   `part-notes-held.typ` sets each such part, and a new one goes into it.
+- **A rule that draws a heading prints what `_heading` gives it, set through `_hanging`.** typst
+  hands such a rule the whole heading, and one that prints only its `body` drops the number a
+  document gives it, while the contents and references still print it, and the audit passes that.
+  The number keeps its case, and the lines after the first start under the words, as typst's own do,
+  which typst does for a paragraph alone: padding would take the rule and the inset a document sets
+  on a heading's block. `heading-number.sh` sets each template's headings with a number: a new rule
+  goes into its `own`.
 - **A part's title over its body stands in a block given `_over-body`,** as `item()`'s does, or a
   page can end on the title alone where the part is taller than a page. Its `_fit` is `titled:
   true`, and gives `goes`, whether typst is to take the title along. It is not where the title holds
