@@ -335,6 +335,13 @@ repository has.
   page does; typst lists the notes of a group's columns one column after another, not page by page,
   so a page's own cannot be found by halving. `units-notes-alone.typ` holds a case for each, and a
   new place a group can stand goes into it.
+- **A page of a group with notes is filled by the notes of all it holds.** Filled a column at a
+  time, by the notes so far, the first column took every unit it could, and their notes left none of
+  the page to the next. So `fill` in `_stacks` finds the most units that fit a page's columns above
+  all of their notes, and splits them level. A page's height comes from what typst gave the group on
+  its last pass, `given`, and the notes of that same pass, never from the most it has given and the
+  notes of another, which do not add up, and cost the group a pass. `units-notes-alone.typ` holds
+  each page's columns to as many units, or one more.
 - **A group that starts a page asks what the page before had left.** Its first unit can fit there
   but for its notes, and typst then moves it and leaves the notes. A pass spent finding that out is
   one the group may not have, so two marks say it: one before the group, which stays under what is

@@ -14,9 +14,10 @@
 #
 # In a unit() a group once measured its notes at the unit's text size and width, where typst prints
 # them at the page's, and left pages all but empty, with notes on the page before their numbers.
-# In a cell it once did not count a head or a foot that typst repeats on each page.
+# In a cell it once did not count a head or a foot that typst repeats on each page, and anywhere its
+# first column took all it could, and its notes left the next one nearly empty.
 # .github/units-notes-alone.typ sets one group in each document it is built as, and asserts the page
-# of every note and how many pages the group takes.
+# of every note, how many pages the group takes, and that each page's columns hold as many units.
 set -eu
 cd "$(dirname "$0")/.."
 

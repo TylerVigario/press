@@ -12,6 +12,7 @@
 
 #let head = block(height: 20pt)[Head]
 #let places = (
+  page: g => g,
   unit: g => unit([Part], "note", [Top], g),
   list: g => [+ One #g],
   // In a cell, under a head or over a foot that typst repeats on each page.
@@ -31,9 +32,11 @@
   (40, item(1, [Top], units(..range(8).map(_ => [#lorem(40)#footnote(lorem(20))])))),
 )
 // Where the group is, how far down its page, how many units it has, the words in each and in a
-// note, which units have one, and the pages it takes.
-#let case(place, down, count, body, words, every: 1, pages: 2) = (
+// note, which units have one, the pages it takes, the words of a note above it, and how tall a page
+// is. `body` is a list where the units are not as tall as each other.
+#let case(place, down, count, body, words, every: 1, pages: 2, above: 0, page: 280pt) = (
   place: place, down: down, count: count, body: body, words: words, every: every, pages: pages,
+  above: above, page: page,
 )
 #let cases = (
   // A unit's text is another size than the page's, and its column narrower.
@@ -45,8 +48,8 @@
   case("unit", 64, 5, 3, 22, pages: 3),
   case("unit", 90, 5, 3, 22, pages: 3),
   // No page has two notes.
-  case("unit", 45, 14, 3, 22, every: 3, pages: 5),
-  case("unit", 109, 14, 3, 22, every: 3, pages: 5),
+  case("unit", 45, 17, 3, 22, every: 5, pages: 4),
+  case("unit", 109, 17, 3, 22, every: 5, pages: 4),
   // The first unit fits what its page has left, and not with its notes.
   case("unit", 96, 8, 3, 14),
   case("unit", 72, 3, 8, 30),
@@ -62,6 +65,15 @@
   case("nested", 90, 4, 16, 22, pages: 4),
   case("nested", 18, 3, 16, 3),
   case("second", 42, 4, 10, 22),
+  // A first column that took all it could hold above its own notes left none for one beside it.
+  case("page", 10, 9, 3, 3, pages: 3),
+  case("page", 60, 9, 3, 10, pages: 3),
+  // The next page has nothing of a note on the first.
+  case("unit", 0, 8, 0, 1, pages: 3, above: 80),
+  // A unit taller than its page has left above the notes goes under none beside it either.
+  case("list", 96, 5, (3, 10, 10, 10, 25), 3, pages: 3),
+  // The height typst gives the group on one pass is less the notes of that pass, not of another.
+  case("list", 300, 13, 3, 8, pages: 3, page: 460pt),
   // The first unit goes on to a page that ends above a foot.
   case("both", 90, 4, 10, 10),
 )
@@ -70,10 +82,13 @@
 #let at = int(sys.inputs.at("case", default: "0"))
 #let c = cases.at(at, default: none)
 #let (down, body) = if c == none { titled.at(at - cases.len()) } else { (c.down, none) }
-#block(height: down * 1pt, below: 0pt)[Words]
+#set page(height: if c == none { 280pt } else { c.page })
+#block(height: down * 1pt, below: 0pt)[Words#if c != none and c.above > 0 {
+  footnote(lorem(c.above))
+}]
 #if c == none { body } else { (places.at(c.place))(units(..range(c.count).map(i => unit([Part], "note",
   [One#if calc.rem(i, c.every) == 0 { footnote(lorem(c.words)) }#metadata(i)<unit>],
-  lorem(c.body))))) }
+  lorem(if type(c.body) == array { c.body.at(i) } else { c.body }))))) }
 After.
 
 #context {
@@ -86,5 +101,15 @@ After.
     let on = query(<unit>).map(page).dedup().len()
     assert(on == c.pages, message: "the group is on " + str(on) + " pages, and is to take "
       + str(c.pages))
+    // Where its units are as tall as each other, a page's two columns hold as many, or one more.
+    let at = if type(c.body) == array { () } else {
+      query(<unit>).map(m => m.location().position())
+    }
+    for p in at.map(p => p.page).dedup() {
+      let on = at.filter(q => q.page == p)
+      let first = on.filter(q => q.x == on.first().x).len()
+      assert(first - (on.len() - first) in (0, 1), message: "page " + str(p) + " holds "
+        + str(first) + " units beside " + str(on.len() - first))
+    }
   }
 }
