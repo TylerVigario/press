@@ -349,10 +349,13 @@ repository has.
   unit then went no further than the next column. So each such unit in `_stacks` marks where it
   ends, the units after each go on from there by `fill`, and the start of one, down to its first
   note's number, by `head`, is filled as one more unit after those before it. Where it ends moves
-  with the notes of its page, which `grown` allows for. Each such unit costs a pass of the five
-  typst has, so a group with several can fail to settle. A note further down one is typst's to
-  place, as in any part that breaks. A group with no notes is typst's to fill, and press only reads
-  where it put the units of the last page. `units-notes-alone.typ` holds a case for each.
+  with the notes of its page, which `grown` allows for. Where only the notes of a page send its
+  last lines on to the next, typst, which has yet to find them, sets the next unit on that page and
+  leaves its note there: once it has, that unit starts the next column, `spilt`, and stays there,
+  or typst goes from one to the other. Each such unit costs a pass of the five typst has, so a
+  group with several can fail to settle. A note further down one is typst's to place, as in any
+  part that breaks. A group with no notes is typst's to fill, and press only reads where it put the
+  units of the last page. `units-notes-alone.typ` holds a case for each.
 - **A group that starts a page asks what the page before had left.** Its first unit can fit there
   but for its notes, and typst then moves it and leaves the notes. A pass spent finding that out is
   one the group may not have, so two marks say it: one before the group, which stays under what is
