@@ -36,6 +36,8 @@
     let when = box(text(fill: dates-fill)[#sym.dot.c #dates])
     if stacked { [#role \ #org #when] } else { [#role#dash#org #when] }
   }
+  // It leads what follows it, as a heading does.
+  [#metadata(none)<press-leads>]
 })
 
 

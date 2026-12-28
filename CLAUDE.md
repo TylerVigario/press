@@ -276,12 +276,19 @@ repository has.
   notes do not all fit is pushed: `_pushed` sets a block before it too tall for the page, which
   takes the part along, and a space that takes the block's height back. It is pushed until it leaves
   its notes behind, and then never again: a part that asked each pass anew went from one page to the
-  other. `part-notes.sh` fails on a note on another page: a new part that is kept whole goes into
-  it. typst moves such a block alone, and would leave a heading right before it at the foot of the
-  page, so it takes `_led`, and `_led-end` comes after it, but never where it is taller than its
-  page: at the end of a list, typst cannot tag it, and stops the build (typst/typst#8915).
-  `part-heading.sh` fails on a heading left behind, and on that, and a new such part goes into it
-  too.
+  other. Where no page has room for that block and the notes at once, the column is broken before
+  the part instead, if `_breaks` says so. A break leaves behind what is right above the part, where
+  typst takes it along with a block, so there is none under a heading, or under a part that leads
+  what follows it, as `entry()` does, which marks its foot with `<press-leads>`: a new such part
+  does too. Nor is there one where the part moved and the mark before it went along: nothing is
+  above it in what holds it, and a panel would be left empty. The page a part is sent on to can be
+  given less its notes, so the mark that says it was sent keeps the height it was sent by.
+  `part-notes.sh` fails on a note on another page: a new part that is kept whole goes into it, one
+  that nearly fills a page into `part-notes-tall.typ`. typst moves such a block alone, and would
+  leave a heading right before it at the foot of the page, so it takes `_led`, and `_led-end` comes
+  after it, but never where it is taller than its page: at the end of a list, typst cannot tag it,
+  and stops the build (typst/typst#8915). `part-heading.sh` fails on a heading left behind, and on
+  that, and a new such part goes into it too.
 - **A group of units with notes takes its page's height from the last pass, not from the
   `layout()` it is drawn in.** typst lays a page out again as it finds its notes, and gives what is
   in a list or a grid less height each time. It knows a note by where its unit stands, so a group
