@@ -4,8 +4,11 @@
 // every length from one that fits between them to one taller than the page, or at those its input
 // `at` gives. Compiling asserts that no line is past the end of its page, or over another, that a
 // part starts on its table's first page, where nothing is above it, and that a part that fits, in
-// one with others that is let break, is still kept whole. Held by `brief`, it is a group with notes,
-// over a foot on the template's own page, which takes all of typst's passes at some lengths.
+// one with others that is let break, is still kept whole. With its input `note`, the part holds a
+// footnote, words stand above the table, and each note is on its number's page: a part starts the
+// table's second page only where it is whole there. Held by `page`, it is in no table. Held by
+// `brief`, it is a group with notes, over a foot on the template's own page, which takes all of
+// typst's passes at some lengths.
 #import "/lib.typ": *
 
 #set document(title: [Probe], author: "press") if sys.inputs.at("hold", default: "") != "brief"
@@ -22,7 +25,11 @@
 #let bottom = if hold == "brief" { calc.inf * 1pt } else { 244pt }
 #let mark(..it) = [#metadata(it.pos())<line>]
 // Lines a part is as tall as, each saying where it stands.
-#let lines(n) = range(n).map(i => [Line #mark()#(i + 1)]).join(linebreak())
+#let noted = sys.inputs.at("note", default: none) != none
+#let lines(n) = range(n).map(i => {
+  [Line #mark(..if i == n - 1 { ("last",) })#(i + 1)]
+  if noted and i == 1 { footnote[Its note.] }
+}).join(linebreak())
 #let tall(n, ..args) = unit([Tall], "note", [Check], lines(n), ..args)
 // One that fits, which says where it starts and ends.
 #let small(i, note: none, rows: 0) = unit([Small], "note", [Check#mark(i, "from")],
@@ -55,7 +62,6 @@
     (
       units-notes: n => units(tall(n), ..smalls(0, 3)),
       units-notes-under: n => units(..smalls(0, 3), tall(n), ..smalls(3, 6)),
-      sheet-note: n => sheet([Tall#footnote[A note.]], lines(n)),
     )
   },
   // A unit of words with units among them is let break, and those are not.
@@ -74,40 +80,63 @@
   let small(i) = unit([Small], "note", [Check], [One#footnote[A note.]])
   (units-list: n => [+ #units(..range(5).map(small), tall(n), ..range(5).map(small))])
 }
+// With a note, each part that keeps it with its number at any length. A row of a sheet that splits
+// under others, or a unit after others in a group, can leave it on another page than its number,
+// and a group between a head and a foot can go back and forth. In the page itself, only sheets are
+// set: part-notes.sh sets the rest there.
+#let sheets = ("sheet", "sheet-foot", "sheet-across")
+#let parts = if not noted { parts } else {
+  for name in sheets + if hold != "page" {
+    ("unit", "decision", "item", "steps", "safety", "code", "list", "several")
+  } + if hold in ("head", "foot") { ("units-first",) } { ((name): parts.at(name)) }
+}
 #metadata(parts.keys())<parts>
-// Where a row fits and its note does not, typst can send the sheet from one page to another without
-// settling, which is no matter of where the row breaks, so those lengths are left out.
-#let lengths(name) = if at != none { at.split(",").map(int) } else if name == "sheet-note" { (6, 9, 10, 12, 13, 14, 15, 16) } else { range(6, 20) }
+#let lengths = if at != none { at.split(",").map(int) } else { range(6, 20) }
 #let only = sys.inputs.at("only", default: none)
 #for (name, part) in parts.pairs().filter(((name, _)) => only in (none, name)) {
-  for n in lengths(name) {
+  for n in lengths {
     [#metadata((name, n))<case>]
-    table(columns: 1fr, ..if hold not in ("foot", "brief") { (head,) }, part(n), ..if hold != "head" { (foot,) })
+    if noted [Words \ above it]
+    if hold == "page" { part(n) } else {
+      table(columns: 1fr, ..if hold not in ("foot", "brief") { (head,) }, part(n),
+        ..if hold != "head" { (foot,) })
+    }
     pagebreak(weak: true)
   }
 }
 
 #context {
   let at(m) = m.location().position()
+  let entries = query(footnote.entry)
   // The page a place is on, or the page's own column.
   let page(p) = str(p.page) + "." + str(int(p.x > 302pt))
   // Where the text of each page ends: at its foot, above its notes, or at its margin.
   let ends = (:)
-  for m in query(<foot>) + query(footnote.entry) {
+  for m in query(<foot>) + entries {
     let p = at(m)
     ends.insert(page(p), calc.min(p.y, ends.at(page(p), default: bottom)))
   }
   let wrong = (:)
-  let all = query(selector.or(<case>, <line>))
-  let starts = all.enumerate().filter(((_, m)) => m.label == <case>).map(((i, _)) => i)
+  let all = query(selector.or(<case>, <line>, footnote))
+  let starts = all.enumerate().filter(((_, m)) => m.at("label", default: none) == <case>)
+    .map(((i, _)) => i)
   for (i, from) in starts.enumerate() {
     let (name, n) = all.at(from).value
     let own = all.slice(from + 1, starts.at(i + 1, default: all.len()))
+    let numbers = own.filter(m => noted and m.func() == footnote)
+    let own = own.filter(m => m.func() != footnote)
     let places = own.map(at)
     let faults = ()
     if places.any(p => p.y > ends.at(page(p), default: bottom) + 0.1pt) { faults.push("past") }
     let late = page(places.first()) != page(at(all.at(from)))
-    if late and hold != "brief" { faults.push("late") }
+    // One with a note starts the next page where it fits there with its note, and not here.
+    let last = own.position(m => m.value == ("last",))
+    let whole = noted and last != none and page(places.first()) == page(places.at(last))
+    if late and not whole and hold != "brief" { faults.push("late") }
+    for m in numbers {
+      let entry = entries.find(e => e.note.location() == m.location())
+      if entry.location().page() != m.location().page() { faults.push("note") }
+    }
     // In each column, one line's own place is a line below the last's.
     let seen = (:)
     for p in places {
