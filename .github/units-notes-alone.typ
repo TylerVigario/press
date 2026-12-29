@@ -60,7 +60,7 @@
   // Its page is less by a head that the group is not told of.
   case("callout", 42, 2, 25, 10),
   // A unit that fits a page and not under its head, with its note or without: it breaks.
-  case("table", 12, 2, 25, 10),
+  case("table", 12, 2, 25, 10, pages: 1),
   case("table", 36, 2, 25, 22),
   case("both", 30, 3, 25, 3),
   // What is at the foot of the group's own page says nothing of where the next ends.

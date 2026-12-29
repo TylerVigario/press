@@ -270,6 +270,20 @@ repository has.
   split, which would otherwise start on the page before. `padded-room.sh` sets both under a note and
   in such cells, and holds the last page's columns to be level: a new place or a new part that
   shares out its pages goes into it.
+- **A part kept whole is let break by where typst drew it, not only by the height typst gives it.**
+  In a table's cell that height takes in a head or a foot repeated on each page, so a part that fit
+  it, and not what is between them, stayed whole: its table left a page empty, and on the next the
+  part ran over the foot or off the page, with all after it in a pile below. typst makes nothing
+  taller than its page, so a mark after such a part, or one placed at its `bottom`, is still at the
+  page's end. `_fit` marks both ends of a part, and `_cut` reads them; `units()` and `sheet()` find
+  by `_too-tall` the least height that fits none of their pages. Each says so again on every pass, or
+  the part would be whole again on the next. A part reads its own marks and no other part's, or a
+  long document takes many times the memory, and knows them by its place, `me`, which typst has
+  from its first pass, never by a counter, which it has a pass later. A group tells a unit it lets
+  break by `_let-break`, a style, since a state too would say so a pass late. A page's own next
+  column is another page to a part, and `_beside` tells whether two places are in one.
+  `table-room.sh` holds each part to its room at every length, and a new one press keeps whole goes
+  into it.
 - **A part reads its page's size from `_page-size`, never from `page`.** typst gives a page turned
   with `flipped: true` the width and height it had before it was turned. A part that took them so
   stopped a banner short of the paper's edge, and sent a sheet's footnotes to another page than
