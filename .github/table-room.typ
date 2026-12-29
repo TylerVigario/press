@@ -46,6 +46,7 @@
   units-first: n => units(tall(n), ..smalls(0, 3)),
   units-two: n => units(..smalls(0, 3), tall(n), ..smalls(3, 5), tall(n - 1), small(5)),
   units-list: n => [+ #units(..smalls(0, 3), tall(n), ..smalls(3, 6))],
+  units-grid: n => units(pack: "grid", small(0), tall(n), small(1)),
   // Where a note is on another page than its number is for part-notes.sh, units-notes.sh and
   // sheet-notes.sh. In a page's own columns, one sends such a group from one place to another
   // without settling, whatever room a table leaves it, so none is set there.
