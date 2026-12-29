@@ -843,6 +843,68 @@
 #let _whole = state("press-whole", 0)
 #let _held(body) = _whole.update(n => n + 1) + body + _whole.update(n => n - 1)
 
+// _cut(me, height, page): whether the part `me`, `height` tall in one piece, is too tall for the
+// room its page has, by typst's last pass, though not for `page`, the height typst gives it. That
+// leaves out a head or a foot that a table repeats on each page, so a part can fit it and not what
+// is between them, and typst draws it on past the page's end. typst does that only at the top of a
+// page, so a part as tall fits none, and it is let break.
+//
+// _marked(me, height, page, body): `body`, that part as it is drawn, with the marks _cut reads:
+// what is placed at the `bottom` under it is still at the page's end, wherever the part stands. A
+// part that was cut says so again on each pass, or it would be kept whole again on the next. One
+// that starts past the end is under another such part, and shows nothing of itself.
+//
+// Only a part that takes a good part of its page asks, and it reads where its own marks stand and
+// no other's: to read them all made a document of 400 such parts take six times the memory. What a
+// table repeats would have to leave less than a quarter of the page for a smaller one to be cut.
+#let _is-tall(height, page) = height > page / 4
+#let _marked(me, height, page, body) = {
+  if not _is-tall(height, page) { return body }
+  [#metadata((of: me))<press-cut-from>]
+  body
+  place(bottom + left, [#metadata((of: me, height: height, page: page))<press-cut-end>])
+}
+#let _cut(me, height, page) = {
+  if not _is-tall(height, page) { return false }
+  let own(name) = query(selector(name).after(me)).find(m => m.value.of == me)
+  let said = own(<press-cut>)
+  if said != none and height > said.value.height - 0.01pt { return true }
+  let end = own(<press-cut-end>)
+  if end == none or height < end.value.height - 0.01pt { return false }
+  let given = end.value
+  let (from, to) = (own(<press-cut-from>), end).map(m => m.location().position())
+  let room = to.y - from.y
+  // Both marks are at the left of the part, so in a page's own columns they are in one column.
+  if to.page == from.page and calc.abs(to.x - from.x) < 1pt {
+    return room > 0pt and room < given.height - 0.01pt
+  }
+  // One let break that ran on was drawn by the height of a page of the cell's after its first,
+  // which is less the head and the foot, and measured by its first page's, which is not, and typst
+  // keeps it whole there. Notes on that page make its height less too, and they can go.
+  (given.page < given.height - 0.01pt
+    and query(footnote.entry).all(e => e.location().page() != from.page))
+}
+#let _cut-mark(me, height) = [#metadata((of: me, height: height))<press-cut>]
+
+// _let-break(unit, height, how): `unit`, `height` tall, as a group of units sets one it lets break.
+// At 1 the unit breaks where it starts, and takes no measure of its own: by the height typst gives
+// it in the first of a page's columns it could take itself to fit, and leave that column empty. At
+// 2 it goes by its own measure alone, and not by _cut, which would tell it a pass after its group
+// knew.
+//
+// A state would say so a pass late, and typst has five. A style says so at once, and this is one
+// that nothing draws: two features of a font that no font has. _told() reads them, and gives a part
+// what it was told by its height, or 0: a unit can be words with parts among them, and what holds
+// for the whole is not for one of those.
+#let _let-break(unit, height, how) = {
+  set text(features: (PRSS: how, PRSH: int(calc.round(height.pt() * 100))))
+  unit
+}
+#let _told() = {
+  let (how, tall) = ("PRSS", "PRSH").map(tag => text.features.at(tag, default: 0))
+  height => if how != 0 and calc.abs(height.pt() * 100 - tall) < 2 { how } else { 0 }
+}
+
 // What a block that only holds a part together is given: nothing a document sets for every block.
 // Each such block is written where it is used, `block(.._bare, …)`, and never by one function for
 // all. typst knows a block from one pass to the next by the line that made it and how many that
@@ -1165,6 +1227,7 @@
     let me = here()
     // In a block kept whole a part is kept whole too, and is not measured again.
     let held = _whole.get() > 0
+    let told = _told()
     let mine(name) = query(selector(name).after(me)).find(m => m.value.of == me)
     // typst takes a layout() whose function holds something new for another, and nothing in it has
     // a place yet, so the function finds the notes for itself.
@@ -1179,6 +1242,8 @@
       if pushed == none { page } else { calc.max(page, pushed.value.page) }
     }
     let over(height, width, page) = {
+      let told = told(height)
+      if told == 1 or told == 0 and _cut(me, height, page) { return true }
       let notes = notes()
       height + if notes == () { 0pt } else { (_notes-printed(width).foot)(notes) } > full(page)
     }
@@ -1202,6 +1267,8 @@
     if query(footnote) != () { _from(me) }
     if size != none and not alone { _whole-on(me) }
     before
+    // What it holds is told nothing.
+    set text(features: (PRSS: 0)) if "PRSS" in text.features
     block(.._bare, ..given, layout(region => {
       if held {
         let size = (auto, region.width, region.height)
@@ -1211,7 +1278,14 @@
       let size = (measure(block(width: region.width, whole)).height, region.width,
         region.height)
       [#metadata((of: me, size: size))<press-fit-size>]
-      if breakable == auto and over(..size) { broken(me) } else { _held(whole) }
+      let (height, _, page) = size
+      let told = told(height)
+      if told == 1 { return broken(me) }
+      let breaks = breakable == auto and over(..size)
+      let drawn = if breaks { broken(me) } else { _held(whole) }
+      if told != 0 { return drawn }
+      if breaks and _cut(me, height, page) { _cut-mark(me, height) }
+      _marked(me, height, page, drawn)
     }))
     if alone { _led-end }
     _end(me)

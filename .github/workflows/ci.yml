@@ -750,6 +750,15 @@ jobs:
       - *toolchain-poppler
       - run: sh .github/padded-room.sh
 
+  table-room:
+    name: A part breaks where a table's head or foot leaves it less than its height
+    runs-on: ubuntu-latest
+    timeout-minutes: *timeout
+    steps:
+      - *checkout
+      - *toolchain-poppler
+      - run: sh .github/table-room.sh
+
   turned-page:
     name: A part on a turned page is drawn as on one given that width and height
     runs-on: ubuntu-latest
@@ -1574,6 +1583,15 @@ jobs:
       - *checkout
       - *toolchain-oldest
       - run: sh .github/padded-room.sh
+
+  oldest-table-room:
+    name: A part breaks where a table's head or foot leaves it less than its height, on the oldest toolchain
+    runs-on: ubuntu-latest
+    timeout-minutes: *timeout
+    steps:
+      - *checkout
+      - *toolchain-oldest
+      - run: sh .github/table-room.sh
 
   oldest-turned-page:
     name: A part on a turned page is drawn as on one given that width and height, on the oldest toolchain

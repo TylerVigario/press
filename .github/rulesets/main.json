@@ -253,6 +253,9 @@
             "context": "A part in a padded block fills its page as it does outside one"
           },
           {
+            "context": "A part breaks where a table's head or foot leaves it less than its height"
+          },
+          {
             "context": "A part on a turned page is drawn as on one given that width and height"
           },
           {
@@ -512,6 +515,9 @@
           },
           {
             "context": "A part in a padded block fills its page as it does outside one, on the oldest toolchain"
+          },
+          {
+            "context": "A part breaks where a table's head or foot leaves it less than its height, on the oldest toolchain"
           },
           {
             "context": "A part on a turned page is drawn as on one given that width and height, on the oldest toolchain"
