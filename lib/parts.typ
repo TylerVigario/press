@@ -890,7 +890,8 @@
 // At 1 the unit breaks where it starts, and takes no measure of its own: by the height typst gives
 // it in the first of a page's columns it could take itself to fit, and leave that column empty. At
 // 2 it goes by its own measure alone, and not by _cut, which would tell it a pass after its group
-// knew.
+// knew. A part or a group that no push keeps with its notes tells itself so the same way: at 1 it
+// breaks, a group in its first unit, and at 3 a group that would fit breaks between its units.
 //
 // A state would say so a pass late, and typst has five. A style says so at once, and this is one
 // that nothing draws: two features of a font that no font has. _told() reads them, and gives a part
@@ -1030,8 +1031,8 @@
 }
 
 // _pushed(me, notes, height, width, page): what comes right before a block kept whole that holds
-// `notes`, and what that block is given. `me` is where the part starts, and `height`, `width` and
-// `page`, its page's height, are as the last pass laid them out.
+// `notes`, what that block is given, and whether it is let break after all. `me` is where the part
+// starts, and `height`, `width` and `page`, its page's height, are as the last pass laid them out.
 //
 // typst moves such a block to the next page only where its first footnote does not fit, and sends
 // the ones after it on alone; and in a part that breaks it sets the page before it finds any. So a
@@ -1044,16 +1045,24 @@
 // On the next page nothing says why the part is there, so a mark does, and it stays pushed. Where
 // the page has room for it after all, or no page has for the block and the notes at once, the block
 // goes on and leaves the notes: the part is then pushed no more, for good, or typst would go from
-// one to the other and give up.
+// one to the other and give up. In a table's cell typst leaves the notes of a block behind too
+// (typst/typst#5314), under a head it repeats, over a foot, or where the page is lower down, so a
+// part there needs the push to move with its notes at all, and one no push moves has to break. So
+// with `cuts`, a part that goes on and leaves its notes is let break, for good; and one that would,
+// as no page has room for the block and the notes at once, is pushed by the `most` its page has
+// room for, or let break at once where that is less than it takes itself.
 //
 // `short` is whether its page has less room than it takes. auto reads that from its notes' places,
 // which a part with more of its own beside it cannot: what is beside it can part them as well.
 // `room` is what the page the part moved on from has left, where that is known: a block a little
-// taller than that is enough.
+// taller than that is enough. `end` is how far down its text the page it moved to ends, and `above`
+// what is above the part there, where they are known otherwise than by the part itself.
 //
 // Where no such block does, as the page it moves to has less room above the notes than the page it
-// leaves has under what is there, the column is broken instead, if `breaks` says it can be.
-#let _pushed(me, notes, height, width, page, short: auto, room: none, breaks: false) = {
+// leaves has under what is there, the column is broken instead, if `breaks` says it can be; none is
+// where no pass has said yet, and the part waits for one.
+#let _pushed(me, notes, height, width, page, short: auto, room: none, breaks: none, cuts: false,
+  end: none, above: auto) = {
   let printed = query(footnote.entry)
   let page-of(it) = it.location().page()
   // The page each number is on, and its note's.
@@ -1063,11 +1072,10 @@
   })
   let short = if short != auto { short } else { set-on.any(((number, note)) => note != number) }
   let last = query(selector(<press-pushed>).after(me)).find(m => m.value.of == me)
+  let left-behind = set-on.any(((number, note)) => note < number)
   let by = if last != none {
-    let as-was = if last.value.by == auto { breaks } else {
-      set-on.all(((number, note)) => note >= number)
-    }
-    if as-was { last.value.by }
+    let as-was = if last.value.by == auto { breaks == true } else { not left-behind }
+    if as-was { last.value.by } else if cuts and left-behind { "cut" }
   } else if short {
     let (foot, ..) = _notes-printed(width)
     let own = foot(notes)
@@ -1075,10 +1083,10 @@
     let need = height + own + 0.1pt
     // What is above it on its page: nothing where it moved on and typst left `me` behind.
     let at = me.position()
-    let above = if set-on.any(((number, _)) => number > at.page) { 0pt } else {
-      at.y - _margin("top")
-    }
-    let by = if set-on.all(((number, note)) => note >= number) {
+    let above = if above != auto { above } else if set-on.any(((number, _)) => number > at.page) {
+      0pt
+    } else { at.y - _margin("top") }
+    let by = if not left-behind {
       // It is on the page it is to leave, and more than that has left will do. In a block with
       // padding, `page` is less than the page's text by it, and the part no further down.
       let text-h = _text-height()
@@ -1091,12 +1099,30 @@
       let all = foot((held + notes).dedup(key: f => f.location()))
       calc.max(need, calc.min(height + all + 0.1pt, page - above - own))
     }
-    if above + by + own <= page { by } else if breaks { auto }
+    // What its page has for it, down to the padding under it, which `page` leaves out.
+    let text-h = _text-height()
+    let room = if end != none { end } else {
+      page + if text-h == auto or not cuts { 0pt } else { calc.max(0pt, text-h - page) / 2 }
+    }
+    if above + by + own <= room { by } else if breaks == true { auto } else if (cuts
+      and left-behind) {
+      let most = room - above - own
+      // Where what is above it on its page left notes behind too, that moves first, and this one
+      // then stands elsewhere.
+      let moves = printed.any(e => {
+        let number = e.note.location()
+        (number.page() == at.page and page-of(e) < at.page
+          and number not in notes.map(f => f.location()) and number.position().y < at.y)
+      })
+      if most <= height { if not moves { "cut" } } else if breaks == false { most }
+    }
   }
+  let cut = by == "cut"
+  if cut { by = none }
   let mark = if last != none or by != none [#metadata((of: me, by: by, page: page))<press-pushed>]
-  if by == none { return (mark, _led) }
-  if by == auto { return (mark + colbreak(weak: true), _led) }
-  (mark + block(.._bare, .._led, height: by) + v(-by), _led + (above: 0pt))
+  if by == none { return (mark, _led, cut and _is-tall(height, page)) }
+  if by == auto { return (mark + colbreak(weak: true), _led, false) }
+  (mark + block(.._bare, .._led, height: by) + v(-by), _led + (above: 0pt), false)
 }
 
 // The marks before a part and after it, by which it finds itself on typst's last pass.
@@ -1209,9 +1235,11 @@
 // fits then starts the next page and leaves its notes on the one before (typst/typst#5314), unless
 // it is a block kept whole that stands in the page itself, which typst moves with them. A layout()
 // is none, so one that holds notes, by typst's last pass, is set in such a block, and takes a
-// heading before it along, as `_led` says, and every one of its notes, as `_pushed` does. One
-// taller than its page, kept whole by `false`, does not: sticky at the end of a list, it stops the
-// build (typst/typst#8915).
+// heading before it along, as `_led` says, and every one of its notes, as `_pushed` does. Where
+// `_pushed` says no page has room for it and its notes, it is let break, and tells its layout() so
+// by _let-break: a function that held it would be new to typst. One taller than its page, kept
+// whole by `false`, is in no such block: sticky at the end of a list, it stops the build
+// (typst/typst#8915).
 #let _fit(part, breakable, made, titled: false) = {
   assert(breakable in (auto, true, false),
     message: part + "(breakable:) takes auto, true or false; got " + repr(breakable))
@@ -1259,16 +1287,20 @@
       size = (height, width, full(page))
     }
     let alone = size != none and not over(..size)
-    let (before, given) = if alone {
+    let (before, given, parted) = if alone {
       let (from, notes) = (mine(<press-fit-from>), notes())
-      _pushed(me, notes, ..size,
-        breaks: from != none and _breaks(from.location().position(), me, notes, ..size))
-    } else { (none, (breakable: breakable == auto)) }
+      _pushed(me, notes, ..size, cuts: true,
+        breaks: if from != none { _breaks(from.location().position(), me, notes, ..size) })
+    } else { (none, (breakable: breakable == auto), false) }
+    // One no push keeps with its notes is let break, where it can be, and says so from here on.
+    let parted = parted and breakable == auto
+    if parted { (alone, before, given) = (false, none, (breakable: true)) }
     if query(footnote) != () { _from(me) }
     if size != none and not alone { _whole-on(me) }
     before
     // What it holds is told nothing.
     set text(features: (PRSS: 0)) if "PRSS" in text.features
+    show: it => if parted { _let-break(it, size.first(), 1) } else { it }
     block(.._bare, ..given, layout(region => {
       if held {
         let size = (auto, region.width, region.height)
@@ -1281,10 +1313,11 @@
       let (height, _, page) = size
       let told = told(height)
       if told == 1 { return broken(me) }
-      let breaks = breakable == auto and over(..size)
+      let parted = _told()(height) == 1
+      let breaks = breakable == auto and (parted or over(..size))
       let drawn = if breaks { broken(me) } else { _held(whole) }
       if told != 0 { return drawn }
-      if breaks and _cut(me, height, page) { _cut-mark(me, height) }
+      if breaks and (parted or _cut(me, height, page)) { _cut-mark(me, height) }
       _marked(me, height, page, drawn)
     }))
     if alone { _led-end }
