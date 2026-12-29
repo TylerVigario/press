@@ -397,20 +397,30 @@ repository has.
   unit then went no further than the next column. So each such unit in `_stacks` marks where it
   ends, the units after each go on from there by `fill`, and the start of one, down to its first
   note's number, by `head`, is filled as one more unit after those before it. Where it ends moves
-  with the notes of its page, which `grown` allows for. Where only the notes of a page send its
-  last lines on to the next, typst, which has yet to find them, sets the next unit on that page and
-  leaves its note there: once it has, that unit starts the next column, `spilt`, and stays there,
-  or typst goes from one to the other. Each such unit costs a pass of the five typst has, so a
-  group with several can fail to settle. A note further down one is typst's to place, as in any
-  part that breaks. A group with no notes is typst's to fill, and press only reads where it put the
-  units of the last page. `units-notes-alone.typ` holds a case for each.
+  with the notes of its page, which `grown` allows for. A unit that fits a page, but not with its
+  note, is such a unit too, from the pass that finds the note. Set in another block from then on, it
+  has no place for a pass and knows of no note, and by its own measure it would go on to a column it
+  takes itself to fit, so its group tells it to break where it starts. The group then can fit its
+  first page, which shows nothing of a head repeated on the next, so it keeps what it saw there,
+  `top`, or the unit would be whole again. Where only the notes of a page send its last lines on to
+  the next, typst, which has yet to find them, sets the next unit on that page and leaves its note
+  there: once it has, that unit starts the next column, `spilt`, and stays there, or typst goes from
+  one to the other. Each such unit costs a pass of the five typst has, so a group with several can
+  fail to settle. A note further down one is typst's to place, as in any part that breaks. A group
+  with no notes is typst's to fill, and press only reads where it put the units of the last page.
+  `units-notes-alone.typ` holds a case for each.
 - **A group that starts a page asks what the page before had left.** Its first unit can fit there
   but for its notes, and typst then moves it and leaves the notes. A pass spent finding that out is
   one the group may not have, so two marks say it: one before the group, which stays under what is
   on that page, and one `_body` puts before a part's body, since at the top of a body the first goes
   along with the group. A part that sets its body otherwise than through `_body` costs a group in it
-  that pass. A mark set there to look at it changes what typst does: a thing placed before a block
-  stays behind where a tag goes along.
+  that pass. The first also says how much of the group goes back, once its notes are known. In a
+  list's item or a cell that goes on whole, both marks go along, and nothing says what that page had
+  left: the first unit goes back alone, and the rest a pass later, which a group in three columns
+  may not have. Taking all of a page to be left there instead can put the group back where it was,
+  for good. Only a note on a page before the group says that the group moved: one that a unit
+  further on left behind does not. A mark set there to look at it changes what typst does: a thing
+  placed before a block stays behind where a tag goes along.
 - **Each block that only holds a part together is written where it is used,** `block(.._bare, …)`.
   typst knows a block from one pass to the next by the line that made it and by how many that line
   made before it. Made by one function for every part, a block more in one part, as a part takes

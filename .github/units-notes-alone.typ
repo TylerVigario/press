@@ -35,10 +35,10 @@
 // Where the group is, how far down its page, how many units it has, the words in each and in a
 // note, which units have one, the pages it takes, the words of a note above it, and how tall a page
 // is. `body` is a list where the units are not as tall as each other, and `words` where their notes
-// are not.
-#let case(place, down, count, body, words, every: 1, pages: 2, above: 0, page: 280pt) = (
+// are not, 0 for a unit with none. `across` is how many columns they are in.
+#let case(place, down, count, body, words, every: 1, pages: 2, above: 0, page: 280pt, across: 2) = (
   place: place, down: down, count: count, body: body, words: words, every: every, pages: pages,
-  above: above, page: page,
+  above: above, page: page, across: across,
 )
 #let cases = (
   // A unit's text is another size than the page's, and its column narrower.
@@ -94,6 +94,17 @@
   // Where no note would be left there, the units after go under those lines, and take no page more.
   case("table", 42, 7, (10, 3, 90, 90, 3, 3, 10), 10, pages: 4),
   case("page", 8, 5, (62, 3, 3, 3, 3), (40, 10, 10, 10, 10), pages: 2),
+  // A unit that fits a page, but not with its note, breaks where it starts, and the units after it
+  // go on from there, in a cell too.
+  case("page", 40, 4, (3, 34, 3, 3), (0, 10, 0, 0)),
+  case("table", 12, 4, (3, 30, 3, 3), (0, 10, 0, 0)),
+  // It still breaks where all of the group then fits one page, which shows nothing of the head on
+  // the next.
+  case("table", 12, 4, (3, 58, 3, 3), (0, 10, 0, 0), pages: 1, page: 460pt),
+  // A cell's padding is not in what its page has left for the first unit and its note.
+  case("table", 18, 3, (17, 3, 3), (10, 0, 0), pages: 1),
+  // A group that moved on for its notes goes back with as many units as fit there with theirs.
+  case("page", 40, 5, (3, 3, 10, 3, 3), (4, 4, 10, 4, 4), across: 3),
   // Its column is counted from the right where the page is read so.
   case("rtl", 66, 3, (3, 90, 10), 3),
   // A group sent on to the next page is laid out by the room there.
@@ -109,9 +120,14 @@
   footnote(lorem(c.above))
 }]
 #let at-unit(value, i) = if type(value) == array { value.at(i) } else { value }
-#if c == none { body } else { (places.at(c.place))(units(..range(c.count).map(i => unit([Part], "note",
-  [One#if calc.rem(i, c.every) == 0 { footnote(lorem(at-unit(c.words, i))) }#metadata(i)<unit>],
-  lorem(at-unit(c.body, i)))))) }
+#let one(i) = {
+  let words = if calc.rem(i, c.every) == 0 { at-unit(c.words, i) } else { 0 }
+  unit([Part], "note", [One#if words > 0 { footnote(lorem(words)) }#metadata(i)<unit>],
+    lorem(at-unit(c.body, i)))
+}
+#if c == none { body } else {
+  (places.at(c.place))(units(across: c.across, ..range(c.count).map(one)))
+}
 After.
 
 #context {
