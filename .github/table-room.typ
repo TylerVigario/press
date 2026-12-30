@@ -6,9 +6,10 @@
 // part starts on its table's first page, where nothing is above it, and that a part that fits, in
 // one with others that is let break, is still kept whole. With its input `note`, the part holds a
 // footnote, words stand above the table, and each note is on its number's page: a part starts the
-// table's second page only where it is whole there. Held by `page`, it is in no table. Held by
-// `brief`, it is a group with notes, over a foot on the template's own page, which takes all of
-// typst's passes at some lengths.
+// table's second page only where it is whole there. With `note` as `next`, a small part with the
+// note comes right after it instead. Held by `bare`, it is in a table that repeats nothing, and by
+// `list` or `page`, in no table. Held by `brief`, it is a group with notes, over a foot on the
+// template's own page, which takes all of typst's passes at some lengths.
 #import "/lib.typ": *
 
 #set document(title: [Probe], author: "press") if sys.inputs.at("hold", default: "") != "brief"
@@ -25,7 +26,8 @@
 #let bottom = if hold == "brief" { calc.inf * 1pt } else { 244pt }
 #let mark(..it) = [#metadata(it.pos())<line>]
 // Lines a part is as tall as, each saying where it stands.
-#let noted = sys.inputs.at("note", default: none) != none
+#let next = sys.inputs.at("note", default: none) == "next"
+#let noted = sys.inputs.at("note", default: none) != none and not next
 #let lines(n) = range(n).map(i => {
   [Line #mark(..if i == n - 1 { ("last",) })#(i + 1)]
   if noted and i == 1 { footnote[Its note.] }
@@ -48,8 +50,24 @@
   list: n => [+ #tall(n)],
   several: n => { tall(n); small(0); tall(n - 1); small(1) },
   // A part in another, which is taller than its page has room for and is let break as well.
-  nested: n => unit([Outer], "note", [Holds], tall(n - 3)),
-  nested-item: n => item([1], [Tall], tall(n - 3)),
+  nested: n => unit([Outer], "note", [Holds#mark("title")], tall(n - 3)),
+  nested-item: n => item([1], [Tall#mark("title")], tall(n - 3)),
+  // Between a head and a foot a page has room for the titles of three and one line, and typst ends
+  // no page on a paragraph's first.
+  ..if hold not in ("both", "columns") {
+    let deep(n, body) = item([1], [Tall#mark("title")],
+      unit([Outer], "note", [Holds#mark("title")], { tall(n - 5); body }))
+    (
+      nested-deep: n => deep(n, none),
+      nested-deep-under: n => deep(n, [Under it]),
+      // One that fits a page under the title, in a part the words after it make too tall for one.
+      nested-small: n => {
+        lines(n)
+        unit([Outer], "note", [Holds#mark("title")], { small(0, rows: 3); lines(16) })
+      },
+    )
+  },
+  nested-under: n => unit([Outer], "note", [Holds#mark("title")], { tall(n - 5); [Under it] }),
   ..if noted {
     (
       nested-sheet: n => unit([Outer], "note", [Holds], sheet([Tall], lines(n - 3))),
@@ -61,6 +79,7 @@
     )
   },
   units: n => units(..smalls(0, 3), tall(n), ..smalls(3, 6)),
+  units-one: n => units(tall(n)),
   units-first: n => units(tall(n), ..smalls(0, 3)),
   units-two: n => units(..smalls(0, 3), tall(n), ..smalls(3, 5), tall(n - 1), small(5)),
   units-list: n => [+ #units(..smalls(0, 3), tall(n), ..smalls(3, 6))],
@@ -90,11 +109,15 @@
 #let at = sys.inputs.at("at", default: none)
 #let parts = if hold != "brief" { parts } else {
   let small(i) = unit([Small], "note", [Check], [One#footnote[A note.]])
+  let tall(n) = unit([Tall], "note", [Check], [One#footnote[A note.] \ #lines(n - 1)])
   (
-    units-list: n => [+ #units(..range(5).map(small), tall(n), ..range(5).map(small))],
+    units-list: n => [+ #units(..range(5).map(small), unit([Tall], "note", [Check], lines(n)),
+      ..range(5).map(small))],
     // The row after the tall one fits under it, but not with the notes of both.
     units-grid: n => units(pack: "grid", small(0),
-      unit([Tall], "note", [Check], [One#footnote[A note.] \ #lines(n - 1)]), small(1), small(2)),
+      tall(n), small(1), small(2)),
+    // The title fits where the first part ends, and the one under it, with its note, does not.
+    nested: n => { tall(36); unit([Outer], "note", [Holds], tall(n)) },
   )
 }
 // With a note, each part that keeps it with its number at any length. A row of a sheet that splits
@@ -102,28 +125,44 @@
 // and a group between a head and a foot can go back and forth. In the page itself, only sheets are
 // set: part-notes.sh sets the rest there.
 #let sheets = ("sheet", "sheet-foot", "sheet-across")
-// A part in another that is let break can go on to the next page and break there, so where these
-// start is not looked at.
+// A part in another that is let break can go on to the next page with its own note and break there,
+// and leave the title, so with one, where these start is not looked at.
 #let nested = ("nested", "nested-item", "nested-sheet")
-#let parts = if not noted { parts } else {
+#let titled = parts.keys().filter(name => name.starts-with("nested") and name != "nested-sheet")
+#let parts = if noted {
   for name in sheets + if hold != "page" {
     ("unit", "decision", "item", "steps", "safety", "code", "list", "several", "units-grid",
       "units-grid-two", "units-grid-notes")
   } + if hold in ("head", "foot") { ("units-first",) } + if hold == "foot" { nested } {
     ((name): parts.at(name))
   }
-}
+} else if next {
+  for name in ("unit", "decision", "item", "code", "units-one", "units-grid", ..titled) {
+    ((name): n => { parts.at(name)(n); small(9, note: footnote[A note.]) })
+  }
+  // The part with the note is in the other too, after the tall one or as the tall one.
+  let small = small.with(note: footnote[A note.])
+  (
+    nested-two: n => { small(0, rows: 4); item([1], [Tall], { tall(n); small(1) }) },
+    nested-noted: n => steps(([One], unit([First], "note", [Check#mark()], [One])),
+      ([Two], unit([Tall], "note", [Check], [One#footnote[A note.] \ #lines(n - 1)]))),
+  )
+} else if hold in ("page", "list", "bare") {
+  for name in titled { ((name): parts.at(name)) }
+} else { parts }
 #metadata(parts.keys())<parts>
 #let lengths = if at != none { at.split(",").map(int) } else { range(6, 20) }
+// Where typst still leaves a note behind: those of what comes after a tall unit in a grid, and that
+// of a part that fits a page under a title but for its note.
+#let unset = (units-grid-notes: (9, 10), nested-noted: (7,))
 #let only = sys.inputs.at("only", default: none)
 #for (name, part) in parts.pairs().filter(((name, _)) => only in (none, name)) {
-  // At 9 and 10 lines typst leaves the notes of what comes after the tall unit behind.
-  for n in lengths.filter(n => name != "units-grid-notes" or n not in (9, 10)) {
+  for n in lengths.filter(n => n not in unset.at(name, default: ())) {
     [#metadata((name, n))<case>]
     if noted [Words \ above it]
-    if hold == "page" { part(n) } else {
-      table(columns: 1fr, ..if hold not in ("foot", "brief") { (head,) }, part(n),
-        ..if hold != "head" { (foot,) })
+    if hold == "page" { part(n) } else if hold == "list" [+ #part(n)] else {
+      table(columns: 1fr, ..if hold not in ("foot", "brief", "bare") { (head,) }, part(n),
+        ..if hold not in ("head", "bare") { (foot,) })
     }
     pagebreak(weak: true)
   }
@@ -147,7 +186,7 @@
   for (i, from) in starts.enumerate() {
     let (name, n) = all.at(from).value
     let own = all.slice(from + 1, starts.at(i + 1, default: all.len()))
-    let numbers = own.filter(m => (noted or hold == "brief") and m.func() == footnote)
+    let numbers = own.filter(m => (noted or next or hold == "brief") and m.func() == footnote)
     let own = own.filter(m => m.func() != footnote)
     let places = own.map(at)
     let faults = ()
@@ -169,6 +208,9 @@
       let key = repr((p.page, calc.round(p.x.pt() / 40)))
       if seen.at(key, default: ()).any(y => calc.abs(y - p.y) < 6pt) { faults.push("over") }
       seen.insert(key, seen.at(key, default: ()) + (p.y,))
+    }
+    for (i, m) in own.enumerate().filter(((_, m)) => not noted and m.value == ("title",)) {
+      if page(places.at(i)) != page(places.at(i + 1)) { faults.push("alone") }
     }
     for (m, p) in own.zip(places).filter(((m, _)) => m.value.at(1, default: "") == "from") {
       let to = at(own.find(t => t.value == (m.value.first(), "to")))
