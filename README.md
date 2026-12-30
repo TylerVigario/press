@@ -743,16 +743,17 @@ own. When the vocabulary does not fit, build it in the document.
   keep all of their notes with them, and a heading right before them, each of `steps` and a group of
   `units` too, alone, inside a part that breaks, or in a cell under a header or over a footer that
   its `grid` or `table` repeats on each page. Over such a footer, one can break at the foot of a
-  page though the next has room for it. A group can still leave a note behind in a later row
-  of a table, under a header that holds a footnote itself, or in a block given a height taller than
-  its page. A `callout`, a `panel` and an `addendum` that go on to the next page whole take their
-  notes along, but not right under a heading, or first in a list's item. There a part press keeps
-  whole can leave notes on another page too, where a page would not hold it with its notes twice,
-  and anywhere a page has no room for it, its notes and the labels above it; and where one goes on
-  to the next page, a block the document sets `sticky` itself right above it can stay behind. A
-  `sheet`'s rows keep theirs, in a part that breaks too, but for the few places its row above names.
-  A `figure` that holds a note keeps it, and can leave a heading right before it at the foot of the
-  page before.
+  page though the next has room for it. A group can still leave a note behind in a later row of a
+  table, under a header that holds a footnote itself, or in a block given a height taller than its
+  page. A `callout`, a `panel` and an `addendum` that a page holds with their notes keep them as
+  well: where their own page, or column, has no room for both, they start the next, and a heading
+  right before them goes along. Right under a heading, or first in a list's item, any of these parts
+  can still leave notes on another page where a page would not hold it with its notes twice, and a
+  `callout`, a `panel` or an `addendum` in a table's cell can too; and any can where a page has no
+  room for it, its notes and the labels above it. Where one goes on to the next page, a block the
+  document sets `sticky` itself right above it can stay behind. A `sheet`'s rows keep theirs, in a
+  part that breaks too, but for the few places its row above names. A `figure` that holds a note
+  keeps it, and can leave a heading right before it at the foot of the page before.
 - **A title can end a page where a footnote comes with it.** The title of a `unit`, an `item`, a
   `decision` or one of `steps` taller than a page stays with the first lines under it, except where
   the title holds a footnote itself, or where a group of `units`, a `sheet` or a part press keeps
