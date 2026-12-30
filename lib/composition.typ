@@ -278,18 +278,22 @@
 // then. Where it gives more now, what broke by that fits no page: typst gave it the height of a
 // page after the cell's first, which is less the head and the foot, and measures by the first's,
 // which is not. Notes on that page make its height less too, and they can go, but for a piece's
-// `own`, which it takes along.
+// `own`, which it takes along. So with another there, what the table leaves of a page says it.
 #let _too-tall(pieces, full, width, end, last, own: _ => ()) = {
   let (height, broken, by) = if last == none { (none, (), none) } else { last.value }
-  let less(i) = by != none and by < full and {
-    let page = last.location().page()
+  let less(i, h) = {
+    if by == none or by >= full { return false }
+    let at = last.location()
     let own = own(i).map(n => n.location())
-    query(footnote.entry).all(e => e.location().page() != page or e.note.location() in own)
+    let others = query(footnote.entry)
+      .filter(e => e.location().page() == at.page() and e.note.location() not in own)
+    let (top, end) = _own-page(at, by)
+    others == () or h > end - top + 0.01pt
   }
   let past = for (i, at, h) in pieces {
     if not _is-tall(h, full) { continue }
     if i in broken {
-      if by != none and by < h - 0.01pt and h <= full and less(i) { (h,) }
+      if by != none and by < h - 0.01pt and h <= full and less(i, h) { (h,) }
       continue
     }
     let (p, end) = (at(), end())

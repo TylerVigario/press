@@ -11,6 +11,9 @@
 # holds a footnote was moved on to the table's next page without it, or stayed whole where no page
 # there has room for both. A part in one that breaks, as each unit of a grid's row is, found that
 # out for itself, a pass or two later than typst has.
+# A part in another that fits a page, but not under the other's title, was kept whole all the same:
+# the title was left alone at the foot of a page, or the table left pages empty. And one that broke
+# only where the note of what follows it took room on its page left that note there, over no number.
 # .github/table-room.typ sets each such part in each way there is to hold it, one part to a document,
 # at each length from one that fits to one taller than the page, and compiling asserts where each
 # line stands. The build must print no warning, which it does where typst gives up before a part's
@@ -34,6 +37,10 @@ parts=$(named)
 [ -n "$parts" ] || fail "$doc names no part"
 noted=$(named --input note=yes --input hold=foot)
 [ -n "$noted" ] || fail "$doc names no part with a note"
+followed=$(named --input note=next --input hold=head)
+[ -n "$followed" ] || fail "$doc names no part with a note after it"
+titled=$(named --input hold=page)
+[ -n "$titled" ] || fail "$doc names no part in another"
 
 # sets <part> <hold> [<input>]: the part in what holds it, leaving a file where it is not right.
 sets() {
@@ -46,6 +53,14 @@ for part in $parts; do
     for hold in head foot both columns; do sets "$part" "$hold" & done
     wait
 done
+for part in $titled; do
+    for hold in page list bare; do sets "$part" "$hold" & done
+    wait
+done
+for part in $followed; do
+    for hold in head foot list bare; do sets "$part" "$hold" note=next & done
+    wait
+done
 for part in $noted; do
     for hold in head foot both page; do sets "$part" "$hold" note=yes & done
     wait
@@ -53,6 +68,7 @@ done
 # Each length alone: with another beside it, typst settles both.
 for length in 54 56; do sets units-list brief "at=$length" & done
 for length in 42 48; do sets units-grid brief "at=$length" & done
+sets nested brief at=52 &
 wait
 rc=0
 for wrong in "$tmp"/*.wrong; do

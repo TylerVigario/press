@@ -276,14 +276,18 @@ repository has.
   part ran over the foot or off the page, with all after it in a pile below. typst makes nothing
   taller than its page, so a mark after such a part, or one placed at its `bottom`, is still at the
   page's end. `_fit` marks both ends of a part, and `_cut` reads them; `units()` and `sheet()` find
-  by `_too-tall` the least height that fits none of their pages. Each says so again on every pass, or
-  the part would be whole again on the next. A part reads its own marks and no other part's, or a
-  long document takes many times the memory, and knows them by its place, `me`, which typst has
-  from its first pass, never by a counter, which it has a pass later. A group tells a unit it lets
-  break by `_let-break`, a style, since a state too would say so a pass late. A page's own next
-  column is another page to a part, and `_beside` tells whether two places are in one.
-  `table-room.sh` holds each part to its room at every length, with a footnote and with none, and a
-  new one press keeps whole goes into it.
+  by `_too-tall` the least height that fits none of their pages. Each says so again on every pass,
+  or the part would be whole again on the next. A part reads its own marks and no other part's, or a
+  long document takes many times the memory, and knows them by its place, `me`, which typst has from
+  its first pass, never by a counter, which it has a pass later. A group tells a unit it lets break
+  by `_let-break`, a style, since a state too would say so a pass late. Notes make a page's height
+  less too, and one that broke for that alone would have to be whole again: with a note of another
+  part on its page, a part goes by what the table leaves of a page, `_own-page`, and with one of its
+  own it waits for `_whole-on`. Taking any note there for the reason left a tall part whole and the
+  note of the part after it a page early, over no number. A page's own next column is another page
+  to a part, and `_beside` tells whether two places are in one. `table-room.sh` holds each part to
+  its room at every length, with a footnote and with none, and a new one press keeps whole goes into
+  it.
 - **A part reads its page's size from `_page-size`, never from `page`.** typst gives a page turned
   with `flipped: true` the width and height it had before it was turned. A part that took them so
   stopped a banner short of the paper's edge, and sent a sheet's footnotes to another page than
@@ -363,6 +367,18 @@ repository has.
   in it ends in `#parbreak()`, or it is no paragraph, for a tagged PDF or a rule of the document's
   own; and a title that `_left-out` says is not there takes no block. `label-break.sh` holds each
   such part to all of it, and a new one goes into it.
+- **A part that opens another's body breaks where no page has room for it and the title over it.**
+  typst takes a title along to the next page, with what it heads, and at the top of that page leaves
+  it there alone; in a table's cell with more pages to come, the two go on from page to page and
+  leave each empty. By the height typst gives it, such a part fits. So the one that is let break,
+  whose body it opens, finds that out by `_opens`, for each part that opens the next in turn, and
+  tells them all by `_let-break`, by their heights, at once: each finding it a pass after the one
+  round it, three deep, took passes typst has not got. What follows the part can stay behind, and is
+  not counted. `_opens` reads the marks up to its own part's end alone: those of the parts after it
+  still change, and typst takes that for not settled. It leaves a part that holds a note to
+  `_title-goes`. `table-room.sh` sets parts in others, two and three deep, in a table, a list and
+  the page, and fails on a title alone, and on a part broken that fits: a new part with a title goes
+  into it.
 - **An expression of `lib/`'s own `#let` ends with its line.** At the top of a file, `.any(…)` on
   the line after a closing bracket is text, and the function returned the array before it. typst
   holds an error back while it lays a document out, so the part that called it was gone for a pass,
