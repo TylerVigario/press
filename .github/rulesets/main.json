@@ -241,6 +241,9 @@
             "context": "A heading a document numbers prints its number in every template"
           },
           {
+            "context": "A list item's number stands level with the part first in it"
+          },
+          {
             "context": "Each footnote of a group of units prints once, in a list or a grid too"
           },
           {
@@ -503,6 +506,9 @@
           },
           {
             "context": "A heading a document numbers prints its number in every template, on the oldest toolchain"
+          },
+          {
+            "context": "A list item's number stands level with the part first in it, on the oldest toolchain"
           },
           {
             "context": "Each footnote of a group of units prints once, in a list or a grid too, on the oldest toolchain"

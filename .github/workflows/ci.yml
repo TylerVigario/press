@@ -714,6 +714,15 @@ jobs:
       - *toolchain-poppler
       - run: sh .github/heading-number.sh
 
+  list-number:
+    name: A list item's number stands level with the part first in it
+    runs-on: ubuntu-latest
+    timeout-minutes: *timeout
+    steps:
+      - *checkout
+      - *toolchain-poppler
+      - run: sh .github/list-number.sh
+
   units-notes:
     name: Each footnote of a group of units prints once, in a list or a grid too
     runs-on: ubuntu-latest
@@ -1547,6 +1556,15 @@ jobs:
       - *checkout
       - *toolchain-oldest
       - run: sh .github/heading-number.sh
+
+  oldest-list-number:
+    name: A list item's number stands level with the part first in it, on the oldest toolchain
+    runs-on: ubuntu-latest
+    timeout-minutes: *timeout
+    steps:
+      - *checkout
+      - *toolchain-oldest
+      - run: sh .github/list-number.sh
 
   oldest-units-notes:
     name: Each footnote of a group of units prints once, in a list or a grid too, on the oldest toolchain

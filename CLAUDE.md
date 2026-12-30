@@ -360,6 +360,13 @@ repository has.
   of all the document's notes, the same question made one with 100 panels take four times the
   memory. `part-notes-held.typ` sets each such part, and `part-notes-foot.typ` sets those that go
   through `_with-notes` at a page's foot; a new one goes into both.
+- **What pushes a part on holds an empty line as far down as the part's first, `_level`.** typst
+  sets a list item's number level with the first line in the item. A push comes before the part and
+  has none of its own, so the number stood at the item's top, 5 to 18pt above the part's words.
+  typst says nowhere how far down that line is, so `_level` measures it, beside a box as tall as the
+  part, and only for a part that is pushed. One that starts with a grid, as a `decision()` does, has
+  no such line, and its number stands at its top on every page. `list-number.sh` sets the parts
+  press pushes first in an item: a new one goes into it.
 - **A rule that draws a heading prints what `_heading` gives it, set through `_hanging`.** typst
   hands such a rule the whole heading, and one that prints only its `body` drops the number a
   document gives it, while the contents and references still print it, and the audit passes that.
