@@ -1816,8 +1816,8 @@
 //             than one.
 //   "grid"    row-major cells. Keeps units aligned across a row — correct when
 //             the pairing means something, and the source of that gap when it
-//             does not. A row is kept whole where it fits on a page, and let
-//             break where it is taller than one.
+//             does not. A row is kept whole where it fits on a page. In one
+//             that is taller, every unit breaks from where the row starts.
 //
 // A unit's footnotes go on the page it is on, and take their room there: a page of a group with
 // notes takes the most units that fit its columns above the notes of all of them, and is split as
@@ -1845,8 +1845,12 @@
     // A cell can span rows, so typst's grid places them.
     (grid(columns: (1fr,) * across, gutter: gutter, row-gutter: spacing, ..us),)
   } else {
+    // Each unit of a row that breaks does so where the row starts. On its own it could go on to the
+    // next page, away from those beside it, and spend passes on a page for it and its notes.
+    let told(u) = layout(region =>
+      _let-break(u, measure(block(width: region.width, u)).height, 1))
     us.chunks(across).map(row => _fit("units", auto, b => block(width: 100%, breakable: b,
-      grid(columns: (1fr,) * across, gutter: gutter, ..row))))
+      grid(columns: (1fr,) * across, gutter: gutter, ..if b { row.map(told) } else { row }))))
   }
   parbreak() + rows.join(v(spacing, weak: true)) + parbreak()
 }

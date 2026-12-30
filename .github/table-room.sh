@@ -9,7 +9,8 @@
 # part that fit the one and not the other was kept whole: its page's table went on to the next, and
 # there the part ran over the foot or off the page, with all after it in a pile below. One that
 # holds a footnote was moved on to the table's next page without it, or stayed whole where no page
-# there has room for both.
+# there has room for both. A part in one that breaks, as each unit of a grid's row is, found that
+# out for itself, a pass or two later than typst has.
 # .github/table-room.typ sets each such part in each way there is to hold it, one part to a document,
 # at each length from one that fits to one taller than the page, and compiling asserts where each
 # line stands. The build must print no warning, which it does where typst gives up before a part's
@@ -24,14 +25,14 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 
 doc=.github/table-room.typ
-# named <input>…: the parts $doc sets with those inputs.
+# named <input>…: the parts $doc sets with those inputs, none of them set here.
 named() {
-    typst eval --root . --font-path fonts --ignore-system-fonts --input at=6 "$@" --in "$doc" \
+    typst eval --root . --font-path fonts --ignore-system-fonts --input only=- "$@" --in "$doc" \
         'query(<parts>).first().value.join(" ")' | tr -d '"'
 }
 parts=$(named)
 [ -n "$parts" ] || fail "$doc names no part"
-noted=$(named --input note=yes --input hold=head)
+noted=$(named --input note=yes --input hold=foot)
 [ -n "$noted" ] || fail "$doc names no part with a note"
 
 # sets <part> <hold> [<input>]: the part in what holds it, leaving a file where it is not right.
@@ -51,6 +52,7 @@ for part in $noted; do
 done
 # Each length alone: with another beside it, typst settles both.
 for length in 54 56; do sets units-list brief "at=$length" & done
+for length in 42 48; do sets units-grid brief "at=$length" & done
 wait
 rc=0
 for wrong in "$tmp"/*.wrong; do

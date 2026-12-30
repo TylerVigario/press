@@ -49,11 +49,23 @@
   several: n => { tall(n); small(0); tall(n - 1); small(1) },
   // A part in another, which is taller than its page has room for and is let break as well.
   nested: n => unit([Outer], "note", [Holds], tall(n - 3)),
+  nested-item: n => item([1], [Tall], tall(n - 3)),
+  ..if noted {
+    (
+      nested-sheet: n => unit([Outer], "note", [Holds], sheet([Tall], lines(n - 3))),
+      // The row after a tall one has notes of its own, which take their room on its page too.
+      units-grid-notes: n => {
+        let small = small.with(note: footnote[A note.])
+        units(pack: "grid", small(0), tall(n), small(1), small(2))
+      },
+    )
+  },
   units: n => units(..smalls(0, 3), tall(n), ..smalls(3, 6)),
   units-first: n => units(tall(n), ..smalls(0, 3)),
   units-two: n => units(..smalls(0, 3), tall(n), ..smalls(3, 5), tall(n - 1), small(5)),
   units-list: n => [+ #units(..smalls(0, 3), tall(n), ..smalls(3, 6))],
   units-grid: n => units(pack: "grid", small(0), tall(n), small(1)),
+  units-grid-two: n => units(pack: "grid", tall(n), tall(n - 1), small(0), small(1)),
   // Where a note is on another page than its number is for part-notes.sh, units-notes.sh and
   // sheet-notes.sh. In a page's own columns, one sends such a group from one place to another
   // without settling, whatever room a table leaves it, so none is set there.
@@ -78,23 +90,35 @@
 #let at = sys.inputs.at("at", default: none)
 #let parts = if hold != "brief" { parts } else {
   let small(i) = unit([Small], "note", [Check], [One#footnote[A note.]])
-  (units-list: n => [+ #units(..range(5).map(small), tall(n), ..range(5).map(small))])
+  (
+    units-list: n => [+ #units(..range(5).map(small), tall(n), ..range(5).map(small))],
+    // The row after the tall one fits under it, but not with the notes of both.
+    units-grid: n => units(pack: "grid", small(0),
+      unit([Tall], "note", [Check], [One#footnote[A note.] \ #lines(n - 1)]), small(1), small(2)),
+  )
 }
 // With a note, each part that keeps it with its number at any length. A row of a sheet that splits
 // under others, or a unit after others in a group, can leave it on another page than its number,
 // and a group between a head and a foot can go back and forth. In the page itself, only sheets are
 // set: part-notes.sh sets the rest there.
 #let sheets = ("sheet", "sheet-foot", "sheet-across")
+// A part in another that is let break can go on to the next page and break there, so where these
+// start is not looked at.
+#let nested = ("nested", "nested-item", "nested-sheet")
 #let parts = if not noted { parts } else {
   for name in sheets + if hold != "page" {
-    ("unit", "decision", "item", "steps", "safety", "code", "list", "several")
-  } + if hold in ("head", "foot") { ("units-first",) } { ((name): parts.at(name)) }
+    ("unit", "decision", "item", "steps", "safety", "code", "list", "several", "units-grid",
+      "units-grid-two", "units-grid-notes")
+  } + if hold in ("head", "foot") { ("units-first",) } + if hold == "foot" { nested } {
+    ((name): parts.at(name))
+  }
 }
 #metadata(parts.keys())<parts>
 #let lengths = if at != none { at.split(",").map(int) } else { range(6, 20) }
 #let only = sys.inputs.at("only", default: none)
 #for (name, part) in parts.pairs().filter(((name, _)) => only in (none, name)) {
-  for n in lengths {
+  // At 9 and 10 lines typst leaves the notes of what comes after the tall unit behind.
+  for n in lengths.filter(n => name != "units-grid-notes" or n not in (9, 10)) {
     [#metadata((name, n))<case>]
     if noted [Words \ above it]
     if hold == "page" { part(n) } else {
@@ -123,7 +147,7 @@
   for (i, from) in starts.enumerate() {
     let (name, n) = all.at(from).value
     let own = all.slice(from + 1, starts.at(i + 1, default: all.len()))
-    let numbers = own.filter(m => noted and m.func() == footnote)
+    let numbers = own.filter(m => (noted or hold == "brief") and m.func() == footnote)
     let own = own.filter(m => m.func() != footnote)
     let places = own.map(at)
     let faults = ()
@@ -132,7 +156,9 @@
     // One with a note starts the next page where it fits there with its note, and not here.
     let last = own.position(m => m.value == ("last",))
     let whole = noted and last != none and page(places.first()) == page(places.at(last))
-    if late and not whole and hold != "brief" { faults.push("late") }
+    if late and not whole and hold != "brief" and not (noted and name in nested) {
+      faults.push("late")
+    }
     for m in numbers {
       let entry = entries.find(e => e.note.location() == m.location())
       if entry.location().page() != m.location().page() { faults.push("note") }
