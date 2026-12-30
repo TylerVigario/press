@@ -1090,6 +1090,18 @@
 }
 #let _cut-mark(me, height) = [#metadata((of: me, height: height))<press-cut>]
 
+// An empty line as far down as the first of `part`, drawn `width` wide, or none where typst finds
+// none in it, as in a grid. typst sets a list item's number level with the item's first line, and
+// what pushes a part on comes before the part, so it holds this one, or the number would stand at
+// the item's top. The part is measured on a line beside a box as tall as it: the line is taller by
+// as much of the part as hangs below. Read in context.
+#let _level(part, width) = {
+  let boxed = box(.._bare, baseline: 0pt, width: width, part)
+  let tall = measure(boxed).height
+  let down = 2 * tall - measure(boxed + box(baseline: 0pt, height: tall)).height
+  if down < tall { box(.._bare, baseline: 0pt, height: down) }
+}
+
 // _pushed(me, notes, height, width, page): what comes right before a block kept whole that holds
 // `notes`, what that block is given, and whether it is let break after all. `me` is where the part
 // starts, and `height`, `width` and `page`, its page's height, are as the last pass laid them out.
@@ -1116,13 +1128,14 @@
 // which a part with more of its own beside it cannot: what is beside it can part them as well.
 // `room` is what the page the part moved on from has left, where that is known: a block a little
 // taller than that is enough. `end` is how far down its text the page it moved to ends, and `above`
-// what is above the part there, where they are known otherwise than by the part itself.
+// what is above the part there, where they are known otherwise than by the part itself. `part` is
+// the part, where it can come first in a list's item, for _level.
 //
 // Where no such block does, as the page it moves to has less room above the notes than the page it
 // leaves has under what is there, the column is broken instead, if `breaks` says it can be; none is
 // where no pass has said yet, and the part waits for one.
 #let _pushed(me, notes, height, width, page, short: auto, room: none, breaks: none, cuts: false,
-  end: none, above: auto) = {
+  end: none, above: auto, part: none) = {
   let printed = query(footnote.entry)
   let page-of(it) = it.location().page()
   // The page each number is on, and its note's.
@@ -1197,7 +1210,8 @@
   let mark = if last != none or by != none [#metadata((of: me, by: by, page: page))<press-pushed>]
   if by == none { return (mark, _led, cut and _is-tall(height, page)) }
   if by == auto { return (mark + colbreak(weak: true), _led, false) }
-  (mark + block(.._bare, .._led, height: by) + v(-by), _led + (above: 0pt), false)
+  let line = if part != none { _level(part, width) }
+  (mark + block(.._bare, .._led, height: by, line) + v(-by), _led + (above: 0pt), false)
 }
 
 // The marks before a part and after it, by which it finds itself on typst's last pass.
@@ -1275,14 +1289,15 @@
 }
 
 // What comes before a part that can break, so that its notes stay with their numbers, and what its
-// block is given. `gap` is the one above the part, where that is its own and not the document's.
-// Where all of the part went on to the next page, _whole-on says what comes before it. This is for
-// one that stayed: where a page has room for a part and not for its note, typst takes a part kept
-// whole along with the note, but leaves one that can break, and sets the note on the next page by
-// itself. So where the last pass left a note of the part on another page than its number, or in
-// another of the page's own columns, the part is pushed on, as _pushed pushes one kept whole: a
-// block taller than what the page has left comes before it, and a space takes that back. What
-// typst takes along with a block goes along: a heading right before it, or a list item's number.
+// block is given; `made` draws the part by that. `gap` is the one above the part, where that is its
+// own and not the document's. Where all of the part went on to the next page, _whole-on says what
+// comes before it. This is for one that stayed: where a page has room for a part and not for its
+// note, typst takes a part kept whole along with the note, but leaves one that can break, and sets
+// the note on the next page by itself. So where the last pass left a note of the part on another
+// page than its number, or in another of the page's own columns, the part is pushed on, as _pushed
+// pushes one kept whole: a block taller than what the page has left comes before it, and a space
+// takes that back. What typst takes along with a block goes along: a heading right before it, or a
+// list item's number.
 //
 // The block is as tall as the part, its notes and those already on its page, but no taller than it
 // takes to leave that page, or the next may have no room for it above the part's notes. Where it
@@ -1295,7 +1310,7 @@
 //
 // It asks first whether a note of the part is parted, and the rest only then: each question costs a
 // long document time and memory. Read in context.
-#let _with-notes(me, gap: auto) = {
+#let _with-notes(me, made, gap: auto) = {
   let nothing = (none, (:))
   let mine(name) = query(selector(name).after(me)).find(m => m.value.of == me)
   let text-h = _text-height()
@@ -1329,7 +1344,8 @@
     let mark = [#metadata((of: me, by: by))<press-pushed>]
     if by == auto { return (colbreak(weak: true) + mark, (:)) }
     let above = if gap != auto { (above: gap) }
-    (mark + block(.._bare, .._led, ..above, height: by) + v(-by), (above: 0pt))
+    let line = _level(made((:)), column)
+    (mark + block(.._bare, .._led, ..above, height: by, line) + v(-by), (above: 0pt))
   }
   let to = end.position()
   let whole(at) = beside(at, to) and to.y >= at.y
@@ -1540,7 +1556,7 @@
     let alone = size != none and not over(..size)
     let (before, given, parted) = if alone {
       let (from, notes) = (mine(<press-fit-from>), notes())
-      _pushed(me, notes, ..size, cuts: true,
+      _pushed(me, notes, ..size, cuts: true, part: whole,
         breaks: if from != none { _breaks(from.location().position(), me, notes, ..size) })
     } else { (none, (breakable: breakable == auto), false) }
     // One no push keeps with its notes is let break, where it can be, and says so from here on.
@@ -1596,9 +1612,7 @@
     let pairs = _on-tint-in(presets, fill)
     let mark = _shaped("callout", tone, shape, pairs: pairs, color: color)
     let me = here()
-    let (before, given) = _with-notes(me)
-    _from(me) + before
-    block(
+    let made(given) = block(
       width: 100%, ..given, fill: _cal-in(presets, fill),
       stroke: _stroked-in(presets, stroke, color), inset: _sided(inset), _on-tint(presets, fill)[
         #let spacing = par.spacing
@@ -1609,7 +1623,8 @@
         #text(size: size, _body(spacing, gap, [#if label == none { mark }#body]))
       ],
     )
-    _end(me)
+    let (before, given) = _with-notes(me, made)
+    _from(me) + before + made(given) + _end(me)
   }
 }
 
@@ -1620,9 +1635,7 @@
   gap: part-gap) = context {
   let presets = _presets()
   let me = here()
-  let (before, given) = _with-notes(me)
-  _from(me) + before
-  block(
+  let made(given) = block(
     width: 100%, ..given, fill: _cal-in(presets, fill),
     stroke: _stroked-in(presets, stroke, rule-mid),
     inset: _sided(inset), radius: radius, _on-tint(presets, fill)[
@@ -1633,7 +1646,8 @@
         tracking: label-tracking))) #v(4pt)]
     #_body(spacing, gap, body)
   ])
-  _end(me)
+  let (before, given) = _with-notes(me, made)
+  _from(me) + before + made(given) + _end(me)
 }
 
 // Each signal word's panel, its letters' colour and style, and whether the safety alert symbol goes
@@ -1958,9 +1972,7 @@
   body-fill: ink-soft, gap: part-gap) = context {
   let me = here()
   let over = 0.9em
-  let (before, given) = _with-notes(me, gap: over)
-  _from(me) + before
-  block(
+  let made(given) = block(
     width: 100%, ..(above: over) + given, inset: _sided(inset), stroke: _stroked(stroke, color),
   )[
   #let spacing = par.spacing
@@ -1970,7 +1982,8 @@
     size: calc.min(sz.fine, text.size), weight: label-weight, tracking: label-tracking))
   #text(fill: body-fill, _body(spacing, gap, body))
 ]
-  _end(me)
+  let (before, given) = _with-notes(me, made, gap: over)
+  _from(me) + before + made(given) + _end(me)
 }
 
 // The sources a document cites by number, and the numbered list of them where they close it. A
