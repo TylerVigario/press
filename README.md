@@ -762,7 +762,9 @@ own. When the vocabulary does not fit, build it in the document.
   the next, typst, which lays a document out five times at most, can stop before the last is right,
   and says "did not converge", which the audit fails on. So can a group of `units` that holds
   footnotes and several units taller than a column, or one near the foot of a page, since where each
-  ends moves those after it. A `pagebreak()` before one of them starts it afresh.
+  ends moves those after it. A `pagebreak()` before one of them starts it afresh. A group in three
+  columns or more, in a list or a cell of a table, can fail so where one of its units fits a page
+  but not with its footnote: set it in two.
 - **A table that crosses a page loses its header unless it uses `table.header`.** `sheet`
   does; a hand-rolled `table()` does not.
 - **Markdown habits break typst:** `**bold**` warns and vanishes (use one `*`), `+ thing` at a
