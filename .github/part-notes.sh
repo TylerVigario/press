@@ -14,8 +14,10 @@
 # fills a page with its notes went on leaving its last ones alone on the next page after that, where
 # no page held what moved it: .github/part-notes-tall.typ sets such parts. And a callout() or a
 # panel() that went on to the next page whole left its notes on the page before:
-# .github/part-notes-held.typ sets each part that can break. The builds must print no warning, which
-# typst does where it gives up before the notes settle.
+# .github/part-notes-held.typ sets each part that can break. One that stayed at a page's foot, where
+# its note had no room, left the note alone on the next page: .github/part-notes-foot.typ sets those
+# at the foot of a page. The builds must print no warning, which typst does where it gives up before
+# the notes settle.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -42,5 +44,9 @@ built part-notes-tall &
 tall=$!
 built part-notes-held || rc=1
 wait "$tall" || rc=1
+built part-notes-foot 0 &
+half=$!
+built part-notes-foot 1 || rc=1
+wait "$half" || rc=1
 [ "$rc" -eq 0 ] || fail "a part leaves its footnotes on another page, or does not settle"
 echo "part-notes: a part kept whole, and a group of units, stays with its footnotes"

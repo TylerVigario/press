@@ -340,16 +340,26 @@ repository has.
   unit of the row went on to the next page, away from those beside it, and took passes to find its
   own notes a page. typst can draw a note twice, once over no number, and still give it once, on the
   right page, to all that asks: only the PDF's tags refuse it. So a check of notes writes the PDF.
-- **A part that can break takes its notes along through `_whole-on`.** Where all of a `callout()`
-  went on to the next page, typst left its notes on the page before, over no number. So such a part
-  sets `_from`, what `_whole-on` gives, its block and `_end`, and its body through `_body`, whose
-  first words say which page it starts on: where the mark before the part stayed on the page before
-  and a note did too, the column is broken before the part, for as long as that page has no more
-  room. It waits a pass where a part press keeps whole comes first in it, which finds room for its
-  own notes. A note is parted where its own number is on another page, and not where the body is:
-  one in a title stays with the title. Asked of every part, its queries made a document of 240 notes
-  take up to 80% longer to build, and twice the memory, so a part kept whole asks nothing.
-  `part-notes-held.typ` sets each such part, and a new one goes into it.
+- **A part that can break takes its notes along through `_with-notes`, or `_whole-on`.** Where all
+  of a `callout()` went on to the next page, typst left its notes on the page before, over no
+  number; and where a page had room for one but not for its note, typst left it there and set the
+  note alone on the next. So such a part sets `_from`, what `_with-notes` gives to come before it,
+  its block, with what it gives that too, and `_end`, and its body through `_body`, whose first
+  words say which page it starts on. For the first, `_whole-on`: where the mark before the part
+  stayed on the page before and a note did too, the column is broken before the part, for as long as
+  that page has no more room. It waits a pass where a part press keeps whole comes first in it,
+  which finds room for its own notes. For the second the part is pushed, as `_pushed` pushes one
+  kept whole, for as long as the page it left has no room for it: words above it that typst first
+  set taller would else leave a page short. A part `_fit` lets break, as a tall `unit()`, asks
+  `_whole-on` alone. A note is parted where its own number is on another page, or in another of the
+  page's own columns, and not where the body is: one in a title stays with the title. Asked of every
+  part, the queries of `_whole-on` made a document of 240 notes take up to 80% longer to build, and
+  twice the memory, so a part kept whole asks nothing. `_with-notes` asks first for the part's own
+  parted notes, and the rest only where it has one: typst keeps a note's entry beside its number in
+  the document's order, so one query from the part's start to its end finds them. Asked by each part
+  of all the document's notes, the same question made one with 100 panels take four times the
+  memory. `part-notes-held.typ` sets each such part, and `part-notes-foot.typ` sets those that go
+  through `_with-notes` at a page's foot; a new one goes into both.
 - **A rule that draws a heading prints what `_heading` gives it, set through `_hanging`.** typst
   hands such a rule the whole heading, and one that prints only its `body` drops the number a
   document gives it, while the contents and references still print it, and the audit passes that.

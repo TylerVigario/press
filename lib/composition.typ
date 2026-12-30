@@ -113,11 +113,6 @@
   if text-h == auto { 0pt } else { text-h - full }
 }
 
-// Whether the place `p`, of something in a part `width` wide, is on the page `at` is on, and in the
-// same of the page's own columns, where `at` stands at the left of the part.
-#let _beside(p, at, width) = (p.page == at.page and p.x > at.x - 0.1pt
-  and p.x < at.x + width)
-
 // How far down a page the part that starts at `start` starts on one after its first, by `tops()`,
 // or none where typst's last pass set it on one page.
 #let _seen(start, tops) = {

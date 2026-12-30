@@ -922,6 +922,11 @@
   (text-w - gap * (page.columns - 1)) / page.columns
 }
 
+// Whether the place `p`, of something in a part `width` wide, is on the page `at` is on, and in the
+// same of the page's own columns, where `at` stands at the left of the part.
+#let _beside(p, at, width) = (p.page == at.page and p.x > at.x - 0.1pt
+  and p.x < at.x + width)
+
 // The first two notes of a page that has two, one under the other, or none where no page does.
 // While a group in columns moves, typst gives the notes of its pages in turn and in no order down
 // them, so the two are found by where they are, among those near: a document can have hundreds.
@@ -1269,6 +1274,105 @@
   not led and tall > left
 }
 
+// What comes before a part that can break, so that its notes stay with their numbers, and what its
+// block is given. `gap` is the one above the part, where that is its own and not the document's.
+// Where all of the part went on to the next page, _whole-on says what comes before it. This is for
+// one that stayed: where a page has room for a part and not for its note, typst takes a part kept
+// whole along with the note, but leaves one that can break, and sets the note on the next page by
+// itself. So where the last pass left a note of the part on another page than its number, or in
+// another of the page's own columns, the part is pushed on, as _pushed pushes one kept whole: a
+// block taller than what the page has left comes before it, and a space takes that back. What
+// typst takes along with a block goes along: a heading right before it, or a list item's number.
+//
+// The block is as tall as the part, its notes and those already on its page, but no taller than it
+// takes to leave that page, or the next may have no room for it above the part's notes. Where it
+// has none all the same, the column is broken before the part, if _breaks says so.
+//
+// A part stays pushed for as long as the page it left has no room for it. Words above it that were
+// taller while typst settled can leave it room after all, and then it goes back, and is not pushed
+// again, or it would go from one page to the other. Where a pushed part has a note behind it,
+// _whole-on says what comes before it instead.
+//
+// It asks first whether a note of the part is parted, and the rest only then: each question costs a
+// long document time and memory. Read in context.
+#let _with-notes(me, gap: auto) = {
+  let nothing = (none, (:))
+  let mine(name) = query(selector(name).after(me)).find(m => m.value.of == me)
+  let text-h = _text-height()
+  if text-h == auto { return nothing }
+  let end = mine(<press-fit-end>)
+  if query(footnote) == () or end == none { return nothing }
+  let end = end.location()
+  let page-of(it) = it.location().page()
+  let place(it) = it.location().position()
+  let column = _notes-width(auto)
+  // Whether `p` is on the page of `at`, and in the same of its columns.
+  let beside(p, at) = if column == auto { p.page == at.page } else { _beside(p, at, column) }
+  // The part's notes that are elsewhere than their numbers. typst keeps each with its number in the
+  // document's order, wherever it prints it, so a part need not look through all there are.
+  let parted = query(selector(footnote.entry).after(me).before(end))
+    .filter(e => not beside(place(e.note), place(e)))
+  let (last, sent) = (mine(<press-pushed>), mine(<press-sent>) != none)
+  if parted == () and last == none and not sent { return nothing }
+  let from = mine(<press-fit-from>)
+  if from == none { return nothing }
+  let first = query(selector(<press-first>).after(me)).first()
+  if last == none and (sent or page-of(first) > page-of(from)) { return (_whole-on(me), (:)) }
+  let notes = _notes(me, end)
+  let start = place(from)
+  let (top, bottom) = _own-page(me, text-h)
+  let room = bottom - (start.y - _margin("top"))
+  // A little more, since typst sets an item lower than it laid it out, where its number stands
+  // lower than its first line.
+  let more = 0.5em.to-absolute()
+  let push(by) = {
+    let mark = [#metadata((of: me, by: by))<press-pushed>]
+    if by == auto { return (colbreak(weak: true) + mark, (:)) }
+    let above = if gap != auto { (above: gap) }
+    (mark + block(.._bare, .._led, ..above, height: by) + v(-by), (above: 0pt))
+  }
+  let to = end.position()
+  let whole(at) = beside(at, to) and to.y >= at.y
+  let (foot, ..) = _notes-printed(auto)
+  let there = query(footnote.entry).filter(e => beside(start, place(e))).map(e => e.note)
+  // How tall the part is that starts at `at`: one drawn on two pages takes all the first had.
+  let height(at) = if whole(at) { to.y - at.y } else { room }
+  let need(at) = height(at) + foot((there + notes).dedup(key: f => f.location()))
+  if last != none {
+    // It has room with its notes where it goes, so one of them in another column is behind it.
+    let behind = parted.any(e => page-of(e) <= page-of(e.note))
+    // Whether the page it left has no room for it: what is above it can have been taller before.
+    // The mark went along, and is as far down as the parts around this one have padding.
+    let over = if block.above == auto { par.spacing } else { block.above }
+    let over = (if gap == auto { over } else { gap }).to-absolute()
+    let at = place(last)
+    let pad = calc.max(0pt, at.y - _margin("top") - top)
+    let full = beside(at, start) or need(at) + over + pad > room
+    let by = last.value.by
+    if by != none and not behind and full { return push(by) }
+    let before = if behind and full or sent { _whole-on(me) }
+    return ([#metadata((of: me, by: none))<press-pushed>] + before, (:))
+  }
+  // Whether the note `f` is this part's to keep, and not that of a part or a sheet inside it.
+  let own(f) = {
+    let f = f.location()
+    let ends = query(selector(<press-fit-end>).after(f).before(end)).filter(m => m.value.of != me)
+    (query(selector(<press-sheet-from>).after(me).before(f)) == ()
+      and not ends.any(m => f in _notes(m.value.of, m.location()).map(f => f.location())))
+  }
+  // Where all of it went on to another column and left a note behind, its column is broken before
+  // it, as _whole-on breaks a page.
+  if not beside(place(first), start) and parted.any(e => beside(start, place(e))) {
+    return push(auto)
+  }
+  if not parted.any(e => own(e.note)) { return nothing }
+  let by = calc.min(need(start), room) + more
+  if by + foot(notes) <= bottom - top { push(by) } else if (
+    whole(start) and _breaks(start, me, notes, height(start), auto, text-h)) {
+    push(auto)
+  } else { nothing }
+}
+
 // Whether a part's title goes on to the next page with the words under it, for _over-body, by the
 // notes the part held on the last pass. A title that holds a note leaves it behind where it goes
 // on. And where a group of units, a sheet or a part kept whole comes first under the title and
@@ -1492,10 +1596,11 @@
     let pairs = _on-tint-in(presets, fill)
     let mark = _shaped("callout", tone, shape, pairs: pairs, color: color)
     let me = here()
-    _from(me) + _whole-on(me)
+    let (before, given) = _with-notes(me)
+    _from(me) + before
     block(
-      width: 100%, fill: _cal-in(presets, fill), stroke: _stroked-in(presets, stroke, color),
-      inset: _sided(inset), _on-tint(presets, fill)[
+      width: 100%, ..given, fill: _cal-in(presets, fill),
+      stroke: _stroked-in(presets, stroke, color), inset: _sided(inset), _on-tint(presets, fill)[
         #let spacing = par.spacing
         #set par(spacing: gap)
         #if label != none [#text(size: label-size, block(sticky: true,
@@ -1515,8 +1620,11 @@
   gap: part-gap) = context {
   let presets = _presets()
   let me = here()
-  _from(me) + _whole-on(me)
-  block(width: 100%, fill: _cal-in(presets, fill), stroke: _stroked-in(presets, stroke, rule-mid),
+  let (before, given) = _with-notes(me)
+  _from(me) + before
+  block(
+    width: 100%, ..given, fill: _cal-in(presets, fill),
+    stroke: _stroked-in(presets, stroke, rule-mid),
     inset: _sided(inset), radius: radius, _on-tint(presets, fill)[
     #let spacing = par.spacing
     #set par(spacing: gap)
@@ -1849,8 +1957,12 @@
   stroke: (start: 0.6pt), inset: (start: 0.8em), label-weight: 700, label-tracking: 1.2pt,
   body-fill: ink-soft, gap: part-gap) = context {
   let me = here()
-  _from(me) + _whole-on(me)
-  block(width: 100%, above: 0.9em, inset: _sided(inset), stroke: _stroked(stroke, color))[
+  let over = 0.9em
+  let (before, given) = _with-notes(me, gap: over)
+  _from(me) + before
+  block(
+    width: 100%, ..(above: over) + given, inset: _sided(inset), stroke: _stroked(stroke, color),
+  )[
   #let spacing = par.spacing
   #set par(spacing: gap)
   #block(sticky: true, below: 0.75em, context eyebrow(
