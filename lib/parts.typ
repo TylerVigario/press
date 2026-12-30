@@ -1030,6 +1030,35 @@
     foot: notes => if notes == () { 0pt } else { rule + height(notes) })
 }
 
+// Where a page's text starts and ends in the table's cell that holds the part `me`, down from the
+// page's margin, or none where no table does. typst gives a cell's first page, `page`, as if its
+// table repeated no head or foot there, each later one as what the two leave, and the last as only
+// what is there. It gives a table's rows too, so the two are measured here, for each table round
+// `me`. The rest is padding, as much above as below: the cell's inset, and that of each part in it
+// which holds this one. The first page shows it, and any other is taken to have the inset alone. It
+// asks for every table before `me`, so a part asks only where its notes were parted, or do not fit
+// by the height typst gives.
+#let _cell-ends(me, page) = {
+  let text-h = _text-height()
+  if text-h == auto { return none }
+  let round = query(selector(table).before(me))
+    .filter(t => query(selector(me).within(t.location())) != ())
+  if round == () { return none }
+  let width = _notes-width(auto)
+  // How tall the tables are with only the rows that `of` gives, together.
+  let tall(of) = round.map(t => {
+    let (children, ..given) = t.fields()
+    let rows = of(children)
+    if rows == () { 0pt } else { measure(table(..given, ..rows), width: width).height }
+  }).sum()
+  let repeated(kind) = tall(rows => rows.filter(r => (r.func() == kind
+    and r.at("repeat", default: true))))
+  let (head, foot) = (repeated(table.header), repeated(table.footer))
+  let around = text-h - page
+  if around >= head + foot { around = tall(_ => ([],)) }
+  (head + around / 2, text-h - around / 2 - foot)
+}
+
 // _pushed(me, notes, height, width, page): what comes right before a block kept whole that holds
 // `notes`, what that block is given, and whether it is let break after all. `me` is where the part
 // starts, and `height`, `width` and `page`, its page's height, are as the last pass laid them out.
@@ -1086,35 +1115,50 @@
     let above = if above != auto { above } else if set-on.any(((number, _)) => number > at.page) {
       0pt
     } else { at.y - _margin("top") }
-    let by = if not left-behind {
-      // It is on the page it is to leave, and more than that has left will do. In a block with
-      // padding, `page` is less than the page's text by it, and the part no further down.
+    // All the notes of a page: what it holds already, and the part's.
+    let with-own(held) = foot((held + notes).dedup(key: f => f.location()))
+    let held-on(page) = printed.filter(e => page-of(e) == page).map(e => e.note)
+    let left-on() = calc.min(..set-on.flatten())
+    let ends = if cuts and left-behind and end == none { _cell-ends(me, page) }
+    if ends != none {
+      // A page of its own holds the part and its notes, or no page does. It stays under what is
+      // above it where that page holds the notes of both too, and has a page of its own if not.
+      let (top, end) = ends
+      let there = query(selector(footnote).before(me))
+        .filter(f => page-of(f) == at.page and type(f.body) != label)
+      let left = end - above - with-own(there)
+      let most = end - top - own
+      if most <= height { "cut" } else if left <= height { most } else {
+        calc.min(left, height + with-own(held-on(left-on())) + 0.1pt)
+      }
+    } else {
+      let by = if not left-behind {
+        // It is on the page it is to leave, and more than that has left will do. In a block with
+        // padding, `page` is less than the page's text by it, and the part no further down.
+        let text-h = _text-height()
+        let left = (if text-h == auto { page } else { text-h }) - above
+        above = 0pt
+        calc.min(need, left + 0.1pt)
+      } else if room != none { room + 0.1pt } else {
+        calc.max(need, calc.min(height + with-own(held-on(left-on())) + 0.1pt, page - above - own))
+      }
+      // What its page has for it, down to the padding under it, which `page` leaves out.
       let text-h = _text-height()
-      let left = (if text-h == auto { page } else { text-h }) - above
-      above = 0pt
-      calc.min(need, left + 0.1pt)
-    } else if room != none { room + 0.1pt } else {
-      let left = calc.min(..set-on.flatten())
-      let held = printed.filter(e => page-of(e) == left).map(e => e.note)
-      let all = foot((held + notes).dedup(key: f => f.location()))
-      calc.max(need, calc.min(height + all + 0.1pt, page - above - own))
-    }
-    // What its page has for it, down to the padding under it, which `page` leaves out.
-    let text-h = _text-height()
-    let room = if end != none { end } else {
-      page + if text-h == auto or not cuts { 0pt } else { calc.max(0pt, text-h - page) / 2 }
-    }
-    if above + by + own <= room { by } else if breaks == true { auto } else if (cuts
-      and left-behind) {
-      let most = room - above - own
-      // Where what is above it on its page left notes behind too, that moves first, and this one
-      // then stands elsewhere.
-      let moves = printed.any(e => {
-        let number = e.note.location()
-        (number.page() == at.page and page-of(e) < at.page
-          and number not in notes.map(f => f.location()) and number.position().y < at.y)
-      })
-      if most <= height { if not moves { "cut" } } else if breaks == false { most }
+      let room = if end != none { end } else {
+        page + if text-h == auto or not cuts { 0pt } else { calc.max(0pt, text-h - page) / 2 }
+      }
+      if above + by + own <= room { by } else if breaks == true { auto } else if (cuts
+        and left-behind) {
+        let most = room - above - own
+        // Where what is above it on its page left notes behind too, that moves first, and this one
+        // then stands elsewhere.
+        let moves = printed.any(e => {
+          let number = e.note.location()
+          (number.page() == at.page and page-of(e) < at.page
+            and number not in notes.map(f => f.location()) and number.position().y < at.y)
+        })
+        if most <= height { if not moves { "cut" } } else if breaks == false { most }
+      }
     }
   }
   let cut = by == "cut"
@@ -1273,16 +1317,25 @@
       let told = told(height)
       if told == 1 or told == 0 and _cut(me, height, page) { return true }
       let notes = notes()
-      height + if notes == () { 0pt } else { (_notes-printed(width).foot)(notes) } > full(page)
+      let page = full(page)
+      if notes == () { return height > page }
+      let tall = height + (_notes-printed(width).foot)(notes)
+      if height > page or tall <= page { return height > page }
+      // The last page of a table's cell is given as only what is on it, so it shows no room for the
+      // notes of a part that has all it needs.
+      let ends = _cell-ends(me, page)
+      ends == none or tall > ends.last() - ends.first()
     }
     // Its height, its width and its page's height on the last pass, which one kept whole records
     // too: a part in it can be taken for held a pass longer than it is, and typst has few.
     let size = if notes() != () { mine(<press-fit-size>) }
     if size != none {
       let (height, width, page) = size.value.size
-      // One kept whole on the last pass was not measured, and is as tall as it was drawn.
+      // One kept whole on the last pass was not measured, and is as tall as it was drawn, or taller
+      // where that is all of its page.
       if height == auto {
         height = mine(<press-fit-foot>).location().position().y - size.location().position().y
+        if height > page - 0.01pt { height += 0.1pt }
       }
       size = (height, width, full(page))
     }

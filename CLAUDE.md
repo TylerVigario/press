@@ -318,18 +318,24 @@ repository has.
   that, and a new such part goes into it too.
 - **In a table's cell a part kept whole moves with its notes only by a push, or breaks.** typst
   takes its block on to the table's next page and leaves the notes, as it does a `layout()`. The
-  push there has to fit that page, less what the table repeats on it, with the part's notes: where
-  the block `_pushed` would set does not, it sets the `most` that does, and where even that is no
-  taller than the part, or the part was pushed and left its notes all the same, no page keeps the
-  two together. Then `_pushed` says to let the part break, and the part tells its `layout()` by
-  `_let-break`, for good. The page before does not show how much a table's foot took of it, so a
-  part can break over one where the next page would hold it. What is above a part can have left its
-  own notes behind and be about to move, so a part under such a one waits a pass before it breaks. A
-  sheet's row does the same by `split`, in its `<press-sheet-cut>` mark, and a group by `tell`: in
-  its first unit, or between its units where all of it would fit but for its notes. The height typst
-  gives a cell's last page is only what is in it, so a sheet breaks no row by that. `table-room.sh`
-  sets each part with a note, and fails on one on another page than its number, and on a part moved
-  on and broken there all the same.
+  push there has to fit that page, less what the table repeats on it, with the part's notes. typst
+  leaves both out of the height it gives, and a push that failed for want of that room took passes
+  that a part in another has not got. So `_cell-ends` measures the head and the foot from the rows
+  of the table round the part, which typst gives. Where no page holds the part and its notes between
+  them, `_pushed` says at once to let the part break, and the part tells its `layout()` by
+  `_let-break`, for good; where what is above the part leaves no room for the notes of both, the
+  part has a page of its own. The height typst gives a cell's last page is only what is in it, so no
+  part breaks by that, nor a sheet a row. A part drawn whole can be taller than it was drawn, where
+  that is all of its page. A sheet's row does the same by `split`, in its `<press-sheet-cut>` mark,
+  and a group by `tell`: in its first unit, or between its units where all of it would fit but for
+  its notes. A group knows where its cell ends by a mark at its foot, and what is above it can have
+  left its own notes behind and be about to move, so under such a one it waits a pass before it
+  breaks. `table-room.sh` sets each part with a note, and fails on one on another page than its
+  number, and on a part moved on and broken there all the same.
+- **A row of a grid that breaks tells each of its units to break where it starts.** On its own a
+  unit of the row went on to the next page, away from those beside it, and took passes to find its
+  own notes a page. typst can draw a note twice, once over no number, and still give it once, on the
+  right page, to all that asks: only the PDF's tags refuse it. So a check of notes writes the PDF.
 - **A part that can break takes its notes along through `_whole-on`.** Where all of a `callout()`
   went on to the next page, typst left its notes on the page before, over no number. So such a part
   sets `_from`, what `_whole-on` gives, its block and `_end`, and its body through `_body`, whose
