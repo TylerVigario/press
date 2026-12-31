@@ -13,7 +13,9 @@
 # smaller than the page's, as in a unit, once took a page's only note to be as small, and left the
 # page to the note alone. The build must print no warning, which it does where typst gives up
 # before the rows settle. A line that names its row is drawn where typst draws it in a sheet it
-# breaks itself.
+# breaks itself. A sheet short enough to go on to the next page whole did so without its note in
+# what typst breaks across pages, a list or a table's cell or a panel, or left the list item's
+# number or the title over it alone: .github/sheet-notes-short.typ sets those down a page.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -23,26 +25,39 @@ trap 'rm -rf "$tmp"' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-build() { # build <part> <file>: that part of sheet-notes.typ, which prints nothing
-    typst compile --root . --font-path fonts --ignore-system-fonts --input part="$1" \
-        .github/sheet-notes.typ "$2" 2> "$tmp/$1.log" && [ ! -s "$tmp/$1.log" ]
+build() { # build <document> <part> <file>: that part of the document, which prints nothing
+    typst compile --root . --font-path fonts --ignore-system-fonts --input part="$2" \
+        ".github/$1.typ" "$3" 2> "$tmp/$1-$2.log" && [ ! -s "$tmp/$1-$2.log" ]
 }
 
-# Side by side: each third of the sheets, and those of one note each.
-for part in 0 1 2 one; do
-    { build "$part" "$tmp/$part.pdf" && : > "$tmp/$part.ok"; } &
+rc=0
+together() { # together <document> <part>...: those parts of it, built side by side
+    document=$1
+    shift
+    for part in "$@"; do
+        { build "$document" "$part" "$tmp/$document-$part.pdf" &&
+            : > "$tmp/$document-$part.ok"; } &
+    done
+    wait
+    for part in "$@"; do
+        [ -e "$tmp/$document-$part.ok" ] || { cat "$tmp/$document-$part.log" >&2; rc=1; }
+    done
+}
+
+# Each third of the sheets, and those of one note each; then the short ones, four parts at a time.
+together sheet-notes 0 1 2 one
+part=0
+while [ "$part" -lt 24 ]; do
+    together sheet-notes-short "$part" $((part + 1)) $((part + 2)) $((part + 3))
+    part=$((part + 4))
 done
-wait
-for part in 0 1 2 one; do
-    [ -e "$tmp/$part.ok" ] ||
-        { cat "$tmp/$part.log" >&2
-          fail "a sheet's row is not with its footnotes, or the sheet does not settle"; }
-done
+[ "$rc" -eq 0 ] || fail "a sheet's row is not with its footnotes, or the sheet does not settle"
 
 # How many times each page draws each line, by its colour: under row 10, down the sheet, and
 # beside rows 3 to 11.
-build lines "$tmp/lines-{p}.svg" ||
-    { cat "$tmp/lines.log" >&2; fail "a sheet whose lines name their rows does not build"; }
+build sheet-notes lines "$tmp/lines-{p}.svg" ||
+    { cat "$tmp/sheet-notes-lines.log" >&2
+      fail "a sheet whose lines name their rows does not build"; }
 drawn=$(for page in "$tmp"/lines-*.svg; do
     for colour in fe0001 00fe01 0100fe; do grep -o "stroke=\"#$colour\"" "$page" | wc -l; done
 done | tr -d ' ' | tr '\n' ' ')
