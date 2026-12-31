@@ -151,17 +151,6 @@
   if above != none and above.pt() > _short(full).pt() + 0.01 { full - above } else { full }
 }
 
-// Where in `printed`, the document's footnotes as typst printed them, those of the page `p` start.
-// They are in the order of their pages, and a long document has many, so it finds them by halving.
-#let _from-page(printed, p) = {
-  let (low, high) = (0, printed.len())
-  while low < high {
-    let mid = calc.quo(low + high, 2)
-    if printed.at(mid).location().page() < p { low = mid + 1 } else { high = mid }
-  }
-  low
-}
-
 // Where the page a part starts on ended for it on typst's last pass, from the top of the page's
 // text, with what the notes there take, `less()`, added back. In a cell that runs on to the next
 // page, what is placed at the foot beside the part, `at`, is at the end of what typst gives the
@@ -300,20 +289,6 @@
   }
   let heights = past + if height != none { (height,) }
   if heights not in (none, ()) { calc.min(..heights) }
-}
-
-// The page's height where typst last gave a part `full`, on a page whose notes took `less()`, which
-// is read only where `full` falls short. On a page after its first, what typst breaks itself, a
-// list or a grid, is given the page's height less the notes on it, where on its first, and in the
-// page itself, it is given it all. In a block with padding, as a unit() is, that is the page less
-// what is `above` the part on each page and as much again below it, as a part's padding is: where
-// the notes do not make up just that, what they take is not known to be missing.
-#let _page-full(full, less, above: 0pt) = {
-  let text-h = _text-height()
-  if text-h == auto { return full }
-  text-h -= 2 * above
-  if full >= text-h { return full }
-  if calc.abs((full + less() - text-h).pt()) < 0.1 { text-h } else { full }
 }
 
 // A table of any number of columns, two or twenty: `#sheet((auto, 1fr), ([Item], [Amount]), ..)`.
@@ -709,7 +684,7 @@
   // block kept whole, which typst moves with its notes. It goes on so once it has begun, since the
   // notes are then right, and typst alone would part them again.
   let paged(me) = {
-    if (breakable == true or _whole.get() > 0 or entries.len() == 0
+    if (breakable == true or _is-held() or entries.len() == 0
         or query(footnote) == ()) { return none }
     // Set to the middle or the foot of a page, it starts wherever its rows leave it.
     if align.alignment.y in (horizon, bottom) { return none }
@@ -1023,7 +998,7 @@
         let w = (region.width - gutter * (across - 1)) / across
         // A page's height. Measured, as inside units(), or in a block kept whole, it has no end:
         // every row fits, and the sheet is one page.
-        let full = if _whole.get() > 0 { calc.inf * 1pt } else { region.height }
+        let full = if _is-held() { calc.inf * 1pt } else { region.height }
         let endless = full.pt() == calc.inf
         let above = if endless { 0pt } else { _above(full, here().position(), () => tops-of(me)) }
         let head-h = measure(block(width: w, part((), last: false))).height
@@ -1288,8 +1263,14 @@
 // draws every group as one with none.
 #let _stacks(us, across, gutter, spacing) = {
   let me = here()
-  // In a block kept whole a group is laid out as it is measured, in one piece.
-  let held = _whole.get() > 0
+  // In a block kept whole a group is laid out as it is measured, in one piece. So is one with notes
+  // on the first pass after, once what held it breaks: where its units stood while it was held says
+  // nothing of where they go, and it would part their notes by it.
+  let in-whole = _is-held()
+  let held = in-whole or query(footnote) != () and {
+    let last = query(selector(<press-units-size>).after(me)).find(m => m.value.group == me)
+    last != none and last.value.held
+  }
   // A mark takes no room and names this group, and is found again on typst's next pass by its name
   // and what it holds. What typst finds holding something new it takes for another, nowhere yet,
   // and a layout() holds all its function uses from outside it: so a group reads its place from a
@@ -1664,7 +1645,8 @@
       starts.zip(starts.slice(1) + (cells.len(),)).map(((i, j)) => made(cells.slice(i, j)))
     }
     let whole = level(hs, across)
-    mark(<press-units-size>, held: (group: me, first: hs.first(), tallest: whole.tallest,
+    mark(<press-units-size>, held: (group: me, held: in-whole, first: hs.first(),
+      tallest: whole.tallest,
       given: size.height,
       full: if seen == none { size.height } else { calc.max(size.height, seen.full) },
       width: size.width, above: if last != none { above } else if held {
