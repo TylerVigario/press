@@ -16,8 +16,10 @@
 # panel() that went on to the next page whole left its notes on the page before:
 # .github/part-notes-held.typ sets each part that can break. One that stayed at a page's foot, where
 # its note had no room, left the note alone on the next page: .github/part-notes-foot.typ sets those
-# at the foot of a page. The builds must print no warning, which typst does where it gives up before
-# the notes settle.
+# at the foot of a page. A part that fits but for the notes of what it holds breaks, and a sheet or
+# a group in it once had too few passes left to settle, or found no rows of its own and stopped the
+# build: .github/part-notes-alone.typ sets one such part in each document it is built as. The builds
+# must print no warning, which typst does where it gives up before the notes settle.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -27,11 +29,11 @@ trap 'rm -rf "$tmp"' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-# built <document> [half]: it compiles, with no warning.
+# built <document> [half] [case]: it compiles, with no warning.
 built() {
-    out=$tmp/$1${2:-}
+    out=$tmp/$1${2:-}${3:-}
     typst compile --root . --font-path fonts --ignore-system-fonts ${2:+--input "half=$2"} \
-        ".github/$1.typ" "$out.pdf" 2> "$out.log" && [ ! -s "$out.log" ] ||
+        ${3:+--input "case=$3"} ".github/$1.typ" "$out.pdf" 2> "$out.log" && [ ! -s "$out.log" ] ||
         { cat "$out.log" >&2; return 1; }
 }
 # Two at a time: each takes typst several GB.
@@ -48,5 +50,23 @@ built part-notes-foot 0 &
 half=$!
 built part-notes-foot 1 || rc=1
 wait "$half" || rc=1
+cases=$(typst eval --root . --font-path fonts --ignore-system-fonts \
+    --in .github/part-notes-alone.typ 'query(<cases>).first().value')
+# These are small, so four at a time.
+case=0
+while [ "$case" -lt "$cases" ]; do
+    of=$((case + 4))
+    [ "$of" -le "$cases" ] || of=$cases
+    from=$case
+    while [ "$case" -lt "$of" ]; do
+        { built part-notes-alone "" "$case" && : > "$tmp/$case.ok"; } &
+        case=$((case + 1))
+    done
+    wait
+    while [ "$from" -lt "$of" ]; do
+        [ -e "$tmp/$from.ok" ] || { echo "part-notes: case $from of part-notes-alone" >&2; rc=1; }
+        from=$((from + 1))
+    done
+done
 [ "$rc" -eq 0 ] || fail "a part leaves its footnotes on another page, or does not settle"
 echo "part-notes: a part kept whole, and a group of units, stays with its footnotes"

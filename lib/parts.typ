@@ -835,13 +835,17 @@
 //
 // and `breakable: false` keeps every block whole, one taller than a page too.
 //
-// _held(body): `body` as a block kept whole holds it. _whole is how many such blocks the text here
-// is inside. In one, a sheet or a group of units in columns is laid out as it was measured, all in
-// one piece. By its own reckoning it might not fit, as typst can give it the block's height for a
+// _held(body): `body` as a block kept whole holds it, and _is-held() whether the text here is in
+// one. In one, a sheet or a group of units in columns is laid out as it was measured, all in one
+// piece. By its own reckoning it might not fit, as typst can give it the block's height for a
 // page's, and it takes the block's padding for page already used, and it would run on past the
 // block and off the page.
-#let _whole = state("press-whole", 0)
-#let _held(body) = _whole.update(n => n + 1) + body + _whole.update(n => n - 1)
+//
+// A state would say so a pass late, and typst has five: what a part holds would still be drawn
+// whole on the pass that lets the part break, and show the next nothing of its pages. A style says
+// so at once, and this is one that nothing draws: a feature of a font that no font has.
+#let _held(body) = { set text(features: (PRSW: 1)); body }
+#let _is-held() = text.features.at("PRSW", default: 0) == 1
 
 // _let-break(unit, height, how): `unit`, `height` tall, as a group of units sets one it lets break.
 // At 1 the unit breaks where it starts, and takes no measure of its own: by the height typst gives
@@ -850,12 +854,11 @@
 // knew. A part or a group that no push keeps with its notes tells itself so the same way: at 1 it
 // breaks, a group in its first unit, and at 3 a group that would fit breaks between its units.
 //
-// A state would say so a pass late, and typst has five. A style says so at once, and this is one
-// that nothing draws: two features of a font that no font has. _told() reads them, and gives a part
-// what it was told by its height, or 0: a unit can be words with parts among them, and what holds
-// for the whole is not for one of those. `height` can be a list, for a part that opens another's
-// body, under its title: its own height, then that of the part that opens its own body, and so on,
-// four deep. _told-inner() gives the rest, which each tells the next.
+// It is a style, as _held's is, of more such features. _told() reads them, and gives a part what it
+// was told by its height, or 0: a unit can be words with parts among them, and what holds for the
+// whole is not for one of those. `height` can be a list, for a part that opens another's body,
+// under its title: its own height, then that of the part that opens its own body, and so on, four
+// deep. _told-inner() gives the rest, which each tells the next.
 #let _told-tags = ("PRSH", "PRSI", "PRSJ", "PRSK")
 #let _let-break(unit, height, how) = {
   let tall = (height,).flatten().map(h => int(calc.round(h.pt() * 100)))
@@ -1127,6 +1130,31 @@
   if down < tall { box(.._bare, baseline: 0pt, height: down) }
 }
 
+// Where in `printed`, the document's footnotes as typst printed them, those of the page `p` start.
+// They are in the order of their pages, and a long document has many, so it finds them by halving.
+#let _from-page(printed, p) = {
+  let (low, high) = (0, printed.len())
+  while low < high {
+    let mid = calc.quo(low + high, 2)
+    if printed.at(mid).location().page() < p { low = mid + 1 } else { high = mid }
+  }
+  low
+}
+
+// The page's height where typst last gave a part `full`, on a page whose notes took `less()`, which
+// is read only where `full` falls short. On a page after its first, what typst breaks itself, a
+// list or a grid, is given the page's height less the notes on it, where on its first, and in the
+// page itself, it is given it all. In a block with padding, as a unit() is, that is the page less
+// what is `above` the part on each page and as much again below it, as a part's padding is: where
+// the notes do not make up just that, what they take is not known to be missing.
+#let _page-full(full, less, above: 0pt) = {
+  let text-h = _text-height()
+  if text-h == auto { return full }
+  text-h -= 2 * above
+  if full >= text-h { return full }
+  if calc.abs((full + less() - text-h).pt()) < 0.1 { text-h } else { full }
+}
+
 // _pushed(me, notes, height, width, page): what comes right before a block kept whole that holds
 // `notes`, what that block is given, and whether it is let break after all. `me` is where the part
 // starts, and `height`, `width` and `page`, its page's height, are as the last pass laid them out.
@@ -1141,13 +1169,14 @@
 //
 // On the next page nothing says why the part is there, so a mark does, and it stays pushed. Where
 // the page has room for it after all, or no page has for the block and the notes at once, the block
-// goes on and leaves the notes: the part is then pushed no more, for good, or typst would go from
-// one to the other and give up. In a table's cell typst leaves the notes of a block behind too
-// (typst/typst#5314), under a head it repeats, over a foot, or where the page is lower down, so a
-// part there needs the push to move with its notes at all, and one no push moves has to break. So
-// with `cuts`, a part that goes on and leaves its notes is let break, for good; and one that would,
-// as no page has room for the block and the notes at once, is pushed by the `most` its page has
-// room for, or let break at once where that is less than it takes itself.
+// goes on and leaves the notes: the column is then broken before the part, if it can be, or the
+// part is pushed no more, for good, or typst would go from one to the other and give up. In a
+// table's cell typst leaves the notes of a block behind too (typst/typst#5314), under a head it
+// repeats, over a foot, or where the page is lower down, so a part there needs the push to move
+// with its notes at all, and one no push moves has to break. So with `cuts`, a part that goes on
+// and leaves its notes is let break, for good; and one that would, as no page has room for the
+// block and the notes at once, is pushed by the `most` its page has room for, or let break at once
+// where that is less than it takes itself.
 //
 // `short` is whether its page has less room than it takes. auto reads that from its notes' places,
 // which a part with more of its own beside it cannot: what is beside it can part them as well.
@@ -1172,8 +1201,9 @@
   let last = query(selector(<press-pushed>).after(me)).find(m => m.value.of == me)
   let left-behind = set-on.any(((number, note)) => note < number)
   let by = if last != none {
-    let as-was = if last.value.by == auto { breaks == true } else { not left-behind }
-    if as-was { last.value.by } else if cuts and left-behind { "cut" }
+    let by = last.value.by
+    let holds = if by == auto { breaks == true } else { not left-behind }
+    if holds { by } else if cuts and left-behind { if breaks == true { auto } else { "cut" } }
   } else if short {
     let (foot, ..) = _notes-printed(width)
     let own = foot(notes)
@@ -1226,7 +1256,12 @@
           (number.page() == at.page and page-of(e) < at.page
             and number not in notes.map(f => f.location()) and number.position().y < at.y)
         })
-        if most <= height { if not moves { "cut" } } else if breaks == false { most }
+        // In the page itself typst takes the notes along once the part is a block kept whole, which
+        // it is from this pass on, so it waits for `breaks`. In a list it leaves them, so the part
+        // is pushed there at once, and what comes of that is known a pass sooner.
+        let listed = () => query(selector(me).within(selector.or(enum, list, terms))) != ()
+        if most <= height { if not moves { "cut" } } else if (breaks == false
+          or breaks == none and listed()) { most }
       }
     }
   }
@@ -1546,9 +1581,8 @@
   let whole = made(false, false)
   context {
     let me = here()
-    // In a block kept whole a part is kept whole too, and is not measured again. That is known from
-    // the last pass, and one told to break is in none on this one.
-    let held = _whole.get() > 0 and text.features.at("PRSS", default: 0) != 1
+    // In a block kept whole a part is kept whole too, and is not measured again.
+    let held = _is-held()
     let (told, inner) = (_told(), _told-inner())
     let mine(name) = query(selector(name).after(me)).find(m => m.value.of == me)
     // typst takes a layout() whose function holds something new for another, and nothing in it has
@@ -1558,16 +1592,29 @@
       if end == none { () } else { _notes(me, end.location()) }
     }
     // On the page a part was sent on to, typst can give the page's height less the notes on it, so
-    // the height it was sent on by is kept.
-    let full(page) = {
-      let pushed = if notes() != () { mine(<press-pushed>) }
-      if pushed == none { page } else { calc.max(page, pushed.value.page) }
+    // the height it was sent on by is kept. In a list it gives each page after the first so, and
+    // the notes there, `width` wide, are added back, and its last page as only what is on it. It
+    // does in a table's cell too, but there _cell-ends says what the page has.
+    let full(page, width) = {
+      if notes() == () { return page }
+      let pushed = mine(<press-pushed>)
+      let page = if pushed == none { page } else { calc.max(page, pushed.value.page) }
+      let last = mine(<press-fit-size>)
+      let text-h = _text-height()
+      if (last == none or text-h == auto or page >= text-h
+        or query(selector(me).within(table)) != ()) { return page }
+      let (height, _, given) = last.value.size
+      if height != auto and calc.abs((given - height).pt()) < 0.1 { return text-h }
+      let on = last.location().page()
+      let printed = query(footnote.entry)
+      _page-full(page, () => (_notes-printed(width).foot)(printed.slice(_from-page(printed, on),
+        _from-page(printed, on + 1)).map(e => e.note)))
     }
     let over(height, width, page) = {
       let told = told(height)
       if told == 1 or told == 0 and _cut(me, height, page) { return true }
       let notes = notes()
-      let page = full(page)
+      let page = full(page, width)
       if notes == () { return height > page }
       let tall = height + (_notes-printed(width).foot)(notes)
       if height > page or tall <= page { return height > page }
@@ -1576,18 +1623,12 @@
       let ends = _cell-ends(me, page)
       ends == none or tall > ends.last() - ends.first()
     }
-    // Its height, its width and its page's height on the last pass, which one kept whole records
-    // too: a part in it can be taken for held a pass longer than it is, and typst has few.
+    // Its height, its width and its page's height on the last pass. One that was held then was not
+    // measured, and where it stood was the place of what held it, which says nothing of its own.
     let size = if notes() != () { mine(<press-fit-size>) }
     if size != none {
       let (height, width, page) = size.value.size
-      // One kept whole on the last pass was not measured, and is as tall as it was drawn, or taller
-      // where that is all of its page.
-      if height == auto {
-        height = mine(<press-fit-foot>).location().position().y - size.location().position().y
-        if height > page - 0.01pt { height += 0.1pt }
-      }
-      size = (height, width, full(page))
+      size = if height != auto { (height, width, full(page, width)) }
     }
     let alone = size != none and not over(..size)
     let (before, given, parted) = if alone {

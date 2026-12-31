@@ -234,7 +234,7 @@ repository has.
   drops what is off the first page's sheet, so pages are read in runs of one size. A new kind of
   SVG element or a new typst's way of drawing one goes into `drawn.py`, and `bleed.sh` holds a
   case for each kind there is.
-- **A part that lays itself out by the room its page has left asks `_whole` first,** as `units()`
+- **A part that lays itself out by the room its page has left asks `_is-held` first,** as `units()`
   and `sheet(across:)` do, and a part that keeps itself whole holds its content through `_held`, as
   every one that goes through `_fit` does. In a block kept whole, typst can give the block's height
   for the page's, and a sheet in columns ran on out of its unit and off the page. However such a
@@ -360,6 +360,20 @@ repository has.
   of all the document's notes, the same question made one with 100 panels take four times the
   memory. `part-notes-held.typ` sets each such part, and `part-notes-foot.typ` sets those that go
   through `_with-notes` at a page's foot; a new one goes into both.
+- **What a part tells what it holds is a style, never a state.** typst knows a state a pass late. A
+  part finds on its second pass that it has no room for its notes and breaks, but by a state the
+  sheet in it was drawn whole once more, with nothing of its rows for the next pass to go by: that
+  pass found none and stopped the build, or typst gave up. So `_held` says so by a font feature no
+  font has, and `_is-held` reads it. What stood in a part kept whole was where that part stood, so
+  on the pass after, a group is laid out in one piece as before, and a part takes no height from
+  it. In a list typst leaves behind the notes of a part it moves, so one there is pushed on its
+  second pass and does not wait to learn how it can go on; and where the push left the notes, the
+  column is broken before the part if it can be, and the part breaks only if not. typst gives a
+  page in a list less by the notes on it, and a last page as only what is on it, so `full` in
+  `_fit` adds them back, but in a table's cell only as `_cell-ends` says. A part whose notes are
+  found in a document that has others settles otherwise, so `part-notes-alone.typ` sets each such
+  part in a document of its own, with a case for each of these: a new part that holds others, or a
+  new way to push or break one, goes into it.
 - **What pushes a part on holds an empty line as far down as the part's first, `_level`.** typst
   sets a list item's number level with the first line in the item. A push comes before the part and
   has none of its own, so the number stood at the item's top, 5 to 18pt above the part's words.
