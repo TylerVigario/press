@@ -1001,19 +1001,18 @@
 }
 
 // Where a page's text starts and ends in the table's cell that holds the part `me`, down from the
-// page's margin, or none where no table does. typst gives a cell's first page, `page`, as if its
-// table repeated no head or foot there, each later one as what the two leave, and the last as only
-// what is there. It gives a table's rows too, so the two are measured here, for each table round
-// `me`. The rest is padding, as much above as below: the cell's inset, and that of each part in it
-// which holds this one. The first page shows it, and any other is taken to have the inset alone. It
-// asks for every table before `me`, so a part asks only where its notes were parted, or do not fit
-// by the height typst gives.
-#let _cell-ends(me, page) = {
+// page's margin, and how much the table repeats on each page, or none where no table does. typst
+// gives a table's rows, so what it repeats and the cell's inset are measured here, for each table
+// round `me`, and the padding of each part of press's in the cell that holds this one is what its
+// marks say. It asks for every table before `me`, so a part asks only where its notes were parted,
+// or do not fit by the height typst gives.
+#let _table-ends(me) = {
   let text-h = _text-height()
-  if text-h == auto { return none }
+  // Asked first whether it is in any: which tables are before it can change with each pass, as a
+  // sheet above goes from one to one on each page, and typst would not settle for a part in none.
+  if text-h == auto or query(selector(me).within(table)) == () { return none }
   let round = query(selector(table).before(me))
     .filter(t => query(selector(me).within(t.location())) != ())
-  if round == () { return none }
   let width = _notes-width(auto)
   // How tall the tables are with only the rows that `of` gives, together.
   let tall(of) = round.map(t => {
@@ -1024,9 +1023,35 @@
   let repeated(kind) = tall(rows => rows.filter(r => (r.func() == kind
     and r.at("repeat", default: true))))
   let (head, foot) = (repeated(table.header), repeated(table.footer))
-  let around = text-h - page
-  if around >= head + foot { around = tall(_ => ([],)) }
-  (head + around / 2, text-h - around / 2 - foot)
+  let around = tall(_ => ([],)) / 2
+  let held = query(selector(<press-fit-from>).or(<press-fit-size>)
+    .after(round.first().location()).before(me)).filter(m => m.value.of != me and "pad" in m.value)
+  let ended = if held == () { () } else {
+    query(selector(<press-fit-end>).after(held.first().location()).before(me)).map(e => e.value.of)
+  }
+  let pads = held.filter(m => m.value.of not in ended).map(m => m.value.pad)
+  let above = pads.map(p => p.top).sum(default: 0pt)
+  let below = pads.map(p => p.bottom).sum(default: 0pt)
+  (head + around + above, text-h - around - below - foot, head + foot)
+}
+
+// Those ends with the padding of the document's own between the cell and the part, which only
+// `page` shows, what typst gave the part on one: a cell's first page as if its table repeated
+// nothing there, each later one as what is left, and the last as only what is on it. So where
+// `page` is less than what is left, that is padding only if the part stands half of it below the
+// cell's top, `at` below the page's margin.
+#let _padded(ends, page, at: none) = {
+  let (top, bottom, repeats) = ends
+  let own = bottom - top + repeats - page
+  let shown = own < repeats - 0.1pt or at != none and calc.abs(at - top - own / 2) < 0.1pt
+  if own < 0.1pt or not shown { return ends }
+  (top + own / 2, bottom - own / 2, repeats)
+}
+
+// The same for a part by `page`, what typst gives it there.
+#let _cell-ends(me, page) = {
+  let ends = _table-ends(me)
+  if ends != none { _padded(ends, page).slice(0, 2) }
 }
 
 // Where a page starts and ends for what stands where the part `me` does, down from the page's
@@ -1214,8 +1239,19 @@
   (mark + block(.._bare, .._led, height: by, line) + v(-by), _led + (above: 0pt), false)
 }
 
-// The marks before a part and after it, by which it finds itself on typst's last pass.
-#let _from(me) = place(left, [#metadata((of: me))<press-fit-from>])
+// The padding a part's block has above and below what it holds. Read in context.
+#let _pad(part) = {
+  let inset = part.at("inset", default: none)
+  let side(name) = {
+    let given = if type(inset) != dictionary { inset } else { inset.at(name, default: 0pt) }
+    if type(given) == relative { given.length.to-absolute() } else { 0pt }
+  }
+  (top: side("top"), bottom: side("bottom"))
+}
+
+// The marks before a part and after it, by which it finds itself on typst's last pass. The first
+// of one that can break says its padding, `pad`, as _fit's does for the rest.
+#let _from(me, ..pad) = place(left, [#metadata((of: me, ..pad.named()))<press-fit-from>])
 #let _end(me) = [#metadata((of: me))<press-fit-end>]
 
 // What comes before a part that can break, so that where all of it goes on to the next page its
@@ -1565,18 +1601,19 @@
     if query(footnote) != () { _from(me) }
     if size != none and not alone { _whole-on(me) }
     before
+    let pad = _pad(whole)
     // What it holds is told nothing.
     set text(features: (PRSS: 0)) if "PRSS" in text.features
     show: it => if parted { _let-break(it, size.first(), 1) } else { it }
     block(.._bare, ..given, layout(region => {
       if held {
         let size = (auto, region.width, region.height)
-        return ([#metadata((of: me, size: size))<press-fit-size>] + _held(whole)
+        return ([#metadata((of: me, size: size, pad: pad))<press-fit-size>] + _held(whole)
           + [#metadata((of: me))<press-fit-foot>])
       }
       let size = (measure(block(width: region.width, whole)).height, region.width,
         region.height)
-      [#metadata((of: me, size: size))<press-fit-size>]
+      [#metadata((of: me, size: size, pad: pad))<press-fit-size>]
       let (height, _, page) = size
       let told = told(height)
       if told == 1 {
@@ -1624,7 +1661,7 @@
       ],
     )
     let (before, given) = _with-notes(me, made)
-    _from(me) + before + made(given) + _end(me)
+    _from(me, pad: _pad(made((:)))) + before + made(given) + _end(me)
   }
 }
 
@@ -1647,7 +1684,7 @@
     #_body(spacing, gap, body)
   ])
   let (before, given) = _with-notes(me, made)
-  _from(me) + before + made(given) + _end(me)
+  _from(me, pad: _pad(made((:)))) + before + made(given) + _end(me)
 }
 
 // Each signal word's panel, its letters' colour and style, and whether the safety alert symbol goes
@@ -1983,7 +2020,7 @@
   #text(fill: body-fill, _body(spacing, gap, body))
 ]
   let (before, given) = _with-notes(me, made, gap: over)
-  _from(me) + before + made(given) + _end(me)
+  _from(me, pad: _pad(made((:)))) + before + made(given) + _end(me)
 }
 
 // The sources a document cites by number, and the numbered list of them where they close it. A

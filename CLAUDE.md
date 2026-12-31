@@ -473,18 +473,35 @@ repository has.
   the whole table is then the sheet's to do for each page, and what it adds goes into both: the
   widths of auto columns by typst's own rule, `widths`, lines that name their rows, `lines-of`, and
   the head and foot. It goes on so once it has begun, or it would go back and forth. typst gives a
-  sheet a page's height less the notes on it on every page but the first of what holds the sheet,
-  and in a table's cell less still on the last, so the sheet adds the notes back and keeps the most
-  it has seen: a height that went down again would set typst going back and forth. In a part that
-  breaks, as a unit does, typst sets a page before it finds its notes, and a first page of the
-  sheet's that fits there but for its notes goes on and leaves them behind. The sheet then breaks
-  the page itself, with a mark before the break to reckon from: the mark says only where it is,
-  since a mark that holds a place changes with it and costs typst a pass. It takes the room of a
-  page to be its own, so where typst shares that out, in `columns()` or beside something else with
-  notes, it leaves the sheet to typst, marked, for good: drawn a page at a time there it lost rows
-  off the page's foot. `sheet-notes.sh` fails on a note on another page than its row, on a row lost
-  or over a note, and on a page left while it has room for the next row: a new place a sheet can
-  stand goes into it.
+  sheet a page's height less the notes on it on every page but the first of what holds the sheet, so
+  the sheet adds the notes back and keeps the most it has seen: a height that went down again would
+  set typst going back and forth. It takes the room of a page to be its own, so where typst shares
+  that out, in `columns()` or beside something else with notes, it leaves the sheet to typst,
+  marked, for good: drawn a page at a time there it lost rows off the page's foot. `sheet-notes.sh`
+  fails on a note on another page than its row, on a row lost or over a note, and on a page left
+  while it has room for the next row: a new place a sheet can stand goes into it.
+- **A sheet that is to go on to the next page is pushed there, and a break is its last resort.** In
+  what typst breaks across pages, a list, a cell or a part, typst sets a page before it finds its
+  notes, so a sheet's first rows go on and leave their notes behind, or stay and send them on. A
+  column break leaves a list item's number or a heading behind, so what sends the sheet on is a
+  block before it, as `_pushed` sends a part, half way between the least that the page it leaves has
+  no room for and the most that fits the next above the notes: at either end it failed where press
+  measured a point off. It is a break only where something above the sheet stayed, or no block is
+  both. The marks before the block and in it say only where they are, since a mark that holds a
+  place changes with it and costs typst a pass, and what one pass finds, `sent`, `short`, `tried`
+  and `cell`, the size mark tells the next. The block after a push takes no gap above it, or the
+  sheet stands lower on its page than typst sets it.
+- **In a table's cell a sheet goes by the table, `_table-ends`, and asks for it once.** Its foot can
+  stand no lower there than what the sheet had on the page when typst first measured it, and the
+  height typst gives the last page is only what is on it. Which tables are before the sheet changes
+  with each pass, as the sheets above it settle, and typst does not settle what asks for them.
+  Between the cell and the sheet is the padding of each part round it, which a part gives in its
+  marks as `pad`, by `_pad`: a new part that holds a body in an inset gives its own. A block of the
+  document's own gives nothing, so `_padded` reads its padding from the height typst gives, but only
+  where the sheet stands half of that below the cell's top, or a last page would pass for a padded
+  one. `sheet-notes-short.typ` sets a sheet of a few rows in each such place down a page, in 24
+  documents: in four, they took 7 GB each. A new place goes into it, and what it cannot hold is
+  named there, in `left-out`.
 - **A footnote prints at the page's text size and width, not at its number's.** A part that measures
   the notes it holds, in text of another size or a narrower column, measures them through
   `_notes-printed`, which reads the size from where typst's last pass set them: a group that
