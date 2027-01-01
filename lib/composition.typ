@@ -23,7 +23,7 @@
   context {
     let presets = _presets()
     let pairs = _on-tint-in(presets, fill)
-    _fit("unit", breakable, titled: true, (b, goes) => block(width: 100%, breakable: b,
+    _fit("unit", breakable, titled: true, (b, goes, body: body) => block(width: 100%, breakable: b,
           stroke: _stroked-in(presets, stroke, color), fill: _cal-in(presets, fill),
           inset: _sided(inset), _on-tint(presets, fill)[
       #let spacing = par.spacing
@@ -77,7 +77,8 @@
 #let decision(n, q, note, color: bad, breakable: auto, size: sz.fine, weight: 700,
   number-fill: white, badge-inset: (x: 4.5pt, y: 3pt), badge-radius: 50%, note-fill: ink-soft,
   below: 5.5pt, gutter: 6pt, gap: part-gap) = context _fit("decision",
-  breakable, titled: true, (b, goes) => block(width: 100%, breakable: b, inset: (bottom: below))[
+  breakable, titled: true, (b, goes, body: note) => block(width: 100%, breakable: b,
+    inset: (bottom: below))[
   #let spacing = par.spacing
   #set par(spacing: gap)
   #grid(columns: (auto, 1fr), gutter: gutter, align: start + top,
@@ -88,7 +89,7 @@
         text(size: size, weight: weight, block(.._over-body(gap, goes))[#q#parbreak()])
       }
       #v(1.5pt)
-      #text(size: size, fill: note-fill, _body(spacing, gap, note))
+      #text(size: size, fill: note-fill, _body(spacing, gap, body))
     ])
 ])
 
@@ -1501,7 +1502,9 @@
       let left = left-of(last, above(full, unseen: last.above)) - titles-to(on)
       let cut = cut-from(heights, full, width)
       if cut != none { page = calc.min(page, cut - 0.02pt) }
-      let runs = first + (printed.foot)(notes.first()) > page
+      // One told to break, as drawn() says, breaks here too.
+      let opened = _told()(first) == 1
+      let runs = opened or first + (printed.foot)(notes.first()) > page
       // In a cell typst takes the group on and leaves its notes, as it does a part, and what is
       // before it shows nothing of the page they are on: so it is pushed as a part is, or its first
       // unit let break, where no push keeps it with its notes.
@@ -1526,7 +1529,7 @@
       let tell = if sent != none and sent.last() { (moved, how) }
       if tell != none {
         page = calc.min(page, moved + (printed.foot)(held) - 0.02pt)
-        runs = first + (printed.foot)(notes.first()) > page
+        runs = opened or first + (printed.foot)(notes.first()) > page
         fits = false
       }
       let opening = opening(first, runs, width)
@@ -1555,7 +1558,7 @@
   push
   if how == "led" {
     // The rest, from beside it on, ends what _led begins.
-    block(.._bare, ..kept, mark(<press-units-start>) + grid(columns: (1fr,) * across,
+    block(.._bare, width: 100%, ..kept, mark(<press-units-start>) + grid(columns: (1fr,) * across,
       gutter: gutter, _held(us.first())))
   }
 
@@ -1617,13 +1620,14 @@
     // Whether its first unit breaks though a page has room for it: under the title of a part whose
     // body the group opens there is none, or no push keeps it with its notes. The rest go on to
     // pages with no title over them, so that says nothing of theirs, nor of what a page holds.
-    let opened = told(hs.first()) == 1
+    // typst's first pass shows none of it, and the group goes by what it is told of those titles.
+    let opened = told(hs.first()) == 1 or _tight(hs.first(), page)
     let least = if last != none and told(last.tallest) == 3 {
       last.tallest + foot((printed.height)(notes.flatten()), printed)
     }
     if least != none { cut = if cut == none { least } else { calc.min(cut, least) } }
     // What it holds is told nothing.
-    set text(features: (PRSS: 0)) if "PRSS" in text.features
+    set text(features: (PRSS: 0, PRSU: 0)) if "PRSS" in text.features or "PRSU" in text.features
     if cut != none {
       page = calc.min(page, cut - 2 * slack)
       first = calc.min(first, page)
@@ -1761,7 +1765,8 @@
             // measure: this block is new to typst on the pass that finds the note, so the unit has
             // no place yet, knows of no note, and would go on to a column it takes itself to fit.
             let own = noted and notes.at(i) == () and not over.slice(0, i).all(o => o)
-            block(.._bare, spacing: 0pt, _let-break(u, hs.at(i), if own { 2 } else { 1 }))
+            block(.._bare, width: 100%, spacing: 0pt,
+              _let-break(u, hs.at(i), if own { 2 } else { 1 }))
             mark(<press-units-tail>)
           }
           else { _held(u) }
@@ -1921,7 +1926,7 @@
   }
   let given = if how == "led" { (above: 0pt) } else { kept }
   show: it => if tell != none { _let-break(it, ..tell) } else { it }
-  block(.._bare, breakable: true, ..given, layout(size =>
+  block(.._bare, width: 100%, breakable: true, ..given, layout(size =>
     mark(if how == "led" { <press-units-rest> } else { <press-units-start> }) + drawn(size)))
   if how == "whole" { _led-end }
   [#metadata((group: me, unit: us.len()))<press-unit>]

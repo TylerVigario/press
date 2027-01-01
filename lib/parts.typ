@@ -874,11 +874,29 @@
 #let _told-inner() = _told-tags.slice(1).map(tag => text.features.at(tag, default: 0) / 100 * 1pt)
   .filter(h => h > 0pt)
 
+// _under-titles(height, body): `body`, under titles that take `height` of its page. A part that
+// breaks tells what it holds so on typst's first pass, when nothing has a place and _opens knows of
+// no title. _tight(height, page) is whether a part or a unit so tall fits the page, but not under
+// those: it breaks there, as _opens has it do from the next pass on. Kept whole, it went on to the
+// next page, and typst left each title over it a page to itself and set all that was under it again
+// for each: three or four deep, that took gigabytes. What follows the first thing in a body is
+// told the same, though no title is over it, but on that one pass alone.
+#let _under-titles(height, body) = {
+  set text(features: (PRSU: int(calc.round(height.pt() * 100))))
+  body
+}
+#let _titles-over() = text.features.at("PRSU", default: 0) / 100 * 1pt
+#let _tight(height, page) = height <= page and height + _titles-over() > page + 0.01pt
+
 // What a block that only holds a part together is given: nothing a document sets for every block.
 // Each such block is written where it is used, `block(.._bare, …)`, and never by one function for
 // all. typst knows a block from one pass to the next by the line that made it and how many that
 // line made before it, so one block more, of a part above, would leave every part after it with no
 // place for a pass.
+//
+// One that holds a part and can break is given `width: 100%`. typst sets a block with no width of
+// its own a second time where its pages come out of two widths, as they do where the first is
+// empty, and each part round it would double that again.
 #let _bare = (inset: 0pt, outset: 0pt, fill: none, stroke: none)
 
 // What the block that holds a part's title is given, `gap` the part's own between paragraphs. typst
@@ -1601,7 +1619,14 @@
     if first != none and _notes(me, first.location()) != () { return (heights: (), goes: false) }
   }
   if marks == () or marks.first().value == none or marks.first().value.of != me { return nothing }
-  if marks.first().value.at("stays", default: false) or in-cell(me, marks) {
+  let stays = marks.first().value.at("stays", default: false) or in-cell(me, marks)
+  // Where the last pass broke the group's first unit for the title alone, and left every note with
+  // its number, the title stays and the unit breaks there again. A unit too tall for its cell says
+  // so itself, and any other is kept whole.
+  if stays and (query(selector(<press-units-cut>).after(me).before(end.location()))
+      .all(m => m.value.height != none)
+    or query(selector(footnote.entry).after(me).before(end.location()))
+      .any(e => e.location().page() != e.note.location().page())) {
     return (heights: (), goes: false, stays: true)
   }
   let at(m) = m.location().position()
@@ -1708,7 +1733,7 @@
     }
     heights = anyway
   }
-  (heights: heights, goes: goes)
+  (heights: heights, goes: goes and not stays, ..if stays { (stays: true) })
 }
 
 // _fit(part, breakable, made): the block `made(breakable)` gives, where breakable is auto
@@ -1717,8 +1742,9 @@
 // units(), the page has no end, and the block is kept whole. true and false are passed as they
 // are.
 //
-// `titled` is whether the part has a title over its body, which `made(breakable, goes)` then sets
-// with _over-body: `goes` is what _opens says of a part let break.
+// `titled` is whether the part has a title over its body, which `made(breakable, goes, body: …)`
+// then sets with _over-body: `goes` is what _opens says of a part let break, and `body` the part's
+// own unless it is given another.
 //
 // Its footnotes stay with it, and it fits on a page where they do too. typst sets the notes of all
 // that fits a page first, and lays the page out again in the room they leave. A part that no longer
@@ -1802,7 +1828,7 @@
     // What it holds is told nothing.
     set text(features: (PRSS: 0)) if "PRSS" in text.features
     show: it => if parted { _let-break(it, size.first(), 1) } else { it }
-    block(.._bare, ..given, layout(region => {
+    block(.._bare, width: 100%, ..given, layout(region => {
       if held {
         let size = (auto, region.width, region.height)
         return ([#metadata((of: me, size: size, pad: pad))<press-fit-size>] + _held(whole)
@@ -1815,16 +1841,26 @@
       let (height, _, page) = size
       let told = told(height)
       let parted = told != 1 and _told()(height) == 1
-      let breaks = told == 1 or breakable == auto and (parted or over(..size))
+      let tight = _tight(height, page)
+      let breaks = told == 1 or breakable == auto and (parted or tight or over(..size))
       let opens = if breaks { opens(me) }
       let stays = if breaks and "stays" in opens { (stays: true) }
       let mark = metadata((of: me, size: size, pad: pad, text: text-size, ..stays))
       // One told to break says how tall it is, for _opens on the next pass, which would not tell it
       // so again without.
       if told == 1 { return [#mark<press-fit-told>] + broken(opens, inner: inner) }
-      [#mark<press-fit-size>]
+      let said = [#mark<press-fit-size>]
+      said
       let drawn = if breaks { broken(opens) } else { _held(whole) }
+      // On the first pass, when no part has a mark yet. The title's height is the part's with
+      // nothing in it, less the padding, which typst has taken off the page's already.
+      if (breaks and titled
+        and query(selector(<press-fit-size>).or(<press-fit-told>)) == ()) {
+        let empty = measure(block(width: region.width, made(false, false, body: []))).height
+        drawn = _under-titles(_titles-over() + empty - pad.top - pad.bottom, drawn)
+      }
       if told != 0 { return drawn }
+      if tight { return said + drawn }
       if breaks and (parted or _cut(me, height, page)) { _cut-mark(me, height) }
       _marked(me, height, page, drawn)
     }))
@@ -2128,7 +2164,8 @@
 // where it is taller than one; `breakable` is as code()'s.
 #let item(n, title, body, color: slate, size: 1em, breakable: auto, weight: 700,
   body-indent: 5pt, below: 6pt, gap: part-gap) = context _fit("item",
-  breakable, titled: true, (b, goes) => block(width: 100%, breakable: b, inset: (bottom: below))[
+  breakable, titled: true, (b, goes, body: body) => block(width: 100%, breakable: b,
+    inset: (bottom: below))[
   #let spacing = par.spacing
   #set par(spacing: gap)
   #block(.._over-body(gap, goes))[
@@ -2159,15 +2196,15 @@
   let colors = given.map(s => s.at(2, default: color))
   enum(start: start, indent: 0pt, body-indent: body-indent, spacing: spacing, tight: false,
     numbering: n => text(size: size, weight: weight, fill: colors.at(n - start))[#n],
-    ..given.map(s => context _fit("steps", breakable, titled: true, (b, goes) => block(width: 100%,
-        breakable: b)[
+    ..given.map(s => context _fit("steps", breakable, titled: true,
+      (b, goes, body: s.at(1)) => block(width: 100%, breakable: b)[
       #let spacing = par.spacing
       #set par(spacing: gap)
       #if not _left-out(s.at(0)) {
         text(size: size, weight: weight, block(.._over-body(gap, goes), s.at(0) + parbreak()))
       }
       #v(2pt)
-      #text(size: size, _body(spacing, gap, s.at(1)))
+      #text(size: size, _body(spacing, gap, body))
     ])))
 }
 
