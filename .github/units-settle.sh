@@ -23,7 +23,11 @@
 # that fits a page without its footnotes and not with them moves on the second, since the first is
 # the one that finds the notes. One after a unit that holds a note stands as soon as one alone: the
 # unit is drawn otherwise once its note is found, and typst, which counts the blocks each line of
-# press makes, once took every part after it for another, with no place for a pass.
+# press makes, once took every part after it for another, with no place for a pass. A callout whose
+# footnotes send it on finds them without a pass of its own, where one that took its own mark for
+# that of a part kept whole in it waited one: .github/callout-passes.typ sets two, and typst's own
+# record of the build says how many passes it took. Nor does a label that runs on to another page,
+# which says nothing of the room under it, keep a callout from settling.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -58,4 +62,13 @@ passes 49 1 3 120 2
 passes 98 2 1000 120 2
 passes 20 1 3 0 1 noted
 passes 120 2 1000 120 2 noted
+typst compile --root . --font-path fonts --ignore-system-fonts --timings "$tmp/callout.json" \
+    .github/callout-passes.typ "$tmp/callout.pdf"
+took=$(python3 - "$tmp/callout.json" <<'PY'
+import json, sys
+with open(sys.argv[1]) as f:
+    print(sum(e["name"] == "layout document" and e["ph"] == "B" for e in json.load(f)))
+PY
+)
+[ "$took" -eq 3 ] || fail "two callouts with footnotes take $took passes, and are to take 3"
 echo "units-settle: a group starts on the page its first unit fits on, and settles in two passes"

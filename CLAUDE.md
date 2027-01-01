@@ -343,23 +343,36 @@ repository has.
 - **A part that can break takes its notes along through `_with-notes`, or `_whole-on`.** Where all
   of a `callout()` went on to the next page, typst left its notes on the page before, over no
   number; and where a page had room for one but not for its note, typst left it there and set the
-  note alone on the next. So such a part sets `_from`, what `_with-notes` gives to come before it,
-  its block, with what it gives that too, and `_end`, and its body through `_body`, whose first
-  words say which page it starts on. For the first, `_whole-on`: where the mark before the part
-  stayed on the page before and a note did too, the column is broken before the part, for as long as
-  that page has no more room. It waits a pass where a part press keeps whole comes first in it,
-  which finds room for its own notes. For the second the part is pushed, as `_pushed` pushes one
-  kept whole, for as long as the page it left has no room for it: words above it that typst first
-  set taller would else leave a page short. A part `_fit` lets break, as a tall `unit()`, asks
+  note alone on the next. So such a part goes through `_runs-on`, which sets what `_with-notes`
+  gives to come before it and on its block, and sets its body through `_body`, whose first words
+  say which page it starts on. For the first, `_whole-on`: where the mark before the part stayed on
+  the page before and a note did too, the column is broken before the part, for as long as that
+  page has no more room. It waits a pass where a part press keeps whole comes first in it, which
+  finds room for its own notes. For the second the part is pushed, as `_pushed` pushes one kept
+  whole, for as long as the page it left has no room for it: words above it that typst first set
+  taller would else leave a page short. A part `_fit` lets break, as a tall `unit()`, asks
   `_whole-on` alone. A note is parted where its own number is on another page, or in another of the
-  page's own columns, and not where the body is: one in a title stays with the title. Asked of every
-  part, the queries of `_whole-on` made a document of 240 notes take up to 80% longer to build, and
-  twice the memory, so a part kept whole asks nothing. `_with-notes` asks first for the part's own
-  parted notes, and the rest only where it has one: typst keeps a note's entry beside its number in
-  the document's order, so one query from the part's start to its end finds them. Asked by each part
-  of all the document's notes, the same question made one with 100 panels take four times the
-  memory. `part-notes-held.typ` sets each such part, and `part-notes-foot.typ` sets those that go
-  through `_with-notes` at a page's foot; a new one goes into both.
+  page's own columns, and not where the body is: one in a title stays with the title. Asked of
+  every part, the queries of `_whole-on` made a document of 240 notes take up to 80% longer to
+  build, and twice the memory, so a part kept whole asks nothing. `_with-notes` asks first for the
+  part's own parted notes, and the rest only where it has one: typst keeps a note's entry beside
+  its number in the document's order, so one query from the part's start to its end finds them.
+  Asked by each part of all the document's notes, the same question made one with 100 panels take
+  four times the memory. `part-notes-held.typ` sets each such part, and `part-notes-foot.typ` sets
+  those that go through `_with-notes` at a page's foot; a new one goes into both.
+- **A part that always breaks, as a `callout()` or one given `breakable: true` does, goes through
+  `_runs-on`.** It has to say how tall it is, as `_fit`'s parts do: it said nothing once, so
+  neither it nor a part round it knew what opened its body, and its label was left on a page alone
+  over a `unit()` that fit a page but not under it. Its marks stand in its own block, which is as
+  it would be without them. In a `layout()`, as `_fit` sets a part, or in one block more, typst
+  kept all it holds again each time it laid out the page, and a document of parts with many notes
+  took up to half as much memory again. So it is measured, in the mark before it, only where a part
+  round it asks, by `_titles`: measured always, callouts that hold sheets took half as much memory
+  again, and nearly half as long again to build. One asked about is measured on every pass, since
+  typst can draw it shorter than it is in a table's cell, where what it holds runs past the end.
+  Its label always goes along: `_with-notes` keeps its notes. `table-room.sh` sets such parts round
+  one that opens them, and `nested-memory.sh` a group four deep in them: a new one goes into both.
+  `sheet-work.sh` fails where a callout is measured and no part asks.
 - **What a part tells what it holds is a style, never a state.** typst knows a state a pass late. A
   part finds on its second pass that it has no room for its notes and breaks, but by a state the
   sheet in it was drawn whole once more, with nothing of its rows for the next pass to go by: that

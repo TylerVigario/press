@@ -52,6 +52,11 @@
   // A part in another, which is taller than its page has room for and is let break as well.
   nested: n => unit([Outer], "note", [Holds#mark("title")], tall(n - 3)),
   nested-item: n => item([1], [Tall#mark("title")], tall(n - 3)),
+  // And in one that always breaks.
+  nested-callout: n => callout(label: [Holds#mark("title")], tall(n - 2)),
+  nested-panel: n => panel(label: [Holds#mark("title")], tall(n - 2)),
+  nested-addendum: n => addendum([2026#mark("title")], tall(n - 2)),
+  nested-breaks: n => unit([Outer], "note", [Holds#mark("title")], tall(n - 3), breakable: true),
   // Between a head and a foot a page has room for the titles of three and one line, and typst ends
   // no page on a paragraph's first.
   ..if hold not in ("both", "columns") {
@@ -60,6 +65,19 @@
     (
       nested-deep: n => deep(n, none),
       nested-deep-under: n => deep(n, [Under it]),
+      nested-deep-callout: n => unit([Outer], "note", [Holds#mark("title")],
+        callout(label: [Holds#mark("title")], tall(n - 4))),
+      // A label that typst sets on more lines than one as wide as the page would take.
+      nested-callout-long: n => pad(right: 40%, callout(
+        label: [Holds#mark("title") more words than it has room for on a line, or on two],
+        tall(n - 4))),
+      nested-deep-labels: n => addendum([2026#mark("title")],
+        panel(label: [Holds#mark("title")], tall(n - 4))),
+      nested-units-labels: n => addendum([2026#mark("title")],
+        panel(label: [Holds#mark("title")], units(tall(n - 4), tall(n - 4)))),
+      nested-deep-unlabelled: n => callout(panel(label: [Holds#mark("title")], tall(n - 3))),
+      nested-units-callout: n => unit([Outer], "note", [Holds#mark("title")], breakable: true,
+        callout(label: [Holds#mark("title")], units(tall(n - 6), small(0), small(1)))),
       // One that fits a page under the title, in a part the words after it make too tall for one.
       nested-small: n => {
         lines(n)
