@@ -58,13 +58,12 @@
   item-in-cell: s => table(columns: 1fr, table.header[Each page], item(1, [Title#lead], s), after),
 )
 
-// Not set here: a title over rows with a note to each, which can end a page, as _title-goes in
-// lib/parts.typ says; a heading over them in a cell, or over a long note, where the next page has
-// less room above the note than the heading's page had left; a part first in a cell under a table's
-// head, which can leave a long note as it moves on with the head; and most sheets in a block in a
-// cell padded more on one side, since nothing typst gives shows how much is above.
-#let left-out = (heading: ("long",), title: ("rows",), item-in-cell: ("rows", "long"),
-  heading-in-cell: ("rows", "long"), label-in-cell: ("long",),
+// Not set here: a heading over a long note, where the next page has less room above the note than
+// the heading's page had left; a part first in a cell under a table's head, which can leave a long
+// note as it moves on with the head; and most sheets in a block in a cell padded more on one side,
+// since nothing typst gives shows how much is above.
+#let left-out = (heading: ("long",), item-in-cell: ("long",), heading-in-cell: ("long",),
+  label-in-cell: ("long",),
   padded-over: ("rows", "long"), padded-under: ("rows", "long", "footer", "across"))
 #let cases = holds.pairs().map(((hold, set-in)) => sheets.pairs()
   .filter(((name, _)) => name not in left-out.at(hold, default: ()))

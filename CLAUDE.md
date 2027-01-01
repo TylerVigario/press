@@ -390,14 +390,11 @@ repository has.
   goes into its `own`.
 - **A part's title over its body stands in a block given `_over-body`,** as `item()`'s does, or a
   page can end on the title alone where the part is taller than a page. Its `_fit` is `titled:
-  true`, and gives `goes`, whether typst is to take the title along. It is not where the title holds
-  a note, which typst leaves behind, or a group, a sheet or a part kept whole that holds the first
-  note opens the body: moved there too, the title cost a pass typst has not got, or a note its page,
-  and a title alone passes the audit where those do not. The block is `width: 100%`: typst makes one
-  with no width as wide as its longest line, and justified text stops short of the edge. The title
-  in it ends in `#parbreak()`, or it is no paragraph, for a tagged PDF or a rule of the document's
-  own; and a title that `_left-out` says is not there takes no block. `label-break.sh` holds each
-  such part to all of it, and a new one goes into it.
+  true`, and gives `goes`, whether typst is to take the title along, as `_opens` finds. The block is
+  `width: 100%`: typst makes one with no width as wide as its longest line, and justified text stops
+  short of the edge. The title in it ends in `#parbreak()`, or it is no paragraph, for a tagged PDF
+  or a rule of the document's own; and a title that `_left-out` says is not there takes no block.
+  `label-break.sh` holds each such part to all of it, and a new one goes into it.
 - **A part that opens another's body breaks where no page has room for it and the title over it.**
   typst takes a title along to the next page, with what it heads, and at the top of that page leaves
   it there alone; in a table's cell with more pages to come, the two go on from page to page and
@@ -406,10 +403,25 @@ repository has.
   tells them all by `_let-break`, by their heights, at once: each finding it a pass after the one
   round it, three deep, took passes typst has not got. What follows the part can stay behind, and is
   not counted. `_opens` reads the marks up to its own part's end alone: those of the parts after it
-  still change, and typst takes that for not settled. It leaves a part that holds a note to
-  `_title-goes`. `table-room.sh` sets parts in others, two and three deep, in a table, a list and
-  the page, and fails on a title alone, and on a part broken that fits: a new part with a title goes
+  still change, and typst takes that for not settled. `table-room.sh` sets parts in others, two and
+  three deep, in a table, a list and the page, and fails on a title alone, and on a part broken that
+  fits: a new part with a title goes into it.
+- **A title goes along over a part with notes only where a page has room for it, the part and the
+  notes.** A note on another page than its number fails the audit, and a title alone does not, so
+  where the two cannot both be right the title stays, by `goes` in `_opens`: where it holds a note,
+  which typst would leave behind, where no page has room for them all, and over a group in a table's
+  cell, where typst moves the row and press can push only what is in it. There it `stays` for good,
+  or it would go back and forth. `part-notes-alone.typ` holds a case for each, and a new one goes
   into it.
+- **What reckons a page of its own counts the titles that go along to it.** A sheet, a group and a
+  part that is pushed each work out what the next page holds, and the titles over them take their
+  room there, one for each part whose body they open. `_titles` gives those, without the padding
+  above them, which is counted with the rest: a title counted with its own, or not at all, left a
+  note on the page before. What padding is above a part and what below comes from `_padded-by`,
+  which takes what press's parts say of their own, and halves only what it cannot tell: an `item()`
+  has all of its below. A change to any of it is tried on a letter page too, with units nearly as
+  tall as the page, and in a table, a list and a grid: each has shown what the small pages of the
+  checks did not.
 - **An expression of `lib/`'s own `#let` ends with its line.** At the top of a file, `.any(…)` on
   the line after a closing bracket is text, and the function returned the array before it. typst
   holds an error back while it lays a document out, so the part that called it was gone for a pass,
@@ -522,12 +534,18 @@ repository has.
   measured them as its own text left pages all but empty in a `unit()`. Where no page has two notes,
   it reads it from how far one is above its page's foot. Any other notes in the document show the
   size, so a check of it needs a document of its own, as `units-notes-alone.typ` is for each of its
-  cases, or one where no page has two, as `sheet-notes.typ`'s part `one` is.
+  cases, or one where no page has two, as `sheet-notes.typ`'s part `one` is. Where no note shows it,
+  as where the only one is split over two pages, it is the size of the text round the outermost part
+  press knows of, `_size-round`, and not that of the part that asks.
 - **What a part only measures holds nothing that measures itself.** A sheet in columns measures each
   of its rows, and a unit or a group round it measures the sheet, so a `layout()` in every cell of
   what is measured ran ten times over, and a long list took seconds to build. A sheet's cells mark
   their heights only where they are drawn and a page can end, and a part in a block kept whole is
-  not measured again. `sheet-work.sh` counts what typst lays out and fails on more.
+  not measured again. So whatever measures a part, or a unit, measures it through `_held`: measured
+  as it is, a sheet of 48 rows with notes was set about five times more for each part round it, and
+  four deep took 2.5 GB to build, not 1. typst keeps each question a part asks of the document, and
+  asks it again for whatever holds the part, each time that is laid out. `sheet-work.sh` counts what
+  typst lays out and fails on more.
 - **`banner()` is as tall wherever it stands.** What it draws above its words is `outset`, drawn
   outside its block: a block whose height depends on the page it lands on moves to another page
   and changes again, and typst gives up without settling it. `banner.sh` fails on any warning.
