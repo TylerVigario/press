@@ -1048,8 +1048,8 @@
 // page's margin, and how much the table repeats on each page, or none where no table does. typst
 // gives a table's rows, so what it repeats and the cell's inset are measured here, for each table
 // round `me`, and the padding of each part of press's in the cell that holds this one is what its
-// marks say. It asks for every table before `me`, so a part asks only where its notes were parted,
-// or do not fit by the height typst gives.
+// marks say. It asks for every table before `me`, so a part asks only where it has notes, or a
+// title over what opens its body.
 #let _table-ends(me) = {
   let text-h = _text-height()
   // Asked first whether it is in any: which tables are before it can change with each pass, as a
@@ -1062,7 +1062,10 @@
   let tall(of) = round.map(t => {
     let (children, ..given) = t.fields()
     let rows = of(children)
-    if rows == () { 0pt } else { measure(table(..given, ..rows), width: width).height }
+    if rows == () { return 0pt }
+    // At the size of the table's own text, which a part in it can set smaller.
+    let size = _round(me, from: t.location()).at(0, default: (:)).at("text", default: text.size)
+    measure(text(size: size, table(..given, ..rows)), width: width).height
   }).sum()
   let repeated(kind) = tall(rows => rows.filter(r => (r.func() == kind
     and r.at("repeat", default: true))))
@@ -1599,14 +1602,29 @@
 // that opens the body has room under it on a page, but not for its notes too: typst would set the
 // last of them a page on, where it is not in a sheet or a group of units.
 //
-// `stays` is whether it does for good, as over a group of units in a table's or a grid's cell.
-// There typst takes the title along with all the row, and leaves the group's notes behind: press
-// can push the group on from under a title, but not the row.
+// `stays` is whether it does for good. In a table's or a grid's cell typst takes the title along
+// with all the row, and leaves the notes behind: press can push what is under a title on, but not
+// the row. Over a group of units in a grid's cell it stays for that, where the first unit holds a
+// note. In a table's, press knows by _table-ends what a page holds, and breaks the group there from
+// the start, so the title goes along where a page has room for it, the group's first unit and that
+// unit's notes.
 #let _opens(me) = {
   let nothing = (heights: (), goes: true)
   let listed(me) = (list, enum, terms).any(it => query(selector(me).within(it)) != ())
+  let tabled = query(footnote) != () and query(selector(me).within(table)) != ()
+  // Whether the note `f`, of what is between the places `from` and `to`, is in a sheet or a group
+  // of units, which press breaks with each note on the page of its own.
+  let splits(f, from, to) = {
+    let whose(m) = if type(m.value) == location { m.value } else {
+      m.value.at("sheet", default: m.value.at("group", default: none))
+    }
+    let own = query(selector(<press-sheet-from>).or(<press-units-from>).after(from)
+      .before(f.location())).map(whose)
+    own != () and query(selector(<press-sheet-end>).or(<press-unit>).after(f.location()).before(to))
+      .any(m => whose(m) in own)
+  }
   // Whether typst did so on its last pass: the mark before the part went along.
-  let in-cell(me, marks) = {
+  let in-cell(me, marks, end) = {
     let first = marks.find(m => m.label == <press-first>)
     if query(footnote) == () or first == none { return false }
     let group = query(selector(<press-units-from>).or(<press-sheet-from>).or(<press-fit-from>)
@@ -1618,9 +1636,30 @@
     if at.page != page or calc.abs(at.y - y) > 1pt { return false }
     let note = query(selector(footnote).after(group.location())).at(0, default: none)
     if note == none { return false }
-    if query(selector(me).within(table)) != () {
-      return query(selector(<press-fit-end>).after(me).before(note.location()))
-        .all(m => m.value.of != me)
+    // Over a group of units it goes where the note is a later unit's, and in a table's cell where
+    // it is the first's too, but for one in a sheet there: that and the units beside it would go
+    // from one page to the other.
+    let between(it) = query(selector(it).after(group.location()).before(note.location()))
+    let later = between(<press-unit>).len() > 1
+    if (tabled or later) and splits(note, me, end.location()) {
+      return not later and between(<press-sheet-from>) != ()
+    }
+    // Over a part with a note of its own it stays there, but where all of `me` is taller than a
+    // page, and breaks, and one has room for the title, that part and the note.
+    if tabled {
+      if between(<press-fit-end>) != () { return false }
+      let part = marks.find(m => m.label != <press-first> and m.value != none
+        and m.value.of == group.value.of)
+      let to = query(selector(<press-fit-end>).after(group.location()))
+        .find(m => m.value.of == group.value.of)
+      if part == none or to == none or _tall(part) == none { return true }
+      let over = _titles(part.value.of, _edge(part)).map(t => t.height).sum(default: 0pt)
+      let (_, width, page) = _sized(marks.first())
+      let (top, foot) = _own-page(me, _full(me, _notes(me, end.location()), page, width))
+      let (room, tall) = (foot - top + 0.01pt, _tall(marks.first()))
+      let notes = _notes(part.value.of, to.location())
+      return (tall == none or tall <= room or over + _tall(part) + _pads(part.value.of).bottom
+        + (_notes-printed(auto).foot)(notes) > room)
     }
     let on = marks.first().location().page()
     // A list's item takes the mark along as well, and on the open page, a heading right before the
@@ -1646,7 +1685,7 @@
     if first != none and _notes(me, first.location()) != () { return (heights: (), goes: false) }
   }
   if marks == () or marks.first().value == none or marks.first().value.of != me { return nothing }
-  let stays = marks.first().value.at("stays", default: false) or in-cell(me, marks)
+  let stays = marks.first().value.at("stays", default: false) or in-cell(me, marks, end)
   // Where the last pass broke the group's first unit for the title alone, and left every note with
   // its number, the title stays and the unit breaks there again. A unit too tall for its cell says
   // so itself, and any other is kept whole.
@@ -1658,7 +1697,9 @@
   }
   // One that holds no part has nothing to break, and each question more costs a long document
   // memory.
-  if marks.len() < 3 { return (heights: (), goes: not stays, ..if stays { (stays: true) }) }
+  if marks.len() < 3 and not tabled {
+    return (heights: (), goes: not stays, ..if stays { (stays: true) })
+  }
   let at(m) = if type(m.value) == dictionary { _edge(m) } else { m.location().position() }
   let from = at(marks.first())
   let (_, width, page) = _sized(marks.first())
@@ -1668,16 +1709,47 @@
   // Whether the first title on its page is at the page's top: one that is not can be left there for
   // the notes, and not for want of room, but where the part was told to break by what it takes.
   let at-top = from.y - _margin("top") < page-top + 0.1pt
-  // Whether the note `f`, of what is between the places `from` and `to`, is in a sheet or a group
-  // of units, which press breaks with each note on the page of its own.
-  let splits(f, from, to) = {
-    let whose(m) = if type(m.value) == location { m.value } else {
-      m.value.at("sheet", default: m.value.at("group", default: none))
+  // On the last page of a table's cell, which typst makes only as tall as what is in it, a part
+  // that is taller is drawn in a pile, its end above what opens its body. The title stays for this
+  // pass, and the next has places to go by.
+  if tabled and marks.len() > 1 {
+    let (top, foot) = (at(marks.at(1)), end.location().position())
+    if (foot.page, foot.x) == (from.page, from.x) and top.page == foot.page and foot.y < top.y {
+      return (heights: (), goes: false)
     }
-    let own = query(selector(<press-sheet-from>).or(<press-units-from>).after(from)
-      .before(f.location())).map(whose)
-    own != () and query(selector(<press-sheet-end>).or(<press-unit>).after(f.location()).before(to))
-      .any(m => whose(m) in own)
+  }
+  // Nor does it go where all the part fits the cell's page and not its notes as well.
+  let over-me = if tabled { _titles(me, from).map(t => t.height).sum(default: 0pt) } else { 0pt }
+  if tabled {
+    let (tall, notes) = (_tall(marks.first()), _notes(me, end.location()))
+    if (tall != none and notes != () and over-me + tall <= room
+      and over-me + tall + (_notes-printed(auto).foot)(notes) > room
+      and query(selector(<press-fit-end>).after(me).before(notes.last().location())) != ()
+      and not splits(notes.last(), me, end.location())) {
+      return (heights: (), goes: false, stays: true)
+    }
+  }
+  // In a table's cell, a group whose first unit is no part of press's, as words are not: what the
+  // group says of that unit stands for the part's own marks.
+  if tabled {
+    let size = query(selector(<press-units-size>).after(me).before(end.location()))
+      .at(0, default: none)
+    let units = if size != none {
+      query(selector(<press-unit>).after(me).before(end.location()))
+        .filter(m => m.value.group == size.value.group).map(m => m.location())
+    } else { () }
+    if units.len() > 1 and query(selector(<press-fit-size>).or(<press-fit-told>)
+      .after(units.at(0)).before(units.at(1))) == () {
+      let top = units.at(0).position()
+      let body = query(selector(<press-first>).before(units.at(0))).last().location().position()
+      let notes = _notes(units.at(0), units.at(1))
+      let over = if top.page == from.page { top.y - from.y } else { room }
+      if (size.value.first <= room and (body.page, body.y) == (top.page, top.y)
+        and over-me + over + size.value.first + _pads(units.at(0), from: me).bottom
+          + (_notes-printed(auto).foot)(notes) > room) {
+        return (heights: (), goes: false, stays: true)
+      }
+    }
   }
   // `need` is what has to fit the page: all of `me`, where each part holds nothing after the next,
   // or down to the foot of the last that something follows, with the padding under it of those
@@ -1722,8 +1794,11 @@
     // has no pass left to find that out, and the title stays at once.
     let grouped = notes != () and query(selector(<press-units-from>).after(first.location())
       .before(opens.location())) != ()
+    let foot = if notes == () { 0pt } else { (_notes-printed(auto).foot)(notes) }
+    // Under more than one title, typst has no pass left to find the group's note left behind.
+    if (tabled and grouped and (over-me > 0pt or anyway != ())
+      and over-me + need + foot > room) { stays = true }
     if grouped {
-      let foot = (_notes-printed(auto).foot)(notes)
       if need + foot <= room {
         // One that typst set there without its note goes on by a block taller than what its page
         // has left, which has to fit the next, under the title and above the note: if it does
@@ -1752,7 +1827,6 @@
     anyway.push(inner)
     (outer, start) = (opens, top)
     if (titled != none or not left) and need <= room {
-      let foot = if notes == () { 0pt } else { (_notes-printed(auto).foot)(notes) }
       if need + foot <= room { break }
       // One no page has room for with its notes breaks anyway, so what opens it is what counts.
       if inner + foot > room - padded { continue }

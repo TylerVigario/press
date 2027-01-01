@@ -758,14 +758,18 @@ own. When the vocabulary does not fit, build it in the document.
 - **A title can end a page where a footnote comes with it.** The title of a `unit`, an `item`, a
   `decision` or one of `steps` taller than a page stays with the first lines under it, except where
   the title holds a footnote itself. Where a group of `units` or a part press keeps whole comes
-  right under it and holds one, the title can stay behind if no page has room for them all, if its
-  part is in another, or in a table's cell, where it can over a `sheet` too. The audit does not see
-  it: put a `pagebreak()` before the part, or before the table.
+  right under it and holds one, the title can stay behind if no page has room for them all, or if
+  its part is in another. In a table's or a grid's cell it can over a `sheet` too. Over a group of
+  `units` in a table's cell it does so only where no page has room for the title, the group's first
+  unit and that unit's footnotes, or where that unit holds a `sheet` with one, and in a grid's
+  wherever that unit holds one. The audit does not see it: put a `pagebreak()` before the part, or
+  before the table.
 - **Many sheets, or parts kept whole, in a row can fail to settle.** Where each one's footnotes move
   the next, typst, which lays a document out five times at most, can stop before the last is right,
   and says "did not converge", which the audit fails on. So can a group of `units` that holds
   footnotes and several units taller than a column, or one near the foot of a page, since where each
-  ends moves those after it. A `pagebreak()` before one of them starts it afresh. A group in three
+  ends moves those after it, and one under three titles in a table's cell, under a header the table
+  repeats. A `pagebreak()` before one of them starts it afresh. A group in three
   columns or more, in a list or a cell of a table, can fail so where one of its units fits a page
   but not with its footnote: set it in two.
 - **A table that crosses a page loses its header unless it uses `table.header`.** `sheet`
