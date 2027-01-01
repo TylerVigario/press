@@ -12,8 +12,9 @@
 # there has room for both. A part in one that breaks, as each unit of a grid's row is, found that
 # out for itself, a pass or two later than typst has.
 # A part in another that fits a page, but not under the other's title, was kept whole all the same:
-# the title was left alone at the foot of a page, or the table left pages empty. And one that broke
-# only where the note of what follows it took room on its page left that note there, over no number.
+# the title was left alone at the foot of a page, or the table left pages empty. So was the first
+# unit of a group in columns, with a page to each title over it. And one that broke only where the
+# note of what follows it took room on its page left that note there, over no number.
 # .github/table-room.typ sets each such part in each way there is to hold it, one part to a document,
 # at each length from one that fits to one taller than the page, and compiling asserts where each
 # line stands. The build must print no warning, which it does where typst gives up before a part's

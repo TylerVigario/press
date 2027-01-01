@@ -1614,9 +1614,11 @@
     let gap-h = given.ratio * (if endless { 0pt } else { full }) + given.length.to-absolute()
     let cut = if not endless { cut-from(hs, full, size.width) }
     let told = _told()
-    let least = if told(hs.first()) == 1 {
-      hs.first() + foot((printed.height)(notes.first()), printed)
-    } else if last != none and told(last.tallest) == 3 {
+    // Whether its first unit breaks though a page has room for it: under the title of a part whose
+    // body the group opens there is none, or no push keeps it with its notes. The rest go on to
+    // pages with no title over them, so that says nothing of theirs, nor of what a page holds.
+    let opened = told(hs.first()) == 1
+    let least = if last != none and told(last.tallest) == 3 {
       last.tallest + foot((printed.height)(notes.flatten()), printed)
     }
     if least != none { cut = if cut == none { least } else { calc.min(cut, least) } }
@@ -1638,10 +1640,13 @@
       let foot = marks(<press-units-foot>).at(0, default: none)
       (first, page) = _rooms((first, page), me, foot, pieces, tops, size.width, breaks, gap: gap-h)
     }
+    // The page it starts on can show a page's room, where typst left the title on the one before.
+    if opened { first = calc.min(first, hs.first() - 2 * slack) }
     // What the notes already on that page take. A group whose first unit does not fit there goes on
     // to the next, which it has to itself.
     let taken = notes.map(printed.height)
     let over = hs.zip(taken).map(((h, n)) => h + foot(n, printed) > page + slack)
+    if opened { over.at(0) = true }
     let before = if back { (printed.height)(noted-on(there.page)) } else if noted {
       before(printed)
     } else { 0pt }
@@ -1938,7 +1943,8 @@
 //             fills each page's columns in turn, as sheet(across:) does, and its
 //             last page is split as a group that fits is. There a unit is kept
 //             whole where it fits in a column, and let break where it is taller
-//             than one.
+//             than one. The first breaks too where it fits one, but not under the
+//             title of a part whose body the group opens.
 //   "grid"    row-major cells. Keeps units aligned across a row — correct when
 //             the pairing means something, and the source of that gap when it
 //             does not. A row is kept whole where it fits on a page. In one
