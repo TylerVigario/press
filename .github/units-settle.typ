@@ -5,7 +5,8 @@
 // asserts that a group starts on the page its first unit fits on, whole, and that a heading goes
 // with it. Then come groups that run past their page, of units that hold a sheet or a group in
 // columns, and a unit() that holds one with no group round it, and compiling asserts that each unit
-// holds all of what is in it.
+// holds all of what is in it. Last is a callout whose label runs on from one page to the next, over
+// a unit.
 #import "/lib.typ": *
 
 #set document(title: [Probe], author: "press")
@@ -138,3 +139,6 @@
       message: "a group in a unit taller than its column is out of order: " + repr(rows))
   }
 }
+#pagebreak(weak: true)
+#callout(label: range(30).map(i => [Line #i]).join(linebreak()),
+  unit([Note], "note", [Lead], [One]))

@@ -12,6 +12,7 @@
   decision: it => decision([1], [Fit], it),
   item: it => item([1], [Fit], it),
   steps: it => steps(([Fit], it)),
+  callout: it => callout(label: [Mind], it),
 )
 #let within(it, ..names) = names.pos().rev().fold(it, (it, name) => (around.at(name))(it))
 #let cases = (
@@ -21,6 +22,7 @@
   mixed: within(one(620), "unit", "steps", "decision", "unit"),
   group-decisions: within(three(280), "decision", "decision", "decision"),
   group-units: within(three(290), "unit", "unit", "unit"),
+  group-callouts: within(three(250), "callout", "decision", "callout", "decision"),
   group-items: within(three(330), "item", "item", "item", "item"),
   // With notes above it and after it, on a later pass of typst's than the first as well.
   noted: {
