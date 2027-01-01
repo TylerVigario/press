@@ -757,9 +757,10 @@ own. When the vocabulary does not fit, build it in the document.
   heading right before it at the foot of the page before.
 - **A title can end a page where a footnote comes with it.** The title of a `unit`, an `item`, a
   `decision` or one of `steps` taller than a page stays with the first lines under it, except where
-  the title holds a footnote itself, or where a group of `units`, a `sheet` or a part press keeps
-  whole comes right under it and holds one. The audit does not see it: put a `pagebreak()` before
-  the part.
+  the title holds a footnote itself. Where a group of `units` or a part press keeps whole comes
+  right under it and holds one, the title can stay behind if no page has room for them all, if its
+  part is in another, or in a table's cell, where it can over a `sheet` too. The audit does not see
+  it: put a `pagebreak()` before the part, or before the table.
 - **Many sheets, or parts kept whole, in a row can fail to settle.** Where each one's footnotes move
   the next, typst, which lays a document out five times at most, can stop before the last is right,
   and says "did not converge", which the audit fails on. So can a group of `units` that holds

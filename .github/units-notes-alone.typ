@@ -2,8 +2,8 @@
 // which builds it once for each of `cases`, by its input `case`. Each stands alone in its document,
 // since press reads the size typst prints notes at from the notes there are, and another group's
 // would show it. Compiling asserts that each note is on the page its number is on, and that the
-// group takes no more pages than it needs. The last cases are of a title over what holds its part's
-// first note, which stays where moving it too would leave the note behind.
+// group takes no more pages than it needs. The last cases are of a title that holds a note, or that
+// no page has room for with what is under it and its notes: each note is with its number there too.
 #import "/lib.typ": *
 
 #set document(title: [Probe], author: "press")
@@ -45,15 +45,15 @@
   case("unit", 96, 7, 3, 10, every: 2, pages: 3),
   case("unit", 45, 13, 25, 10, pages: 7),
   // typst gives a unit its page less the notes there, and first as if the unit were on one page.
-  case("unit", 112, 8, 3, 14),
-  case("unit", 93, 4, 3, 14, pages: 1),
+  case("unit", 112, 8, 3, 14, pages: 3),
+  case("unit", 93, 4, 3, 14),
   case("unit", 64, 5, 3, 22, pages: 3),
   case("unit", 90, 5, 3, 22, pages: 3),
   // No page has two notes.
   case("unit", 45, 17, 3, 22, every: 5, pages: 4),
   case("unit", 109, 17, 3, 22, every: 5, pages: 4),
   // The first unit fits what its page has left, and not with its notes.
-  case("unit", 96, 8, 3, 14),
+  case("unit", 96, 8, 3, 14, pages: 3),
   case("unit", 72, 3, 8, 30),
   case("unit", 70, 2, 3, 22, pages: 1),
   case("list", 100, 6, 8, 6),
