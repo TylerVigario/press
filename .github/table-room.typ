@@ -67,6 +67,12 @@
       },
     )
   },
+  // A group in columns opens the other's body. Only its first unit is let break: the next can be as
+  // tall, out of a table, and is whole.
+  nested-units: n => unit([Outer], "note", [Holds#mark("title")], units(tall(n - 3),
+    small(0, rows: if hold in ("page", "list") { calc.min(n - 5, 9) } else { 0 }))),
+  nested-units-same: n => unit([Outer], "note", [Holds#mark("title")],
+    units(..range(3).map(_ => tall(n - 3)))),
   nested-under: n => unit([Outer], "note", [Holds#mark("title")], { tall(n - 5); [Under it] }),
   ..if noted {
     (

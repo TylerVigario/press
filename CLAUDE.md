@@ -403,9 +403,12 @@ repository has.
   tells them all by `_let-break`, by their heights, at once: each finding it a pass after the one
   round it, three deep, took passes typst has not got. What follows the part can stay behind, and is
   not counted. `_opens` reads the marks up to its own part's end alone: those of the parts after it
-  still change, and typst takes that for not settled. `table-room.sh` sets parts in others, two and
-  three deep, in a table, a list and the page, and fails on a title alone, and on a part broken that
-  fits: a new part with a title goes into it.
+  still change, and typst takes that for not settled. A group in columns is told so of its first
+  unit, and breaks that one alone: what it is told is no page's height. Taken for one, it was lost
+  as soon as `_rooms` read the page's own from where the group ran on, the unit was whole again, and
+  each title over it took a page to itself. `table-room.sh` sets parts in others, two and three
+  deep, in a table, a list and the page, and fails on a title alone, and on a part broken that fits:
+  a new part with a title goes into it, and a new way to lay out what opens a body.
 - **A title goes along over a part with notes only where a page has room for it, the part and the
   notes.** A note on another page than its number fails the audit, and a title alone does not, so
   where the two cannot both be right the title stays, by `goes` in `_opens`: where it holds a note,
