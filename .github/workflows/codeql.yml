@@ -72,7 +72,7 @@ jobs:
           persist-credentials: false
 
       - name: Initialise CodeQL
-        uses: github/codeql-action/init@v4.39.5
+        uses: github/codeql-action/init@v4.39.7
         with:
           languages: ${{ matrix.language }}
           # Both extractors read source directly; neither needs a build.
@@ -83,6 +83,6 @@ jobs:
           queries: security-extended
 
       - name: Analyse
-        uses: github/codeql-action/analyze@v4.39.5
+        uses: github/codeql-action/analyze@v4.39.7
         with:
           category: /language:${{ matrix.language }}
