@@ -152,6 +152,11 @@
     nested-two: n => { small(0, rows: 4); item([1], [Tall], { tall(n); small(1) }) },
     nested-noted: n => steps(([One], unit([First], "note", [Check#mark()], [One])),
       ([Two], unit([Tall], "note", [Check], [One#footnote[A note.] \ #lines(n - 1)]))),
+    // A group whose first unit breaks under one title or two, and a later one has the note.
+    nested-units-noted: n => unit([Outer], "note", [Holds#mark("title")],
+      units(tall(n - 3), small(1))),
+    nested-units-deep: n => unit([Outer], "note", [Holds#mark("title")],
+      unit([Inner], "note", [Holds#mark("title")], units(tall(n - 5), small(1)))),
   )
 } else if hold in ("page", "list", "bare") {
   for name in titled { ((name): parts.at(name)) }
@@ -159,8 +164,11 @@
 #metadata(parts.keys())<parts>
 #let lengths = if at != none { at.split(",").map(int) } else { range(6, 20) }
 // Where typst still leaves a note behind: those of what comes after a tall unit in a grid, and that
-// of a part that fits a page under a title but for its note.
-#let unset = (units-grid-notes: (9, 10), nested-noted: (7,))
+// of a part that fits a page under a title but for its note. And where a title is still left alone
+// in a table's cell, over a group of units with a note in a later one.
+#let unset = (units-grid-notes: (9, 10), nested-noted: (7,),
+  nested-units-noted: (list: (), bare: (11, 12)).at(hold, default: (8, 9)),
+  nested-units-deep: (list: (), bare: range(10, 15)).at(hold, default: range(6, 11)))
 #let only = sys.inputs.at("only", default: none)
 #for (name, part) in parts.pairs().filter(((name, _)) => only in (none, name)) {
   for n in lengths.filter(n => n not in unset.at(name, default: ())) {

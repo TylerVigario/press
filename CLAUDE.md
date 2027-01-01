@@ -409,6 +409,17 @@ repository has.
   each title over it took a page to itself. `table-room.sh` sets parts in others, two and three
   deep, in a table, a list and the page, and fails on a title alone, and on a part broken that fits:
   a new part with a title goes into it, and a new way to lay out what opens a body.
+- **On typst's first pass a part tells what it holds how much its title takes, by `_under-titles`.**
+  No part has a mark then, and `_opens` knows of no title, so what fit the page, but not under the
+  titles over it, was kept whole. typst left each title a page of its own, and set all that was
+  under it again for each, with every question those parts ask kept again each time: a unit in three
+  decisions took 2.5 GB, and three units in three did not build in 14. So on that pass alone a part
+  that breaks measures itself with nothing in it, `made(…, body: [])`, and a part or a group's first
+  unit that is `_tight` under that breaks, as `_opens` has it do from then on. And a block that
+  holds a part and can break has `width: 100%`, or typst sets it a second time where its pages come
+  out of two widths, as where the first is empty, and each part round it doubles that.
+  `nested-memory.sh` builds parts three and four deep in a gigabyte: a new part with a title goes
+  into it.
 - **A title goes along over a part with notes only where a page has room for it, the part and the
   notes.** A note on another page than its number fails the audit, and a title alone does not, so
   where the two cannot both be right the title stays, by `goes` in `_opens`: where it holds a note,

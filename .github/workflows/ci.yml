@@ -795,6 +795,15 @@ jobs:
       - *toolchain-poppler
       - run: sh .github/sheet-work.sh
 
+  nested-memory:
+    name: Parts three and four deep in others build in a gigabyte of memory
+    runs-on: ubuntu-latest
+    timeout-minutes: *timeout
+    steps:
+      - *checkout
+      - *toolchain
+      - run: sh .github/nested-memory.sh
+
   sheet-row:
     name: A sheet's row that does not fit starts the next page whole
     runs-on: ubuntu-latest
@@ -1637,6 +1646,15 @@ jobs:
       - *checkout
       - *toolchain-oldest
       - run: sh .github/sheet-work.sh
+
+  oldest-nested-memory:
+    name: Parts three and four deep in others build in a gigabyte of memory, on the oldest toolchain
+    runs-on: ubuntu-latest
+    timeout-minutes: *timeout
+    steps:
+      - *checkout
+      - *toolchain-oldest
+      - run: sh .github/nested-memory.sh
 
   oldest-sheet-row:
     name: A sheet's row that does not fit starts the next page whole, on the oldest toolchain
