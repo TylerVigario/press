@@ -17,7 +17,9 @@
 # In a cell it once did not count a head or a foot that typst repeats on each page, and anywhere
 # its first column took all it could, and its notes left the next one nearly empty. Where a unit is
 # taller than a column, it once left to typst where that starts and what goes under it, and typst
-# set the note of either on another page than its number.
+# set the note of either on another page than its number. And a unit whose tenth note made it a line
+# taller on typst's second pass, since the first sets every number one digit wide, was once taken to
+# fit no page, and its group did not settle.
 # .github/units-notes-alone.typ sets one group in each document it is built as, and asserts the page
 # of every note, how many pages the group takes, and that each page's columns hold as many units.
 set -eu

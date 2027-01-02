@@ -276,18 +276,21 @@ repository has.
   part ran over the foot or off the page, with all after it in a pile below. typst makes nothing
   taller than its page, so a mark after such a part, or one placed at its `bottom`, is still at the
   page's end. `_fit` marks both ends of a part, and `_cut` reads them; `units()` and `sheet()` find
-  by `_too-tall` the least height that fits none of their pages. Each says so again on every pass,
-  or the part would be whole again on the next. A part reads its own marks and no other part's, or a
-  long document takes many times the memory, and knows them by its place, `me`, which typst has from
-  its first pass, never by a counter, which it has a pass later. A group tells a unit it lets break
-  by `_let-break`, a style, since a state too would say so a pass late. Notes make a page's height
-  less too, and one that broke for that alone would have to be whole again: with a note of another
-  part on its page, a part goes by what the table leaves of a page, `_own-page`, and with one of its
-  own it waits for `_whole-on`. Taking any note there for the reason left a tall part whole and the
-  note of the part after it a page early, over no number. A page's own next column is another page
-  to a part, and `_beside` tells whether two places are in one. `table-room.sh` holds each part to
-  its room at every length, with a footnote and with none, and a new one press keeps whole goes into
-  it.
+  by `_too-tall` the least height that fits none of their pages. Where typst drew a thing is read
+  with how tall it was on that pass, never with how tall it is now: typst's first pass has nothing
+  in a contents list and sets every footnote's number one digit wide, so a unit can be lines taller
+  on the next, and by that height one that fit its page had run past its end, and was broken for
+  good. Each says so again on every pass, or the part would be whole again on the next. A part reads
+  its own marks and no other part's, or a long document takes many times the memory, and knows them
+  by its place, `me`, which typst has from its first pass, never by a counter, which it has a pass
+  later. A group tells a unit it lets break by `_let-break`, a style, since a state too would say so
+  a pass late. Notes make a page's height less too, and one that broke for that alone would have to
+  be whole again: with a note of another part on its page, a part goes by what the table leaves of a
+  page, `_own-page`, and with one of its own it waits for `_whole-on`. Taking any note there for the
+  reason left a tall part whole and the note of the part after it a page early, over no number. A
+  page's own next column is another page to a part, and `_beside` tells whether two places are in
+  one. `table-room.sh` holds each part to its room at every length, with a footnote and with none,
+  and a new one press keeps whole goes into it.
 - **A part reads its page's size from `_page-size`, never from `page`.** typst gives a page turned
   with `flipped: true` the width and height it had before it was turned. A part that took them so
   stopped a banner short of the paper's edge, and sent a sheet's footnotes to another page than

@@ -9,9 +9,11 @@
 # fitted the next page once started on the page before again, and typst went from one to the other
 # and gave up, with a warning, which fails a document's audit. A sheet or a group in columns of its
 # own, in a unit kept whole, reckoned the unit was its page: its rows ran on past the unit, over
-# the footer and off the page, and moved the group again. .github/units-settle.typ sets groups of
-# each kind of unit at several heights down a page. The build must print no warning, and compiling
-# asserts the page each group starts on, and that a unit holds all of what is in it.
+# the footer and off the page, and moved the group again. A unit that holds a contents list, which
+# is empty on typst's first pass, was once taken to run past the page it had ended on then, and was
+# broken on a page that had room for it. .github/units-settle.typ sets groups of each kind of unit
+# at several heights down a page. The build must print no warning, and compiling asserts the page
+# each group starts on, and that a unit holds all of what is in it.
 #
 # typst gives up after five passes, and a document needs some of them for itself, its page numbers
 # and its footnotes, so a group is to take as few as it can. A price list as tall as a page once

@@ -4,6 +4,7 @@
 // would show it. Compiling asserts that each note is on the page its number is on, and that the
 // group takes no more pages than it needs. The last cases are of a title that holds a note, or that
 // no page has room for with what is under it and its notes: each note is with its number there too.
+// The very last are of a unit that gains a line on typst's second pass.
 #import "/lib.typ": *
 
 #set document(title: [Probe], author: "press")
@@ -31,6 +32,20 @@
   (80, unit([Part], "note", [Top], [#item(1, [One#footnote(lorem(40))], lorem(60))#long])),
   // One in the first of a group's, which are not parts of press's.
   (40, item(1, [Top], units(..range(8).map(_ => [#lorem(40)#footnote(lorem(20))])))),
+)
+// typst sets every note's number one digit wide on its first pass, so a unit whose numbers have
+// more can gain a line on the second. Where its group ended on the first is no sign that no page
+// has room for it: its units stay side by side. The notes are typed out one by one, since typst
+// measures those that one line made by one number.
+#let grown(body) = counter(footnote).update(99) + units(
+  unit([Part], "note", [One#metadata(0)<unit>], body),
+  unit([Part], "note", [Two#metadata(1)<unit>], lorem(20)),
+)
+#let grown = (
+  (0, grown[#lorem(12) word#footnote[Note.] #lorem(8)]),
+  (60, grown[#lorem(18) word#footnote[Note.] #lorem(8)]),
+  (0, callout(grown[#lorem(8) word#footnote[Note.] word#footnote[Note.] word#footnote[Note.]
+    #lorem(8)])),
 )
 // Where the group is, how far down its page, how many units it has, the words in each and in a
 // note, which units have one, the pages it takes, the words of a note above it, and how tall a page
@@ -110,6 +125,7 @@
   // A group sent on to the next page is laid out by the room there.
   case("unit", 288, 8, (3, 230, 3, 3, 3, 3, 3, 280), 20, page: 460pt),
 )
+#let titled = titled + grown
 #metadata(cases.len() + titled.len())<cases>
 
 #let at = int(sys.inputs.at("case", default: "0"))
@@ -136,8 +152,8 @@ After.
     assert(page(e) == page(e.note), message: "a note is on page " + str(page(e))
       + ", and its number on page " + str(page(e.note)))
   }
-  if c != none {
-    let on = query(<unit>).map(page).dedup().len()
+  let on = query(<unit>).map(page).dedup().len()
+  if c == none { assert(on < 2, message: "a group that fits one page is on " + str(on)) } else {
     assert(on == c.pages, message: "the group is on " + str(on) + " pages, and is to take "
       + str(c.pages))
     // Where its units are as tall as each other, a page's two columns hold as many, or one more.
