@@ -243,6 +243,220 @@
     calc.max(least, if room < most { room } else { most - 0.02pt }))
 }
 
+// The page that each of `hs`, units or rows, lands on, 0 the first, as typst's columns fill:
+// `across` of them a page, `gap` apart down each, with room for `left` on the first page and `page`
+// on those after it. A column takes what fits, and one on the first page too short for what comes
+// next takes nothing. What is taller than a whole page's column goes where it is, as typst puts it
+// there: broken, or past the column's foot.
+#let _leaves(hs, left, page, across, gap: 0pt) = {
+  let (leaf, col, used, on) = (0, 0, 0pt, ())
+  for h in hs {
+    while (used + h > (if leaf == 0 { left } else { page }) + 0.01pt
+        and not (used == 0pt and leaf > 0)) {
+      (col, used) = (col + 1, 0pt)
+      if col == across { (leaf, col) = (leaf + 1, 0) }
+    }
+    on.push(leaf)
+    used += h + gap
+  }
+  on
+}
+
+// Whether `of` is in a table's cell, which typst's first pass does not know.
+#let _in-cell(of) = query(selector(of).within(table)) != ()
+
+// A part in columns splits its last page level by where typst's last pass put it, so its end is
+// right a pass after its start is. Were the next to take its own start from that, a document with
+// four such parts would take more than the five passes typst has. So each says in a mark,
+// `<press-run>`, where it ends by the room it starts with, and _room-now goes from one to the next
+// on one pass.
+//
+// The mark at the start of the part `of`, `width` wide, holds, as typst's last pass had them:
+// `foot`, how far down the paper its page ends, which a note can make less than on the pages after
+// it; `top`, where its columns start on those, and `page`, how much they hold; `first`, the least
+// room it starts in; `over`, the gap above it; and whether it is in a table's `cell`.
+// `ends(left, page)` says how many pages on it ends with `left` of its first, and how far down, or
+// is none where only typst knows, and `drawn` is what it said for the room the part was drawn in.
+// The mark at its end holds `of`.
+//
+// In a table's cell, typst gives a part no more of the cell's last page than what is on it, and
+// says nothing of a head or a foot it repeats, so one that has yet to run past a page there knows
+// none of the first three, and holds none. One that did on an earlier pass holds what it saw then,
+// or its mark would change on the last pass, where the part fits its page again.
+//
+// The lengths are rounded: press comes to one in more ways than one, and a mark that holds another
+// last digit is another to typst, with no place for a pass.
+#let _run(of, width, left: none, foot: none, top: none, page: 0pt, first: 0pt, ends: none) = {
+  let to(h) = calc.round(h.to-absolute().pt(), digits: 2) * 1pt
+  let ends = if ends != none { (..of) => { let (on, down) = ends(..of); (on, to(down)) } }
+  let cell = _in-cell(of)
+  let held = if cell and top == none {
+    let was = query(<press-run>).find(m => m.value.of == of)
+    if was == none or not was.value.cell { (foot: none, top: none, page: none) } else {
+      let (top, page) = was.value
+      (foot: if page != none { top + page }, top: top, page: page)
+    }
+  } else {
+    let top = if top != none { top } else { _margin("top") + _padded-by(of, page).first() }
+    (foot: to(if foot != none { foot } else { top + page }), top: to(top), page: to(page))
+  }
+  (of: of, width: to(width), ..held, first: to(first), cell: cell,
+    over: to(if block.above == auto { par.spacing } else { block.above }), ends: ends,
+    drawn: if left != none and ends != none { ends(left, page) })
+}
+
+// Where typst's last pass set something, a page and how far down the paper.
+#let _place-of(loc) = { let p = loc.position(); (leaf: p.page, x: p.x, y: p.y) }
+
+// What is between the end of one part in columns, at `from`, and the start of the next, `run`, at
+// `to`: each piece by `how` it goes on to a page, and how `tall` it is with the gap under it. Text
+// "runs" on from page to page, a part of press's "breaks" or is kept "whole", and a heading
+// "leads", and goes with what is under it. typst says only where each starts, so one that the next
+// page starts after is measured, and says how much it left to `spare`, and how many `pages` on and
+// how far down, `y`, the next is. What typst shows nothing of, as a block, is in the height of the
+// piece before it.
+#let _pieces-between(from, to, run) = {
+  let inner = selector.or(par, heading, list)
+  let things = query(selector.or(inner, enum, terms, table, figure, raw.where(block: true),
+    math.equation.where(block: true), <press-fit-size>, <press-fit-end>).after(from).before(to))
+  let pieces = ((at: _place-of(from), how: "gap"),)
+  // The part of press's the next things are in, and how many of them a rule set in a heading.
+  let (inside, skip) = (none, 0)
+  for it in things {
+    let at = _place-of(it.location())
+    if skip > 0 { skip -= 1 } else if it.func() != metadata {
+      if inside != none { continue }
+      let leads = it.func() == heading
+      if leads { skip = query(inner.within(it.location())).len() }
+      pieces.push((at: at, how: if leads { "leads" } else { "runs" }, it: it))
+    } else if inside == none and "size" in it.value {
+      inside = it.value.of
+      let tall = it.value.size.first()
+      let whole = type(tall) == length and tall <= run.page
+      pieces.push((at: at, how: if whole { "whole" } else { "breaks" }))
+    } else if "size" not in it.value and it.value.of == inside {
+      inside = none
+      pieces.push((at: at, how: "gap"))
+    }
+  }
+  // Where the part went on to another page alone, `of`, before its columns, stayed under the rest.
+  let (at, before) = (_place-of(to), _place-of(run.of))
+  if before.leaf != at.leaf { pieces.push((at: before, how: "gap")) }
+  let foot = run.top + run.page
+  pieces.zip(pieces.slice(1).map(p => p.at) + (at,)).map(((piece, next)) => {
+    let (y, pages) = (piece.at.y, next.leaf - piece.at.leaf)
+    let atop = next.y <= run.top + 3pt
+    if pages == 0 or piece.how != "gap" and not atop {
+      return (how: piece.how, tall: pages * run.page + next.y - y, spare: none)
+    }
+    let h = if "it" in piece {
+      let it = text(size: _size-round(run.of), piece.it)
+      calc.min(foot - y, measure(it, width: _notes-width(auto)).height)
+    } else { 0pt }
+    (how: piece.how, tall: h + run.over, pages: pages, y: next.y,
+      spare: if atop { foot - y - h - run.over } else { calc.inf * 1pt })
+  })
+}
+
+// Where `run` starts, where the part before it ends at `end`: the `pieces` between the two are set
+// again from there.
+#let _start-under(end, pieces, run) = {
+  // How much of a page each has to have to start on it, and `run` itself, `first`, where some lines
+  // of a text, `line` tall, do. From the last one back, as a heading has what is under it.
+  let least(line) = pieces.rev().fold((run.first,), (under, p) => under + (
+    if p.how == "gap" { 0pt } else if p.how == "leads" { p.tall + under.last() } else if (
+      p.how == "whole") { p.tall } else {
+        // A part of press's has its label and its padding with the lines.
+        calc.min(p.tall, (if p.how == "breaks" { 5em } else { line }).to-absolute())
+      },)).rev()
+  let (some, most) = (least(1em), least(5em))
+  let (leaf, y) = (end.leaf, end.y)
+  let foot = run.top + run.page
+  for (i, p) in pieces.enumerate() {
+    if y + some.at(i) > foot { (leaf, y) = (leaf + 1, run.top) }
+    y += p.tall
+    while y - run.over > foot { (leaf, y) = (leaf + 1, y - run.page) }
+    // typst shows no page break, only that what follows went on though there was room for it. It
+    // stays at the page's top then, or under a block there that typst shows nothing of.
+    if p.spare != none and p.spare > most.at(i + 1) { (leaf, y) = (leaf + p.pages, p.y) }
+  }
+  if y + run.first > foot { (leaf: leaf + 1, y: run.top) } else { (leaf: leaf, y: y) }
+}
+
+// The parts that start elsewhere on this pass than on typst's last, of those whose starts and ends
+// `marks` are, in order: each its `of`, and the room it has `left` on the page it starts on.
+#let _runs-moved(marks) = {
+  let stands(a, b) = a.leaf == b.leaf and calc.abs((a.y - b.y).pt()) < 0.05
+  // Whether a footnote is between two places: typst alone knows what room it takes, and where.
+  let noted(from, to) = query(selector(footnote).after(from).before(to)) != ()
+  // The start of the last part in a table's cell that showed its page, or of the first, which one
+  // there that did not goes by.
+  let shows(m) = m.value.at("cell", default: false) and m.value.page != none
+  let like = marks.find(shows)
+  // Where the last of the marks is, `was` on typst's last pass and `now`, and the parts so far.
+  let (last, runs, moved) = (none, (), ())
+  for m in marks {
+    let (loc, run) = (m.location(), m.value)
+    let at = _place-of(loc)
+    let now = at
+    if "page" in run {
+      if shows(m) { like = m }
+      // The mark of typst's first pass does not say that its part is in a cell.
+      let unseen = run.page == none or run.drawn == none and _in-cell(run.of)
+      if unseen and like != none {
+        let (top, page) = like.value
+        run += (top: top, page: page, foot: top + page)
+      }
+      let known = not unseen or like != none
+      // One beside the last, as in the next cell of a row, does not move with it.
+      if (known and last != none and not stands(last.was, last.now)
+        and (at.leaf, at.y) > (last.was.leaf, last.was.y)
+        and calc.abs((at.x - last.was.x).pt()) < run.width.pt() / 2 and not noted(last.loc, loc)) {
+        now = _start-under(last.now, _pieces-between(last.loc, loc, run), run)
+      }
+      let left = if known {
+        let foot = run.top + run.page
+        (if now.leaf == at.leaf { calc.min(run.foot, foot) } else { foot }) - now.y
+      }
+      // Whether it ends where it did: it is drawn as it was, wherever press reckons that to end.
+      let still = if not stands(at, now) {
+        moved.push((of: run.of, left: left))
+        false
+      } else if not known { true } else if unseen {
+        run.drawn != none and run.drawn.first() == 0
+      } else { run.ends != none and run.drawn == (run.ends)(run.foot - at.y, run.page) }
+      runs.push((..run, loc: loc, was: at, now: now, left: left, still: still))
+    } else {
+      let run = runs.find(r => r.of == run.of)
+      if run != none and not run.still and not noted(run.loc, loc) {
+        if run.ends == none {
+          // As far past the last mark as it was, over as many pages.
+          let (was, from) = if last == none { (run.was, run.now) } else { (last.was, last.now) }
+          let y = from.y + (at.leaf - was.leaf) * run.page + at.y - was.y
+          let on = calc.max(0, calc.ceil((y - run.top) / run.page - 1.0001))
+          now = (leaf: from.leaf + on, y: y - on * run.page)
+        } else {
+          let (on, down) = (run.ends)(run.left, run.page)
+          now = (leaf: run.now.leaf + on, y: (if on == 0 { run.now.y } else { run.top }) + down)
+        }
+      }
+    }
+    last = (loc: loc, was: at, now: now)
+  }
+  moved
+}
+
+// The room the part `me` has left on the page it starts on, or none where that is what typst's last
+// pass shows. Each asks for the parts near it alone: of those further back in a long document, most
+// stand by the time the near ones do, and asking for them all would take the memory of each again.
+#let _room-now(me) = {
+  let (marks, some) = (query(<press-run>), 64)
+  let from = calc.quo(query(selector(<press-run>).before(me)).len(), some) * some
+  let near = marks.slice(calc.max(0, from - some), calc.min(from + some, marks.len()))
+  let mine = _runs-moved(near).find(m => m.of == me)
+  if mine != none { mine.left }
+}
+
 // The least height that fits no page a group of units or a sheet is on, or none, by its `pieces`,
 // its units or its rows, each its number, its place on typst's last pass and its height. One too
 // tall for what is between the head and the foot a table repeats there, which `full`, the height
@@ -1088,43 +1302,49 @@
               region.width, breaks)
           }
 
-          // The page each row lands on, filling as typst's columns do: a column takes rows while
-          // they fit, and the sheet moves on from a column too short for its header and first row. A
-          // row taller than a whole page's column goes where it is, as typst puts it there: split,
-          // or under breakable: false whole and past the column's foot.
-          let room(leaf) = rooms.at(calc.min(leaf, 1))
-          let leaf = 0
-          let col = 0
-          let used = 0pt
-          let on = ()
-          for h in tall {
-            while used + h > room(leaf) + slack and not (used == 0pt and leaf > 0) {
-              used = 0pt
-              col += 1
-              if col == across { col = 0; leaf += 1 }
-            }
-            on.push(leaf)
-            used += h
+          // By where the sheet starts on this pass, which the parts before it can have moved.
+          let column = rooms.at(1) + head-h
+          let foot = if tops != () { tops.first().y + head-h + rooms.first() }
+          let now = if not endless { _room-now(me) }
+          if now != none { rooms.first() = calc.min(now, column) - head-h }
+          let height-of(rest) = calc.max(..shared(rest).map(on =>
+            on.map(i => rest.at(i)).sum(default: 0pt)))
+          if not endless {
+            let next = tops.find(p => p.page != tops.first().page)
+            [#metadata(_run(me, region.width, left: if tops != () { rooms.first() + head-h },
+              foot: foot, top: if next != none { next.y }, page: column,
+              first: head-h + tall.first(),
+              ends: (left, page) => {
+                let on = _leaves(tall, left - head-h, page - head-h, across)
+                (on.last(), head-h + height-of(tall.slice(on.position(l => l == on.last()))))
+              }))<press-run>]
           }
+
+          // The page each row lands on. Under breakable: false, a row taller than a page's column
+          // goes past its foot.
+          let on = _leaves(tall, ..rooms, across)
+          let leaf = on.last()
 
           // The last page's rows, shared between its columns by height.
           let t = on.position(p => p == leaf)
           let rest = tall.slice(t)
           let shares = shared(rest)
-          let fits = shares.all(s => s.map(i => rest.at(i)).sum(default: 0pt) <= room(leaf) + slack)
+          let fits = shares.all(s => s.map(i => rest.at(i)).sum(default: 0pt)
+            <= rooms.at(calc.min(leaf, 1)) + slack)
 
           // The rows before them run on into the first of those columns, which typst goes to of its
           // own accord: did press break the column there, what fits before it would not show. It
           // does where a row can split, or one would and leave that column a row short. Where they
           // do not fit, typst fills the page's columns.
           let starts = if fits { shares.filter(s => s != ()).map(s => t + s.first()) } else { (t,) }
-          let split = breakable == true or calc.max(..tall) > room(1)
+          let split = breakable == true or calc.max(..tall) > rooms.at(1)
           let starts = (0,) + starts.slice(if t > 0 and split { 0 } else { 1 })
           mark(<press-sheet-breaks>, before: starts)
           let runs = starts.zip(starts.slice(1) + (lines.len(),)).map(((from, to)) =>
             marked(lines.slice(from, to).flatten(), before: firsts.at(from),
               last: to == lines.len()))
           columns(across, gutter: gutter, runs.join(colbreak()))
+          if not endless { [#metadata((of: me))<press-run>] }
         }
         if not endless {
           mark(<press-sheet-size>, width: region.width, full: region.height)
@@ -1741,6 +1961,11 @@
       let foot = marks(<press-units-foot>).at(0, default: none)
       (first, page) = _rooms((first, page), me, foot, pieces, tops, size.width, breaks, gap: gap-h)
     }
+    // The same by where the group starts on this pass, which the parts before it can have moved.
+    let placed = marks(<press-units-start>) != ()
+    let run-foot = if placed { start.y + first }
+    let now = if not endless and not noted { _room-now(me) }
+    if now != none { first = calc.min(now, page) }
     // The page it starts on can show a page's room, where typst left the title on the one before.
     if opened { first = calc.min(first, hs.first() - 2 * slack) }
     // What the notes already on that page take. A group whose first unit does not fit there goes on
@@ -1807,6 +2032,24 @@
       starts.zip(starts.slice(1) + (cells.len(),)).map(((i, j)) => made(cells.slice(i, j)))
     }
     let whole = level(hs, across)
+    let fits = how == "whole" or not noted and (endless or whole.tallest <= first + slack)
+    if not endless {
+      // The least room it starts in. One that fits a page starts where the first unit of each of
+      // its columns does, since typst sets those side by side, and goes on whole to the next page
+      // where one does not. Taken to start here, it would be split here, and stay so.
+      let needs = if over.first() { 0pt } else if whole.tallest > page + slack { hs.first() } else {
+        calc.max(..whole.starts.map(i => hs.at(i)))
+      }
+      let next = tops.find(p => p.page != start.page)
+      mark(<press-run>, held: _run(me, size.width, left: if placed { first }, foot: run-foot,
+        top: if next != none { next.y }, page: page, first: needs,
+        ends: if not noted and not over.any(o => o) {
+          (left, page) => {
+            let on = _leaves(hs, left, page, across, gap: gap-h)
+            (on.last(), level(hs.slice(on.position(l => l == on.last())), across).tallest)
+          }
+        }))
+    }
     mark(<press-units-size>, held: (group: me, held: in-whole, first: hs.first(),
       tallest: whole.tallest,
       given: size.height,
@@ -1821,7 +2064,7 @@
     if broken != () {
       mark(<press-units-cut>, held: (group: me, height: cut, broken: broken, by: full))
     }
-    if how == "whole" or not noted and (endless or whole.tallest <= first + slack) {
+    if fits {
       // Its first unit is kept whole, so the group starts on the page that unit fits on, as one
       // that runs past its page does below. Were it to break, a group moved to the next page, where
       // it fits, would start on the page before again, where it does not, and typst would go from
@@ -1830,6 +2073,7 @@
       mark(<press-units-breaks>, held: (group: me, before: whole.starts))
       grid(columns: (1fr,) * across, gutter: gutter, align: top,
         ..columns-of((kept,) + us.slice(1).map(_held), whole.starts, stack))
+      if not endless { mark(<press-run>, held: (of: me)) }
       return
     }
 
@@ -2040,6 +2284,7 @@
     let starts = starts()
     mark(<press-units-breaks>, held: (group: me, before: starts))
     columns(across, gutter: gutter, columns-of(cells, starts, stack).join(colbreak()))
+    if not endless { mark(<press-run>, held: (of: me)) }
   }
   let given = if how == "led" { (above: 0pt) } else { kept }
   show: it => if tell != none { _let-break(it, ..tell) } else { it }
