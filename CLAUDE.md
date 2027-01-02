@@ -440,6 +440,23 @@ repository has.
   group whose first unit holds one, where typst moves the row and press can push only what is in it.
   There it `stays` for good, or it would go back and forth. `part-notes-alone.typ` holds a case for
   each, and a new one goes into it.
+- **A group under a title is pushed before typst sets it back.** Title and group go on together,
+  each note with its number. Once the group is drawn as one with notes, typst sets the title and the
+  first unit back on the page they left, where they fit with the first note; the others do not fit,
+  so all goes on again and leaves those that did. That shows a pass later, under a title one too
+  many. So `set-back` in `_stacks` pushes the group at once, by what that page has left, which
+  `room-under` reckons: from the mark before the outermost part, which stays there, or, in a list, a
+  table's cell or under a heading that starts the page, where it goes along, from the last thing on
+  that page typst can find. Only where no note is parted yet: one that left a note behind may belong
+  there. Where that page has room for the unit and all its notes, the group goes back there and is
+  not pushed: in a list typst lays the item out again in what the notes leave, and a push as tall as
+  the unit and its notes would need their room twice. What goes back with it is all from the page's
+  top, and a heading takes space there that it left behind, as `heading-band` does its `v(2pt)`. A
+  push is no taller than that page would have to hold, and has to fit its own page above all the
+  notes there, which `fill` counts, or a unit beside the first goes a page further. A block of a
+  height of its own shows nothing of itself, so right under one a group can still be pushed on that
+  fits. `part-notes-alone.typ` holds a case for each, and an array in a case is how many rows are on
+  each page, for what shows only in where the group stands.
 - **In a table's cell a title goes along over a group by what the table leaves of a page.** typst
   takes all of the row on and leaves the notes, so a push is no use, and the title once stayed over
   any group with a note. By `_table-ends` the group breaks from the start as it would on the next

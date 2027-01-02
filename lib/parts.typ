@@ -1243,6 +1243,9 @@
   titles
 }
 
+// Whether the place `me` is in a list's item. Read in context.
+#let _listed(me) = query(selector(me).within(selector.or(enum, list, terms))) != ()
+
 // _pushed(me, notes, height, width, page): what comes right before a block kept whole that holds
 // `notes`, what that block is given, and whether it is let break after all. `me` is where the part
 // starts, and `height`, `width` and `page`, its page's height, are as the last pass laid them out.
@@ -1271,13 +1274,14 @@
 // `room` is what the page the part moved on from has left, where that is known: a block a little
 // taller than that is enough. `end` is how far down its text the page it moved to ends, and `above`
 // what is above the part there, where they are known otherwise than by the part itself. `part` is
-// the part, where it can come first in a list's item, for _level.
+// the part, where it can come first in a list's item, for _level. `by` is how tall the block is for
+// a part that is to be pushed before any note of it is on another page than its number.
 //
 // Where no such block does, as the page it moves to has less room above the notes than the page it
 // leaves has under what is there, the column is broken instead, if `breaks` says it can be; none is
 // where no pass has said yet, and the part waits for one.
 #let _pushed(me, notes, height, width, page, short: auto, room: none, breaks: none, cuts: false,
-  end: none, above: auto, part: none) = {
+  end: none, above: auto, part: none, by: auto) = {
   let printed = query(footnote.entry)
   let page-of(it) = it.location().page()
   // The page each number is on, and its note's.
@@ -1292,7 +1296,7 @@
     let by = last.value.by
     let holds = if by == auto { breaks == true } else { not left-behind }
     if holds { by } else if cuts and left-behind { if breaks == true { auto } else { "cut" } }
-  } else if short {
+  } else if by != auto { by } else if short {
     let (foot, ..) = _notes-printed(width)
     let own = foot(notes)
     // A little more than it takes, since its notes are measured here and not as typst set them.
@@ -1314,7 +1318,11 @@
       let there = query(selector(footnote).before(me))
         .filter(f => page-of(f) == at.page and type(f.body) != label)
       let left = end - above - with-own(there)
-      let most = end - top - own
+      // A heading that starts the page goes along with it, and is above it on the next as well.
+      let heads = query(selector(heading).before(me)).at(-1, default: none)
+      let led = if heads != none { heads.location().position() }
+      let most = if (led != none and led.page == at.page
+        and led.y - _margin("top") < top + 0.1pt) { left } else { end - top - own }
       if most <= height { "cut" } else if left <= height { most } else {
         calc.min(left, height + with-own(held-on(left-on())) + 0.1pt)
       }
@@ -1345,19 +1353,18 @@
         // In the page itself typst takes the notes along once the part is a block kept whole, which
         // it is from this pass on, so it waits for `breaks`. In a list it leaves them, so the part
         // is pushed there at once, and what comes of that is known a pass sooner.
-        let listed = () => query(selector(me).within(selector.or(enum, list, terms))) != ()
         if most <= height { if not moves { "cut" } } else if (breaks == false
-          or breaks == none and listed()) { most }
+          or breaks == none and _listed(me)) { most }
       }
     }
   }
   let cut = by == "cut"
   if cut { by = none }
   let mark = if last != none or by != none [#metadata((of: me, by: by, page: page))<press-pushed>]
-  if by == none { return (mark, _led, cut and _is-tall(height, page)) }
-  if by == auto { return (mark + colbreak(weak: true), _led, false) }
+  if by == none { return (mark, _led, 0pt, cut and _is-tall(height, page)) }
+  if by == auto { return (mark + colbreak(weak: true), _led, 0pt, false) }
   let line = if part != none { _level(part, width) }
-  (mark + block(.._bare, .._led, height: by, line) + v(-by), _led + (above: 0pt), false)
+  (mark + block(.._bare, .._led, height: by, line) + v(-by), _led + (above: 0pt), by, false)
 }
 
 // The padding a part's block has above and below what it holds. Read in context.
@@ -1610,7 +1617,6 @@
 // unit's notes.
 #let _opens(me) = {
   let nothing = (heights: (), goes: true)
-  let listed(me) = (list, enum, terms).any(it => query(selector(me).within(it)) != ())
   let tabled = query(footnote) != () and query(selector(me).within(table)) != ()
   // Whether the note `f`, of what is between the places `from` and `to`, is in a sheet or a group
   // of units, which press breaks with each note on the page of its own.
@@ -1666,7 +1672,7 @@
     // part: from there press can push it on.
     let led = query(selector(heading).before(me)).at(-1, default: none)
     if led != none and led.location().page() >= on { return false }
-    if listed(me) { return false }
+    if _listed(me) { return false }
     // A part round it that stayed is one press can push on.
     let round = (me, .._round(me).map(part => part.of)).dedup()
     let from = query(selector(<press-fit-from>).or(<press-fit-early>))
@@ -1810,7 +1816,7 @@
         break
       }
       let most = room - padded - outer.value.pad.top - outer.value.pad.bottom
-      if inner + foot <= most or _round(me) != () or inner <= most and listed(me) {
+      if inner + foot <= most or _round(me) != () or inner <= most and _listed(me) {
         goes = false
         break
       }
@@ -1949,11 +1955,11 @@
       size = if height != auto { (height, width, full(page, width)) }
     }
     let alone = size != none and not over(..size)
-    let (before, given, parted) = if alone {
+    let (before, given, _, parted) = if alone {
       let (from, notes) = (mine(<press-fit-from>), notes())
       _pushed(me, notes, ..size, cuts: true, part: whole,
         breaks: if from != none { _breaks(from.location().position(), me, notes, ..size) })
-    } else { (none, (breakable: breakable == auto), false) }
+    } else { (none, (breakable: breakable == auto), 0pt, false) }
     // One no push keeps with its notes is let break, where it can be, and says so from here on.
     let parted = parted and breakable == auto
     if parted { (alone, before, given) = (false, none, (breakable: true)) }
