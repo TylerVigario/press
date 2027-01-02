@@ -182,11 +182,11 @@
 #metadata(parts.keys())<parts>
 #let lengths = if at != none { at.split(",").map(int) } else { range(6, 20) }
 // Where typst still leaves a note behind: those of what comes after a tall unit in a grid, and that
-// of a part that fits a page under a title but for its note. And where a title is still left alone
-// in a table's cell, over a group of units with a note in a later one.
+// of a part that fits a page under a title but for its note. And the length at which the
+// first lines of a unit, which typst keeps together, have no room under two titles and the head or
+// the foot.
 #let unset = (units-grid-notes: (9, 10), nested-noted: (7,),
-  nested-units-noted: (list: (), bare: (11, 12)).at(hold, default: (8, 9)),
-  nested-units-deep: (list: (), bare: range(10, 15)).at(hold, default: range(6, 11)))
+  nested-units-deep: if hold in ("head", "foot") { (8,) } else { () })
 #let only = sys.inputs.at("only", default: none)
 #for (name, part) in parts.pairs().filter(((name, _)) => only in (none, name)) {
   for n in lengths.filter(n => n not in unset.at(name, default: ())) {

@@ -436,10 +436,25 @@ repository has.
 - **A title goes along over a part with notes only where a page has room for it, the part and the
   notes.** A note on another page than its number fails the audit, and a title alone does not, so
   where the two cannot both be right the title stays, by `goes` in `_opens`: where it holds a note,
-  which typst would leave behind, where no page has room for them all, and over a group in a table's
-  cell, where typst moves the row and press can push only what is in it. There it `stays` for good,
-  or it would go back and forth. `part-notes-alone.typ` holds a case for each, and a new one goes
-  into it.
+  which typst would leave behind, where no page has room for them all, and in a grid's cell over a
+  group whose first unit holds one, where typst moves the row and press can push only what is in it.
+  There it `stays` for good, or it would go back and forth. `part-notes-alone.typ` holds a case for
+  each, and a new one goes into it.
+- **In a table's cell a title goes along over a group by what the table leaves of a page.** typst
+  takes all of the row on and leaves the notes, so a push is no use, and the title once stayed over
+  any group with a note. By `_table-ends` the group breaks from the start as it would on the next
+  page, and `_opens` lets the title go where the two and the first unit's notes fit there. It stays
+  over a part with a note of its own, but where the part round it breaks anyway and a page has room
+  for both; under two titles, where the first unit's note does not fit, which typst has no pass left
+  to find out; and over a first unit that holds a sheet with a note, which would go back and forth.
+  On typst's first pass, or the one after a part first breaks, a row with no room goes from page to
+  page and lands on the cell's last, which is only as tall as what is in it: all of it is drawn
+  there in a pile, its end above its start. For the pass after that the title stays, and the next
+  has places to go by. A part that turns from whole to breaking is new to typst, and so is a group
+  in it, which knows of no note for a pass: under three titles and a repeated head that is one pass
+  too many, in a narrow band where all of it fits a page but for that head. A first unit that is no
+  part of press's, as words are not, has no mark of its own, so `_opens` reads the group's. Notes at
+  the start of each unit hid two of these faults, so a check of a group tries them at its end too.
 - **What reckons a page of its own counts the titles that go along to it.** A sheet, a group and a
   part that is pushed each work out what the next page holds, and the titles over them take their
   room there, one for each part whose body they open. `_titles` gives those, without the padding
@@ -473,8 +488,13 @@ repository has.
   its page, nor where a note of that page went on to a later one, since typst kept that note's room.
   Asking it reads the page of every note in the document, so only a group with a unit on a later
   page does; typst lists the notes of a group's columns one column after another, not page by page,
-  so a page's own cannot be found by halving. `units-notes-alone.typ` holds a case for each, and a
-  new place a group can stand goes into it.
+  so a page's own cannot be found by halving. Before it says anything, the group takes its page from
+  `_table-ends`, as a sheet does, or it would fill the first by what the head takes too. Where that
+  is more than typst gives it, either a block of the document's own pads it, and it keeps to what
+  typst gives, or it is on the cell's last page, which says nothing. What a table repeats is
+  measured in the table's own text, not in the smaller text of a part in it: the quarter of a point
+  between the two passed for padding. `units-notes-alone.typ` holds a case for each, and a new place
+  a group can stand goes into it.
 - **A page of a group with notes is filled by the notes of all it holds.** Filled a column at a
   time, by the notes so far, the first column took every unit it could, and their notes left none of
   the page to the next. So `fill` in `_stacks` finds the most units that fit a page's columns above
@@ -497,10 +517,12 @@ repository has.
   `top`, or the unit would be whole again. Where only the notes of a page send its last lines on to
   the next, typst, which has yet to find them, sets the next unit on that page and leaves its note
   there: once it has, that unit starts the next column, `spilt`, and stays there, or typst goes from
-  one to the other. Each such unit costs a pass of the five typst has, so a group with several can
-  fail to settle. A note further down one is typst's to place, as in any part that breaks. A group
-  with no notes is typst's to fill, and press only reads where it put the units of the last page.
-  `units-notes-alone.typ` holds a case for each.
+  one to the other. Where a unit's own last lines took its number to the next column, `head` says
+  nothing of it, so `start-of-tall` gives it a column from its top still, but not one that started
+  under another unit's end and has its note: that ran on for starting there. Each such unit costs a
+  pass of the five typst has, so a group with several can fail to settle. A note further down one is
+  typst's to place, as in any part that breaks. A group with no notes is typst's to fill, and press
+  only reads where it put the units of the last page. `units-notes-alone.typ` holds a case for each.
 - **A group that starts a page asks what the page before had left.** Its first unit can fit there
   but for its notes, and typst then moves it and leaves the notes. A pass spent finding that out is
   one the group may not have, so two marks say it: one before the group, which stays under what is

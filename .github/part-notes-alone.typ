@@ -24,6 +24,21 @@
 #let part(body) = unit([Label], "note", lead, body)
 #let step(body) = steps((lead, body), ([Next], [Words.]))
 #let listed(body) = list([Words. #part(body)], [Next])
+#let cell(..rows) = table(columns: 1fr, ..rows)
+// A group of a unit for each of `words`, so many words each, with a note in those of `noted`, after
+// its first word or its last.
+#let group(words, noted, across: 2, last: false) = units(across: across,
+  ..words.enumerate().map(((i, w)) => {
+    let note = if i in noted { footnote[Note.] }
+    unit([Part], "note", [One#metadata(i)<row>],
+      [Word#if not last { note }. #lorem(w)#if last { note }])
+  }))
+// The same of words that are no part of press's, with a note in the first two.
+#let plain(first) = units(across: 2, ..(first, 20, 20).enumerate().map(((i, w)) =>
+  [One#metadata(i)<row>#if i < 2 { footnote[Note.] } #lorem(w)]))
+// One on a letter page, as brief sets it, `down` from under its title.
+#let letter(down, ..rows) = brief(title: [Probe], author: "press",
+  block(height: down * 1pt)[Words.] + table(columns: 1, ..rows))
 
 // What holds the rows, how many there are, how far down the page it is, the page's own size where
 // it is not 320pt by 280pt, and "stays" where no page has room for the title too, or typst no pass
@@ -81,11 +96,44 @@
     + part(part(words-of(4, from: 3))), 7, 78),
   // A sheet goes on with its title in a table's cell too.
   (table(columns: 1, table.header[Head], [First.], part(sheet-of(9)), [Next.]), 9, 90),
+  // A group in a table's cell breaks so that the titles over it go along with its first unit: where
+  // a later one holds the note, in one column, and where the first holds it.
+  (cell(part(part(units-of(3, across: 2, skip: 2, body: 22)))), 3, 80),
+  (cell(part(units-of(2, skip: 1, body: 56))), 2, 80),
+  (cell(part(units-of(3, every: 3, body: 20))), 3, 80),
+  (cell(part(units-of(3, across: 2, every: 3, body: 25))), 3, 120),
+  // Under a head the table repeats, whose height typst leaves out of what it gives the group.
+  (cell(table.header[Head], part(units-of(3, across: 2, skip: 2, body: 21))), 3, 80),
+  (cell(table.header[Head], part(units-of(3, across: 2, skip: 2, body: 23))), 3, 40),
+  (cell(table.header[Head], part(units-of(3, across: 2, skip: 2, body: 30))), 3, 80),
+  (cell(table.header[Head], item(1, lead, [#item(1, lead, [#item(1, lead, breakable: true,
+    units-of(3, across: 3, skip: 2, body: 8))]) Words.])), 3, 60),
+  // In padding of the document's own, which no part of press's says.
+  (cell(table.header[Head], block(inset: 8pt, [Above it. #v(30pt)]
+    + units-of(3, across: 2, skip: 2, body: 22))), 3, 80),
+  // Over a part with words and a note after it, and a group of words, which are no part of press's.
+  (cell(part([#part([One#metadata(0)<row> #lorem(64)]) Words after#footnote[Note.].])), 1, 40),
+  (cell(part(plain(30))), 3, 60),
+  // In a grid's cell, where a unit's own note is not what it leaves behind.
+  (grid(columns: 1fr, part(group((24, 6, 6), (2,), last: true))), 3, 120),
+  // On a letter page: a foot in text larger than the part's, three titles that typst drew in a pile
+  // on the cell's last page, and units that fit a column but for a note at their end.
+  (letter(0, part(group((150, 165, 39), (1, 2), across: 3) + lorem(27)), table.footer[Foot]), 3, 0),
+  (letter(0, table.header[Head], item(1, lead, [#item(1, lead, [#item(1, lead, breakable: true,
+    group((97, 156, 181), (2,), across: 3)) #lorem(6)])])), 3, 0),
+  (letter(0, item(1, lead, group((199, 199, 199), (1, 2), across: 3, last: true))), 3, 0),
+  (letter(0, item(1, lead, group((202, 202, 202), (1, 2), across: 3, last: true))), 3, 0),
   // Where the title stays, each note is still with its number.
   (part(part(units-of(3, across: 2, body: 22))), 3, 10, "stays"),
   (part(part(units-of(3, across: 2, body: 31))), 3, 0, (height: 370pt), "stays"),
   (listed(units-of(3, across: 2, body: 26, note: 12)), 3, 110, "stays"),
   (step(units-of(3, across: 3, body: 14, note: 12)), 3, 20, "stays"),
+  (cell(part([#part([One#metadata(0)<row> #lorem(48)]) Words after#footnote[Note.].])), 1, 40,
+    "stays"),
+  (cell(part(part(plain(23)))), 3, 0, "stays"),
+  (cell(part(part(units-of(3, across: 2, every: 3, body: 10)))), 3, 0, "stays"),
+  (cell(item(1, lead, units(across: 2, sheet-of(3), ..range(3, 5).map(i =>
+    unit([Part], "note", [One#metadata(i)<row>], lorem(16)))))), 5, 100, "stays"),
 )
 #metadata(cases.len())<cases>
 

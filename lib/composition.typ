@@ -1453,6 +1453,19 @@
     // nothing of the next, so it goes by what an earlier pass saw there: a unit that broke for its
     // notes would otherwise be whole again as soon as the group fits.
     let top = if seen == none { value.top } else { seen }
+    // In a table's cell, before any of that shows, it goes by what the table repeats on each page.
+    // Where that is more than typst gave it, either the document pads the group there by what does
+    // not show, and it keeps to what typst gave, or it was on the cell's last page, which typst
+    // makes only as tall as what is on it, and too low for any unit.
+    let cell = if end == none and notes-of().any(n => n != ()) { _table-ends(me) }
+    if cell != none {
+      let at = if seen == none { start-of().y - _margin("top") } else { seen }
+      let ends = _padded(cell, full, at: at)
+      let hidden = cell.at(1) - cell.first() + cell.last() - full
+      if hidden < 0.1pt or ends != cell or full < calc.min(..value.heights) {
+        (top, end, ..) = ends
+      }
+    }
     let page = if end == none { _under(full, top) } else {
       end - if top == none { 0pt } else { top }
     }
@@ -1779,6 +1792,22 @@
       let (starts,) = level(hs.slice(i, i + n), across - col, lead: lead)
       range(n).map(k => (leaf, col + starts.filter(s => s <= k).len() - 1, 0pt))
     }
+    // The same of a unit that breaks, as head() has it. One that fits a page, but not with its
+    // note, takes a page to itself: its last line can have gone on to the next column with the
+    // number, where head() says nothing, and the unit would go back beside those before it. One
+    // that started further down its column, under the end of another, ran on for that, and stays
+    // there while its note does.
+    let start-of-tall(i) = {
+      let found = head(i, w)
+      if found != none or notes.at(i) == () or hs.at(i) > page + slack { return found }
+      let (from, note) = (marked(i), notes.at(i).first())
+      let top = marks(<press-units-top>).find(t => from != none and (t.page, t.x) == (from.page,
+        from.x))
+      if (top == none or from.y - top.y <= slack or query(footnote.entry).any(e =>
+        e.note.location() == note.location() and e.location().page() != note.location().page())) {
+        (hs.at(i), (note,))
+      }
+    }
     // Where the units from `i` on start, up to the first that breaks, and that one too where it has
     // a note to keep, by what head() gives: left to typst, it would start where it fits but for its
     // note, and leave that behind. Each one's page, 0 the group's own, its column, 0 the first
@@ -1795,7 +1824,7 @@
       let breaks = range(i, us.len()).find(i => over.at(i))
       let end = if breaks == none { us.len() } else { breaks }
       let (hs, taken) = (hs.slice(0, end), taken.slice(0, end))
-      let head = if breaks != none { head(breaks, w) }
+      let head = if breaks != none { start-of-tall(breaks) }
       if head != none {
         hs.push(head.at(0))
         taken.push((printed.height)(head.at(1)))
@@ -1905,7 +1934,7 @@
           let left = (across - passed(p.page - 1)) * (took(p.page - 1) + line) - down
           let fits = us.len()
           for i in range(t + 1, us.len()) {
-            let head = if over.at(i) { head(i, w) }
+            let head = if over.at(i) { start-of-tall(i) }
             left -= if head != none { head.at(0) } else { hs.at(i) }
             if left < 0pt { fits = i; break }
             left -= gap-h
