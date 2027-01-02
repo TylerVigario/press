@@ -1542,7 +1542,16 @@
     }
     value + (full: full, end: end, top: top, page: page, above: above)
   }
-  // The least height that fits no page the group is on, as _too-tall has it, by its units' heights.
+  // How tall the units were where typst's last pass set them, or `hs`, as tall as they are now,
+  // where none has. One can gain lines on the second pass: typst's first has nothing in a contents
+  // list, and sets every footnote's number one digit wide. By its height now it would then seem to
+  // run past the end of the page it was on, and the group would take it to fit none, for good.
+  let heights-then(hs) = {
+    let last = query(selector(<press-units-size>).after(me)).find(m => m.value.group == me)
+    if last == none or last.value.heights.len() != count { hs } else { last.value.heights }
+  }
+  // The least height that fits no page the group is on, as _too-tall has it, by its units' heights
+  // where they were set.
   let cut-from(hs, full, width) = _too-tall(
     hs.enumerate().map(((i, h)) => (i, () => marked(i), h)), full, width, () => marked(count),
     query(selector(<press-units-cut>).after(me)).find(m => m.value.group == me),
@@ -1703,7 +1712,7 @@
     // percentage of the height the group is set in, where that has an end.
     let given = 0pt + 0% + spacing
     let gap-h = given.ratio * (if endless { 0pt } else { full }) + given.length.to-absolute()
-    let cut = if not endless { cut-from(hs, full, size.width) }
+    let cut = if not endless { cut-from(heights-then(hs), full, size.width) }
     let told = _told()
     // Whether its first unit breaks though a page has room for it: under the title of a part whose
     // body the group opens there is none, or no push keeps it with its notes. The rest go on to

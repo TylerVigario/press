@@ -3,10 +3,10 @@
 // own, in two and three columns, read each way, with a heading above them and with none. Every
 // group fits a page, and the first unit of some does not fit what is left of theirs. Compiling
 // asserts that a group starts on the page its first unit fits on, whole, and that a heading goes
-// with it. Then come groups that run past their page, of units that hold a sheet or a group in
-// columns, and a unit() that holds one with no group round it, and compiling asserts that each unit
-// holds all of what is in it. Last is a callout whose label runs on from one page to the next, over
-// a unit.
+// with it. One kind has most of its words only from typst's second pass on. Then come groups that
+// run past their page, of units that hold a sheet or a group in columns, and a unit() that holds
+// one with no group round it, and compiling asserts that each unit holds all of what is in it. Last
+// is a callout whose label runs on from one page to the next, over a unit.
 #import "/lib.typ": *
 
 #set document(title: [Probe], author: "press")
@@ -22,6 +22,8 @@
   panel: n => panel(lorem(n)),
   sheets: n => unit([Note], "note", [Lead], sheet((1fr, auto), ([Part], [Price]), across: 2,
     ..range(calc.quo(n, 6)).map(i => ([Part #i], [12])).flatten())),
+  // All but its first word comes on typst's second pass, as the entries of a contents list do.
+  late: n => [Late. #context if query(<start>) != () { lorem(n) }],
   groups: n => panel(units(..range(calc.quo(n, 6)).map(i =>
     block(width: 100%, height: 8pt + i * 1pt)))),
 )
@@ -38,9 +40,10 @@
   if headed { heading[Head #metadata(k)<head>] }
   let make = kinds.at(kind)
   let first = make(if across == 2 { 100 } else { 70 })
-  units(across: across, [#metadata(k)<first>] + first, make(60), make(40))
+  units(across: across, [#metadata(k)<first>] + first, [#metadata(k)<second>] + make(60), make(40))
   context {
-    let page(name) = query(name).find(m => m.value == k).location().page()
+    let at(name) = query(name).find(m => m.value == k).location().position()
+    let page(name) = at(name).page
     let moved = page(<first>) - page(<start>)
     let name = str(across) + " columns of " + kind + ", " + str(down) + "pt down,"
     if headed {
@@ -50,6 +53,9 @@
       assert(moved == int(tall > 300pt - down * 1pt), message: name + " start " + str(moved)
         + " pages on, their first unit " + repr(tall) + " tall")
     }
+    // A first unit let break would have the second under its end.
+    assert(page(<second>) > page(<first>) or at(<second>).y == at(<first>).y,
+      message: name + " break their first unit, which fits a page")
     [#metadata((headed, moved))<moved>]
   }
 }
