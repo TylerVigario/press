@@ -36,13 +36,26 @@
 // The same of words that are no part of press's, with a note in the first two.
 #let plain(first) = units(across: 2, ..(first, 20, 20).enumerate().map(((i, w)) =>
   [One#metadata(i)<row>#if i < 2 { footnote[Note.] } #lorem(w)]))
-// One on a letter page, as brief sets it, `down` from under its title.
-#let letter(down, ..rows) = brief(title: [Probe], author: "press",
-  block(height: down * 1pt)[Words.] + table(columns: 1, ..rows))
+// A group whose first unit has several notes, each unit given as its words and how many notes it
+// has, or the first as how many rows a sheet has.
+#let several(first, ..rest, across: 2) = {
+  let sheet = type(first) == int
+  let units-from = if sheet { first } else { 0 }
+  units(across: across, ..if sheet { (sheet-of(first),) },
+    ..(if not sheet { (first,) } + rest.pos()).enumerate(start: units-from)
+      .map(((i, (words, notes))) => unit([Part], "note", [One#metadata(i)<row>],
+        [#lorem(words)#for _ in range(notes) [ word#footnote[Note.]]])))
+}
+// On a letter page, as brief sets it, `down` from under its title: that far, or under paragraphs of
+// so many words each.
+#let open(down, body) = brief(title: [Probe], author: "press", if type(down) == array {
+  down.map(lorem).join(parbreak()) + parbreak()
+} else { block(height: down * 1pt)[Words.] } + body)
+#let letter(down, ..rows) = open(down, table(columns: 1, ..rows))
 
 // What holds the rows, how many there are, how far down the page it is, the page's own size where
 // it is not 320pt by 280pt, and "stays" where no page has room for the title too, or typst no pass
-// left to take it along.
+// left to take it along. An array is how many rows are on each page that has any.
 #let cases = (
   // A sheet on each page of a part that breaks.
   (item(1, lead, sheet-of(10, across: 2)), 10, 10),
@@ -123,6 +136,42 @@
     group((97, 156, 181), (2,), across: 3)) #lorem(6)])])), 3, 0),
   (letter(0, item(1, lead, group((199, 199, 199), (1, 2), across: 3, last: true))), 3, 0),
   (letter(0, item(1, lead, group((202, 202, 202), (1, 2), across: 3, last: true))), 3, 0),
+  // On the open page, in a list and under a heading, a group goes on with the titles over it, and
+  // typst is not to set it back by the first of several notes and leave those behind.
+  (open(340, item(1, lead, several((70, 13), (200, 0), (200, 0)))), 3, 0),
+  (open(340, item(1, lead, several(13, (200, 0), (200, 0)))), 15, 0),
+  (open(340, part(item(1, lead, several((70, 13), (200, 0), (200, 0))))), 3, 0),
+  (open(340, [= Head
+    #item(1, lead, several((70, 13), (200, 0), (200, 0)))]), 3, 0),
+  (open(340, list(item(1, lead, several((70, 13), (200, 0), (200, 0))))), 3, 0),
+  // So it is in a table's cell, between what the table repeats, and under a heading there.
+  (letter(360, item(1, lead, several((70, 8), (200, 0), (200, 0)))), 3, 0),
+  (letter(340, table.header[Head], item(1, lead, several((70, 8), (200, 0), (200, 0))),
+    table.footer[Foot]), 3, 0),
+  (letter((276, 40), item(1, lead, several((60, 5), (71, 0), (110, 0), (152, 2))),
+    table.footer[Foot]), 4, 0),
+  (letter(240, [== Head
+    #item(1, lead, several((70, 3), (200, 0), (200, 0)))]), 3, 0, (1, 2)),
+  // Where the page before is known to have room for it and all its notes, it goes back there.
+  (open((201, 40), list(decision(1, lead, several(9, (71, 0), (110, 0), (152, 6))))), 12, 0,
+    (10, 2)),
+  (open((188, 40), [= Head
+    #item(1, lead, several(9, (71, 0), (110, 0), (152, 6)))]), 12, 0, (10, 2)),
+  (open((253, 47), [= Head
+    #item(1, lead, several((60, 5), (71, 0), (110, 0), (152, 2)))]), 4, 0, (3, 1)),
+  // What keeps it there is no taller than its page has room for.
+  ([= Head
+    #part(several((4, 5), (20, 0)))], 2, 100),
+  // It goes back where the page it left has room for its first unit and that unit's notes.
+  (open(330, item(1, lead, several(10, (101, 2), (90, 6), (121, 1)))), 13, 0, (10, 3)),
+  ([= Head
+    #part(several((4, 3), (7, 0), (20, 1)))], 3, 20),
+  // As many units go beside the first as would without it.
+  (open(434, [= Head
+    #item(1, lead, several((101, 4), (137, 0), (70, 3), (85, 2)))]), 4, 0, (3, 1)),
+  (open(470, enum(part(several((133, 8), (128, 2), (103, 6), (130, 2))))), 4, 0, (2, 2)),
+  (open((49, 105, 92, 53, 37), enum(callout(label: lead, panel(label: lead,
+    several((150, 14), (57, 0), (30, 2), (124, 0)))))), 4, 0, (3, 1)),
   // Where the title stays, each note is still with its number.
   (part(part(units-of(3, across: 2, body: 22))), 3, 10, "stays"),
   (part(part(units-of(3, across: 2, body: 31))), 3, 0, (height: 370pt), "stays"),
@@ -145,6 +194,11 @@
 
 #context {
   assert(query(<row>).map(m => m.value) == range(rows), message: "a row is missing, or drawn twice")
+  let pages = query(<row>).map(m => m.location().page())
+  for held in rest.filter(a => type(a) == array) {
+    let on = pages.dedup().map(p => pages.filter(q => q == p).len())
+    assert(on == held, message: "a page holds other rows: " + repr(on))
+  }
   let entries = query(footnote.entry)
   let numbers = query(footnote)
   assert(entries.len() == numbers.len(), message: "a note is missing, or printed twice")

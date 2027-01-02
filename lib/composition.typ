@@ -1344,18 +1344,20 @@
         or query(selector(<press-fit-end>).after(body.location()).before(me)) != ()) { return none }
       (from, gap) = (body.location().position(), 0pt)
       if from.page == on {
-        // Where the mark before that part stayed, that part takes its notes along, as _whole-on
-        // says, and the group with them. So does one round it.
+        // Where the mark before that part stayed, or before one round it, that one takes its notes
+        // along, as _whole-on says, and the group with them.
         let marks = query(selector(<press-fit-from>).before(body.location()))
-        let part = marks.at(-1, default: none)
+        if marks == () { return none }
+        let round = (marks.last().value.of, .._round(me).map(part => part.of))
+        let part = marks.rev().find(m => m.value.of in round and m.location().page() < on)
         if part == none { return none }
-        if part.location().page() >= on {
-          let round = _round(me).map(part => part.of)
-          return if marks.any(m => m.value.of in round and m.location().page() < on) { "gone" }
+        let of = part.value.of
+        // One round it that starts on that page itself goes on from there, and the group in it.
+        if part != marks.last() and _titles(me, start-of()).all(t => t.of != of or t.page < on) {
+          return "gone"
         }
         // It breaks the column before it from the pass after it finds them parted, where they
         // still are.
-        let of = part.value.of
         let has(name) = query(selector(name).after(of).before(me)).any(m => m.value.of == of)
         let breaks = has(<press-sent>) or has(<press-parted>) and parted()
         return if breaks { "gone" } else { "along" }
@@ -1376,19 +1378,60 @@
     }
   }
   // The same of the page the titles over the group left with it: it took what they all take, and
-  // not what the group splits into, so typst sets it there again if its first unit fits.
-  let room-under() = {
+  // not what the group splits into, so typst sets it there again if its first unit fits. `under` is
+  // what it had under the titles, were there no gap over them.
+  //
+  // The mark before the outermost stays there, but in a list or a table's cell, or under a heading
+  // that starts the page, where it went along with all the rest. There only the `most` that page
+  // can have left is known, by where the last thing starts on it that typst can find, and only if
+  // `guess`; and the `least` it has for the group, under all that goes back there with it, by how
+  // tall that last thing is, where it holds no part of this.
+  let room-under(guess: false) = {
     let titles = _titles(me, start-of())
     let on = start-of().page
     if titles == () or titles.any(t => t.page != on) { return none }
-    let from = query(selector(<press-fit-from>).before(me))
-      .find(m => m.value.of == titles.last().of)
-    if from == none or from.location().page() == on { return none }
-    let from = from.location().position()
-    let gap = (if block.above == auto { par.spacing } else { block.above }).to-absolute()
+    let of = titles.last().of
+    let from = query(selector(<press-fit-from>).before(me)).find(m => m.value.of == of)
     let pads = _pads(me)
-    (page: from.page, left: _text-height() - pads.bottom - (from.y - _margin("top")),
-      gap: gap + pads.top + titles.map(t => t.height).sum(), end: none)
+    let over = pads.top + titles.map(t => t.height).sum()
+    let down(y) = y - _margin("top")
+    // In a table's cell, between what the table repeats on each page.
+    let cell = _table-ends(me)
+    let (top, end, ..) = if cell != none { cell } else { (pads.top, _text-height() - pads.bottom) }
+    let given(top, gap) = {
+      let left = end - top
+      (page: on - 1, left: left, gap: gap + over, under: left - over, end: none, most: guess,
+        least: 0pt)
+    }
+    if from != none and from.location().page() < on {
+      let gap = (if block.above == auto { par.spacing } else { block.above }).to-absolute()
+      return given(down(from.location().position().y), gap) + (page: from.location().page(),
+        most: false)
+    }
+    if not guess or on == 1 { return none }
+    let heading-at = query(selector(heading).before(of)).at(-1, default: none)
+    let at = if heading-at != none { heading-at.location().position() }
+    let starts(y) = down(y) < top - pads.top + 0.1pt
+    let headed = at != none and at.page == on and starts(at.y)
+    if not headed and not (starts(start-of().y - over) and (cell != none or _listed(me))) {
+      return none
+    }
+    let last = query(selector.or(par, heading, list, enum, terms, table, figure,
+      raw.where(block: true), math.equation.where(block: true), <press-fit-end>).before(of))
+      .rev().find(it => it.location().page() < on)
+    if last == none or last.location().page() < on - 1 { return given(0pt, 0pt) }
+    let there = given(down(last.location().position().y), 0pt)
+    if query(selector(me).within(last.location())) != () { return there }
+    let height(it) = {
+      measure(text(size: _size-round(me), it), width: _notes-width(auto)).height
+    }
+    // A heading can leave space of its own there, which it takes again where it goes back.
+    let between = par.spacing.to-absolute()
+    if headed {
+      let under = height(last + heading-at + block()) - height(last)
+      between = calc.max(between, under - (start-of().y - over - at.y))
+    }
+    there + (least: there.left - height(last) - between - down(start-of().y))
   }
   // Whether that is less than the group's first unit takes, `first` tall, with its `notes` and
   // those on that page already: then the group is pushed at once, a pass sooner than parted() has
@@ -1396,6 +1439,28 @@
   let crowded(room, first, notes, printed) = {
     (type(room) == dictionary
       and room.gap + first + (printed.foot)(noted-on(room.page) + notes) > room.left)
+  }
+
+  // How tall a push it takes to keep the group on the page it went on to with the titles over it,
+  // or none where it takes none. Once the group has notes, typst sets it back on the page it left,
+  // where what moves of it, `tall`, fits there with the first of its `notes`. The rest do not fit,
+  // so it moves on again, and leaves those that did behind: that shows on the pass after, and under
+  // a title typst has none left to put it right. So the group is pushed before that. `left` is what
+  // its page has from where it starts, for the push to fit too, above the notes.
+  let set-back(tall, notes, printed, left) = {
+    // One that left a note there can have room there for its first unit alone, and tries that.
+    let there = room-under(guess: not parted())
+    if there == none or there.gap + tall > there.left { return none }
+    let foot = (printed.foot)(notes)
+    let by = calc.min(there.under + 0.1pt, left - foot)
+    if there.most {
+      // One that page has room for with all its notes goes back to it, and is not to be pushed.
+      let room = there + (left: there.least, gap: 0pt)
+      if not crowded(room, tall, notes, printed) { return none }
+      // No taller than what that page would have to hold: a unit beside the first needs the rest.
+      by = calc.min(by, tall + foot + 0.1pt)
+      if by > tall { by }
+    } else if crowded(there, tall, notes, printed) and by > there.left - there.gap { by }
   }
 
   // Where the last pass put the unit `i`.
@@ -1505,10 +1570,10 @@
   // breaks, and one pushed for the first time has a page of its own to fit. `tell` is what the
   // group tells itself by _let-break, how tall and how it breaks, where no push keeps its notes
   // with it.
-  let (how, push, kept, tell) = {
+  let (how, push, kept, tell, pushed-by) = {
     let notes = notes-of()
     let last = sized()
-    if last == none or notes.all(n => n == ()) { ("run", none, (:), none) } else {
+    if last == none or notes.all(n => n == ()) { ("run", none, (:), none, 0pt) } else {
       let (first, tallest, full, page, width, heights, ..) = last
       let printed = printed(width)
       let on = start-of().page
@@ -1546,23 +1611,33 @@
         fits = false
       }
       let opening = opening(first, runs, width)
-      if opening == none { ("run", none, (:), tell) } else {
+      if opening == none { ("run", none, (:), tell, 0pt) } else {
         let (first, own) = opening
         // One that breaks can start with less of it once its notes are known, and go back there.
         let short = (need(first, own, before) > left
           or (runs or parted()) and crowded(room, first, own, printed)
           or not runs and parted() and last.tried)
-        let (push, kept, _) = if gone { (none, _led, false) } else if (sent != none
-          and tell == none) { sent } else {
+        let (tall, all) = if fits { (moved, held) } else { (first, own) }
+        let kept-by = if not gone and room == none and all != () {
+          set-back(tall, all, printed, left)
+        }
+        let (push, kept, by, _) = if gone { (none, _led, 0pt, false) } else if (sent != none
+          and tell == none) { sent } else if kept-by != none {
+          _pushed(me, all, tall, width, full, by: kept-by)
+        } else {
           _pushed(me, own, first, width, full, short: short, room: by)
         }
-        if push != none and query(<press-pushed>).all(m => m.value.of != me) {
+        // One pushed before typst sets it back is on its own page already.
+        if (push != none and kept-by == none
+          and query(<press-pushed>).all(m => m.value.of != me)) {
           (left, before) = (page - titles-to(on + 1), 0pt)
         }
         let fits = tell == none and (count == 1
           or need(tallest, notes.flatten(), before) <= left)
-        if runs { ("run", push, if "above" in kept { (above: 0pt) } else { (:) }, tell) } else {
-          (if fits { "whole" } else { "led" }, push, kept, tell)
+        if runs {
+          ("run", push, if "above" in kept { (above: 0pt) } else { (:) }, tell, by)
+        } else {
+          (if fits { "whole" } else { "led" }, push, kept, tell, by)
         }
       }
     }
@@ -1838,6 +1913,10 @@
           let notes = notes + taken.slice(i, i + n).sum(default: 0pt)
           let room = (if leaf == 0 { first } else { page }) + slack - foot(notes, printed)
           let (col, down, out) = (col, down + if n > 0 { grown(notes) }, ())
+          // What pushed the group on has to fit this page too, above all the notes there.
+          if n > least and leaf == 0 and pushed-by + foot(notes, printed) > first + slack {
+            return none
+          }
           // The unit above them that breaks still ends in this column with their notes there.
           if n > least and down - gap-h > room { return none }
           for h in hs.slice(i, i + n) {
