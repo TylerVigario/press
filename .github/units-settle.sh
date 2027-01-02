@@ -30,6 +30,16 @@
 # that of a part kept whole in it waited one: .github/callout-passes.typ sets two, and typst's own
 # record of the build says how many passes it took. Nor does a label that runs on to another page,
 # which says nothing of the room under it, keep a callout from settling.
+#
+# Nor does a document with a dozen groups, or sheets in columns, that each run past their page. The
+# last page of each is split level by where typst put it, so each once ended where it is to end a
+# pass after it started there, and with four of them typst gave up. .github/runs-passes.typ sets a
+# dozen of each, of both with other parts between, and of groups where one holds a unit taller than
+# a page, and six in a table's cell between a head and a foot. It sets one after a group with a
+# footnote on its page too, where the part after it was once taken to start too high. And it sets
+# two units side by side after three groups, which are to be on one page: a group is split where it
+# starts too near a page's foot for all of it, and two that only passed there on their way to the
+# next page stayed split, one on each, or went from one page to the other.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -64,13 +74,33 @@ passes 49 1 3 120 2
 passes 98 2 1000 120 2
 passes 20 1 3 0 1 noted
 passes 120 2 1000 120 2 noted
-typst compile --root . --font-path fonts --ignore-system-fonts --timings "$tmp/callout.json" \
-    .github/callout-passes.typ "$tmp/callout.pdf"
-took=$(python3 - "$tmp/callout.json" <<'PY'
+
+# took <most> <what> <file> [<option>...]: the document settles, in no more than <most> passes.
+took() {
+    most=$1 what=$2 file=$3
+    shift 3
+    typst compile --root . --font-path fonts --ignore-system-fonts --timings "$tmp/took.json" "$@" \
+        "$file" "$tmp/took.pdf" 2> "$tmp/log" && [ ! -s "$tmp/log" ] || {
+        cat "$tmp/log" >&2
+        fail "$what: does not build, or does not settle"
+    }
+    passes=$(python3 - "$tmp/took.json" <<'PY'
 import json, sys
 with open(sys.argv[1]) as f:
     print(sum(e["name"] == "layout document" and e["ph"] == "B" for e in json.load(f)))
 PY
 )
-[ "$took" -eq 3 ] || fail "two callouts with footnotes take $took passes, and are to take 3"
-echo "units-settle: a group starts on the page its first unit fits on, and settles in two passes"
+    [ "$passes" -le "$most" ] || fail "$what: takes $passes passes, and is to take $most at most"
+}
+took 3 "two callouts with footnotes" .github/callout-passes.typ
+runs=.github/runs-passes.typ
+took 3 "twelve groups that run past their page" $runs --input kind=groups
+took 3 "twelve sheets in columns that run past their page" $runs --input kind=lists
+took 4 "groups and sheets that run past their page, with parts between" $runs --input kind=mixed
+took 5 "groups that run past their page, two with a unit taller than one" $runs --input kind=tall
+took 5 "groups that run past their page in a table's cell" $runs --input kind=cell
+took 5 "a group after one with a footnote on its page" $runs --input kind=noted
+for down in 1 8 11 23; do
+    took 5 "two units side by side, at length $down," $runs --input kind=pair --input "down=$down"
+done
+echo "units-settle: a group starts on the page its first unit fits on, and settles"

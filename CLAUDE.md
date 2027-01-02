@@ -488,6 +488,22 @@ repository has.
   the line after a closing bracket is text, and the function returned the array before it. typst
   holds an error back while it lays a document out, so the part that called it was gone for a pass,
   and typst gave up without naming it. Such a function has braces round its body.
+- **A part in columns starts by where the one before it is to end, `<press-run>`.** The last page of
+  each is split level by where typst's last pass put the part, so it ended right a pass after it
+  started right, and a few in a row took more passes than typst has. So `units()` and
+  `sheet(across:)` leave a mark at their start and their end, and `_room-now` goes from one part to
+  the next on one pass: the start's says where the part ends by the room it has, and
+  `_pieces-between` what is between two, which `_start-under` sets again. What typst shows nothing
+  of is only inferred: a page break, from what went to the next page though there was room for it,
+  and a block of the document's own, from where the next thing stands. It goes no further than a
+  footnote, whose room only typst knows, so groups with notes still wait for each other. A mark that
+  changes, by a last digit even, costs a pass, so what one holds is rounded, and a part in a table's
+  cell that has yet to run past a page leaves out its page's size, which typst gives it wrong, and
+  takes that of another there. And a group is split where it starts with too little room for all of
+  it, and stays split, so it is never to be taken to start where typst would not set it: one that
+  fits a page needs room for the first unit of each of its columns, or two units side by side came
+  out on two pages. `runs-passes.typ` sets a dozen parts in a row, and `units-settle.sh` counts the
+  passes: a new part that runs on in columns leaves the marks, and goes into it.
 - **A group of units with notes takes its page's height from the last pass, not from the
   `layout()` it is drawn in.** typst lays a page out again as it finds its notes, and gives what is
   in a list or a grid less height each time. It knows a note by where its unit stands, so a group
